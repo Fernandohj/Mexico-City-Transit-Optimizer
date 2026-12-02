@@ -11,7 +11,11 @@
     "sistemas_transbordo_gratuito": [
       "METRO",
       "METROBUS",
-      "CABLEBUS"
+      "CABLEBUS",
+      "TREN_LIGERO",
+      "SUBURBANO",
+      "INTERURBANO",
+      "PUMABUS"
     ],
     "tarifas_linea": {
       "T10": 7,
@@ -30,7 +34,23 @@
     "TIME_CABLEBUS": 4.0,
     "FARE_CABLEBUS": 7,
     "SPEED_CABLEBUS_KMH": 18.0,
-    "DWELL_CABLEBUS_MIN": 0.4
+    "DWELL_CABLEBUS_MIN": 0.4,
+    "TIME_TREN_LIGERO": 2.5,
+    "TIME_SUBURBANO": 4.0,
+    "TIME_INTERURBANO": 8.0,
+    "TIME_PUMABUS": 1.5,
+    "FARE_TREN_LIGERO": 3,
+    "FARE_SUBURBANO": 11,
+    "FARE_INTERURBANO": 60,
+    "FARE_PUMABUS": 0,
+    "SPEED_TREN_LIGERO_KMH": 26.0,
+    "SPEED_SUBURBANO_KMH": 65.0,
+    "SPEED_INTERURBANO_KMH": 90.0,
+    "SPEED_PUMABUS_KMH": 18.0,
+    "DWELL_TREN_LIGERO_MIN": 0.5,
+    "DWELL_SUBURBANO_MIN": 0.8,
+    "DWELL_INTERURBANO_MIN": 1.0,
+    "DWELL_PUMABUS_MIN": 0.35
   },
   "homonimos_por_zona": {
     "16 de septiembre": [
@@ -365,6 +385,40 @@
       ],
       [
         "CABLEBUS:CB3"
+      ]
+    ],
+    "la virgen": [
+      [
+        "TREN_LIGERO:TL1"
+      ],
+      [
+        "TROLEBUS:T11"
+      ]
+    ],
+    "nezahualpilli": [
+      [
+        "TREN_LIGERO:TL1"
+      ],
+      [
+        "TROLEBUS:T12"
+      ]
+    ],
+    "centro medico": [
+      [
+        "METRO:L3",
+        "METRO:L9",
+        "METROBUS:MB3"
+      ],
+      [
+        "PUMABUS:PB8"
+      ]
+    ],
+    "fortuna": [
+      [
+        "TROLEBUS:T5"
+      ],
+      [
+        "SUBURBANO:SUB1"
       ]
     ]
   },
@@ -773,6 +827,134 @@
         "CABLEBUS",
         "CB3",
         "Los Pinos / Constituyentes"
+      ]
+    ],
+    [
+      [
+        "SUBURBANO",
+        "SUB1",
+        "Fortuna"
+      ],
+      [
+        "METRO",
+        "L6",
+        "Ferrería/Arena Ciudad de México"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L3",
+        "Universidad"
+      ],
+      [
+        "PUMABUS",
+        "PB1",
+        "Base Metro Universidad"
+      ],
+      [
+        "PUMABUS",
+        "PB2",
+        "Base Metro Universidad"
+      ],
+      [
+        "PUMABUS",
+        "PB3",
+        "Base Metro Universidad"
+      ],
+      [
+        "PUMABUS",
+        "PB4",
+        "Base Metro Universidad"
+      ],
+      [
+        "PUMABUS",
+        "PB5",
+        "Base Metro Universidad"
+      ]
+    ],
+    [
+      [
+        "METROBUS",
+        "MB1",
+        "Ciudad Universitaria"
+      ],
+      [
+        "TROLEBUS",
+        "T7",
+        "Ciudad Universitaria"
+      ],
+      [
+        "PUMABUS",
+        "PB2",
+        "Base Metrobús CU"
+      ],
+      [
+        "PUMABUS",
+        "PB2",
+        "Metrobús CU"
+      ],
+      [
+        "PUMABUS",
+        "PB4",
+        "Base Metrobús CU"
+      ],
+      [
+        "PUMABUS",
+        "PB4",
+        "Metrobús CU"
+      ],
+      [
+        "PUMABUS",
+        "PB6",
+        "Base Metrobús CU"
+      ],
+      [
+        "PUMABUS",
+        "PB6",
+        "Metrobús CU"
+      ],
+      [
+        "PUMABUS",
+        "PB8",
+        "Base Metrobús CU"
+      ],
+      [
+        "PUMABUS",
+        "PB9",
+        "Base Metrobús CU"
+      ],
+      [
+        "PUMABUS",
+        "PB10",
+        "Metrobús CU"
+      ],
+      [
+        "PUMABUS",
+        "PB11",
+        "Base Metrobús CU"
+      ],
+      [
+        "PUMABUS",
+        "PB13",
+        "Base Metrobús CU"
+      ]
+    ],
+    [
+      [
+        "METROBUS",
+        "MB1",
+        "Centro Cultural Universitario"
+      ],
+      [
+        "PUMABUS",
+        "PB3",
+        "Zona Cultural"
+      ],
+      [
+        "PUMABUS",
+        "PB10",
+        "Zona Cultural"
       ]
     ]
   ],
@@ -1870,6 +2052,307 @@
         "Cineteca Nacional / Bodega de Arte",
         "Vasco de Quiroga"
       ]
+    },
+    "tren_ligero_lines": {
+      "TL1": [
+        "Tasqueña",
+        "Las Torres",
+        "Ciudad Jardín",
+        "La Virgen",
+        "Xotepingo",
+        "Nezahualpilli",
+        "Registro Federal",
+        "Textitlán",
+        "El Vergel",
+        "Estadio Azteca",
+        "Huipulco",
+        "Xomali",
+        "Periférico Participación Ciudadana",
+        "Tepepan",
+        "La Noria",
+        "Huichapan",
+        "Francisco Goitia",
+        "Xochimilco"
+      ]
+    },
+    "suburbano_lines": {
+      "SUB1": [
+        "Buenavista",
+        "Fortuna",
+        "Tlalnepantla",
+        "San Rafael",
+        "Lechería",
+        "Tultitlán",
+        "Cuautitlán"
+      ]
+    },
+    "interurbano_lines": {
+      "INS1": [
+        "Santa Fe",
+        "Lerma",
+        "Metepec",
+        "Toluca Centro",
+        "Zinacantepec"
+      ]
+    },
+    "pumabus_lines": {
+      "PB1": [
+        "Base Metro Universidad",
+        "CENDI",
+        "Psiquiatría y Salud Mental",
+        "Facultad de Química",
+        "ENALLT (CELE)",
+        "Facultad de Ingeniería",
+        "Facultad de Arquitectura",
+        "Rectoría",
+        "Psicología",
+        "Facultad de Filosofía",
+        "Facultad de Derecho",
+        "Facultad de Economía",
+        "Facultad de Odontología",
+        "Facultad de Medicina",
+        "Facultad M. Veterinaria",
+        "Instituto de Geofísica",
+        "Química Conjunto D y E",
+        "Base Metro Universidad"
+      ],
+      "PB2": [
+        "Base Metro Universidad",
+        "Química Conjunto D y E",
+        "Facultad de Ciencias Alumnos",
+        "Facultad de Ciencias Profesores",
+        "Facultad de Contaduría y Administración",
+        "Escuela de Trabajo Social",
+        "Base Metrobús CU",
+        "Metrobús CU",
+        "Educación a Distancia",
+        "DGTIC",
+        "Facultad de Ciencias",
+        "Base Metro Universidad"
+      ],
+      "PB3": [
+        "Base Metro Universidad",
+        "Química Conjunto D y E",
+        "Tienda UNAM 2",
+        "Facultad de Ciencias Políticas",
+        "Investigaciones Jurídicas 2",
+        "Biblioteca Nacional 2",
+        "Zona Cultural",
+        "Unidad de Posgrado",
+        "Posgrado de Economía",
+        "DGIRE",
+        "DGAPA",
+        "Archivo General",
+        "Av. Imán",
+        "Investigaciones Filosóficas",
+        "Investigaciones Filológicas",
+        "Coordinación de Humanidades",
+        "Universum",
+        "Teatro y Danza",
+        "MUAC",
+        "Biblioteca Nacional",
+        "Espacio Escultórico",
+        "Investigaciones Jurídicas",
+        "TV UNAM",
+        "CUEC",
+        "DGSA",
+        "Tienda UNAM",
+        "Base Metro Universidad"
+      ],
+      "PB4": [
+        "Base Metro Universidad",
+        "Química Conjunto D y E",
+        "Facultad de Ciencias Alumnos",
+        "Facultad de Ciencias Profesores",
+        "Facultad de Contaduría y Administración",
+        "Escuela de Trabajo Social",
+        "Base Metrobús CU",
+        "Estadio de Prácticas",
+        "Campos de Futbol I",
+        "Jardín Botánico",
+        "Campos de Futbol II",
+        "Metrobús CU",
+        "Educación a Distancia",
+        "DGTIC",
+        "Facultad de Ciencias",
+        "Base Metro Universidad"
+      ],
+      "PB5": [
+        "Base Metro Universidad",
+        "CENDI",
+        "Psiquiatría y Salud Mental",
+        "Medicina",
+        "Odontología",
+        "Economía",
+        "Av. Universidad",
+        "Derecho",
+        "Filosofía",
+        "Facultad de Psicología",
+        "Psicología",
+        "Facultad de Filosofía",
+        "Facultad de Derecho",
+        "Facultad de Economía",
+        "Facultad de Odontología",
+        "Facultad de Medicina",
+        "Facultad M. Veterinaria",
+        "Instituto de Geofísica",
+        "Química Conjunto D y E",
+        "Base Metro Universidad"
+      ],
+      "PB6": [
+        "Base Metrobús CU",
+        "Estadio de Prácticas",
+        "MUCA",
+        "Estacionamiento 8",
+        "Estacionamiento 7",
+        "Estacionamiento 6",
+        "Estacionamiento 4",
+        "Estacionamiento 3",
+        "Estacionamiento 2",
+        "Base Estadio Olímpico",
+        "Campos de Futbol I",
+        "Pumitas",
+        "Pista de Calentamiento I",
+        "Pista de Calentamiento II",
+        "Pumitas",
+        "Jardín Botánico",
+        "Campos de Futbol II",
+        "Investigaciones Biomédicas",
+        "Metrobús CU",
+        "Metrobús CU",
+        "Educación a Distancia",
+        "DGTIC",
+        "Facultad de Ciencias Profesores",
+        "Investigación Científica",
+        "Ciencias del Mar",
+        "Invernadero",
+        "Anexo de Ingeniería",
+        "Camino Verde",
+        "Facultad de Contaduría y Administración",
+        "Escuela de Trabajo Social",
+        "Base Metrobús CU"
+      ],
+      "PB7": [
+        "Base Estadio Olímpico",
+        "Psicología",
+        "Facultad de Filosofía",
+        "Facultad de Derecho",
+        "Facultad de Economía",
+        "Facultad de Odontología",
+        "Facultad de Medicina",
+        "Facultad de Química",
+        "ENALLT (CELE)",
+        "Facultad de Ingeniería",
+        "Facultad de Arquitectura",
+        "Estacionamiento 8",
+        "Estacionamiento 7",
+        "Estacionamiento 6",
+        "Estacionamiento 4",
+        "Estacionamiento 3",
+        "Estacionamiento 2",
+        "Base Estadio Olímpico"
+      ],
+      "PB8": [
+        "Base Metrobús CU",
+        "Estadio de Prácticas",
+        "MUCA",
+        "Estacionamiento 8",
+        "Estacionamiento 7",
+        "Estacionamiento 6",
+        "Estacionamiento 4",
+        "Estacionamiento 3",
+        "Estacionamiento 2",
+        "Base Estadio Olímpico",
+        "Centro Médico",
+        "Alberca",
+        "Ingeniería",
+        "Frontones",
+        "IIMAS",
+        "Invernadero",
+        "Anexo de Ingeniería",
+        "Camino Verde",
+        "Facultad de Contaduría y Administración",
+        "Escuela de Trabajo Social",
+        "Base Metrobús CU"
+      ],
+      "PB9": [
+        "Base Metrobús CU",
+        "Estadio de Prácticas",
+        "MUCA",
+        "Rectoría",
+        "Psicología",
+        "Facultad de Filosofía",
+        "Facultad de Derecho",
+        "Facultad de Economía",
+        "Facultad de Odontología",
+        "Facultad de Medicina",
+        "Invernadero",
+        "Anexo de Ingeniería",
+        "Camino Verde",
+        "Facultad de Contaduría y Administración",
+        "Escuela de Trabajo Social",
+        "Base Metrobús CU"
+      ],
+      "PB10": [
+        "Metrobús CU",
+        "Campos de Futbol I",
+        "Jardín Botánico",
+        "Campos de Futbol II",
+        "Investigaciones Biomédicas",
+        "Biblioteca Nacional 2",
+        "Zona Cultural",
+        "Unidad de Posgrado",
+        "Posgrado de Economía",
+        "DGIRE",
+        "DGAPA",
+        "Archivo General",
+        "Av. Imán",
+        "Investigaciones Filosóficas",
+        "Investigaciones Filológicas",
+        "Coordinación de Humanidades",
+        "Universum",
+        "Teatro y Danza",
+        "MUAC",
+        "Biblioteca Nacional",
+        "Espacio Escultórico",
+        "Investigaciones Jurídicas",
+        "TV UNAM",
+        "CUEC",
+        "DGSA",
+        "Tienda UNAM 2",
+        "Facultad de Ciencias Políticas",
+        "Investigaciones Jurídicas 2",
+        "Metrobús CU"
+      ],
+      "PB11": [
+        "Base Metrobús CU",
+        "Estadio de Prácticas",
+        "MUCA",
+        "Estacionamiento 8",
+        "Estacionamiento 7",
+        "Relaciones Laborales",
+        "Dirección General de Obras y Proveeduría",
+        "AAPAUNAM",
+        "Posgrado de Filosofía",
+        "Pista de Calentamiento II",
+        "Pumitas",
+        "Jardín Botánico",
+        "Campos de Futbol II",
+        "Base Metrobús CU"
+      ],
+      "PB13": [
+        "Base Metrobús CU",
+        "Biblioteca Nacional 2",
+        "Unidad de Posgrado",
+        "Coordinación de Humanidades",
+        "Facultad de Ciencias Políticas",
+        "Investigaciones Jurídicas 2",
+        "Estadio de Prácticas",
+        "Facultad de Filosofía",
+        "Facultad de Derecho",
+        "Camino Verde",
+        "Base Metrobús CU"
+      ]
     }
   },
   "colores_lineas": {
@@ -1910,7 +2393,22 @@
     "CB1": "#4EC3E0",
     "CB1_Tlalpexco": "#4EC3E0",
     "CB2": "#4EC3E0",
-    "CB3": "#4EC3E0"
+    "CB3": "#4EC3E0",
+    "INS1": "#83332E",
+    "PB1": "#C2D83F",
+    "PB2": "#FFE616",
+    "PB3": "#00673E",
+    "PB4": "#83531D",
+    "PB5": "#00B3EE",
+    "PB6": "#F47325",
+    "PB7": "#E3A023",
+    "PB8": "#003E69",
+    "PB9": "#830A2B",
+    "PB10": "#2D1C0C",
+    "PB11": "#5155A4",
+    "PB13": "#D4AF37",
+    "SUB1": "#E11D48",
+    "TL1": "#0284C7"
   },
   "coordenadas": {
     "L1": {
@@ -5983,6 +6481,1032 @@
       "Vasco de Quiroga": [
         19.38422,
         -99.2318
+      ]
+    },
+    "INS1": {
+      "Santa Fe": [
+        19.364,
+        -99.269
+      ],
+      "Lerma": [
+        19.279,
+        -99.515
+      ],
+      "Metepec": [
+        19.277,
+        -99.575
+      ],
+      "Toluca Centro": [
+        19.27,
+        -99.641
+      ],
+      "Zinacantepec": [
+        19.28,
+        -99.695
+      ]
+    },
+    "PB1": {
+      "Base Metro Universidad": [
+        19.32403,
+        -99.17477
+      ],
+      "CENDI": [
+        19.32773,
+        -99.17477
+      ],
+      "Psiquiatría y Salud Mental": [
+        19.33218,
+        -99.17844
+      ],
+      "Facultad de Química": [
+        19.33084,
+        -99.18076
+      ],
+      "ENALLT (CELE)": [
+        19.33075,
+        -99.18353
+      ],
+      "Facultad de Ingeniería": [
+        19.33075,
+        -99.18453
+      ],
+      "Facultad de Arquitectura": [
+        19.33054,
+        -99.1868
+      ],
+      "Rectoría": [
+        19.33268,
+        -99.18937
+      ],
+      "Psicología": [
+        19.3345,
+        -99.18919
+      ],
+      "Facultad de Filosofía": [
+        19.33467,
+        -99.18778
+      ],
+      "Facultad de Derecho": [
+        19.335,
+        -99.18478
+      ],
+      "Facultad de Economía": [
+        19.33522,
+        -99.18294
+      ],
+      "Facultad de Odontología": [
+        19.3347,
+        -99.18071
+      ],
+      "Facultad de Medicina": [
+        19.33296,
+        -99.17876
+      ],
+      "Facultad M. Veterinaria": [
+        19.32915,
+        -99.17563
+      ],
+      "Instituto de Geofísica": [
+        19.32646,
+        -99.17511
+      ],
+      "Química Conjunto D y E": [
+        19.32283,
+        -99.17745
+      ]
+    },
+    "PB2": {
+      "Base Metro Universidad": [
+        19.32446,
+        -99.17564
+      ],
+      "Química Conjunto D y E": [
+        19.32283,
+        -99.17745
+      ],
+      "Facultad de Ciencias Alumnos": [
+        19.32261,
+        -99.1791
+      ],
+      "Facultad de Ciencias Profesores": [
+        19.3249,
+        -99.18174
+      ],
+      "Facultad de Contaduría y Administración": [
+        19.32359,
+        -99.18478
+      ],
+      "Escuela de Trabajo Social": [
+        19.32323,
+        -99.18664
+      ],
+      "Base Metrobús CU": [
+        19.32392,
+        -99.18767
+      ],
+      "Metrobús CU": [
+        19.32369,
+        -99.18792
+      ],
+      "Educación a Distancia": [
+        19.32244,
+        -99.18687
+      ],
+      "DGTIC": [
+        19.3228,
+        -99.18468
+      ],
+      "Facultad de Ciencias": [
+        19.32224,
+        -99.1791
+      ]
+    },
+    "PB3": {
+      "Base Metro Universidad": [
+        19.32446,
+        -99.17564
+      ],
+      "Química Conjunto D y E": [
+        19.32283,
+        -99.17745
+      ],
+      "Tienda UNAM 2": [
+        19.32018,
+        -99.17633
+      ],
+      "Facultad de Ciencias Políticas": [
+        19.3178,
+        -99.17641
+      ],
+      "Investigaciones Jurídicas 2": [
+        19.31723,
+        -99.18069
+      ],
+      "Biblioteca Nacional 2": [
+        19.31544,
+        -99.18637
+      ],
+      "Zona Cultural": [
+        19.3146,
+        -99.18629
+      ],
+      "Unidad de Posgrado": [
+        19.30914,
+        -99.18596
+      ],
+      "Posgrado de Economía": [
+        19.31146,
+        -99.18585
+      ],
+      "DGIRE": [
+        19.3118,
+        -99.18488
+      ],
+      "DGAPA": [
+        19.3108,
+        -99.18213
+      ],
+      "Archivo General": [
+        19.30985,
+        -99.18037
+      ],
+      "Av. Imán": [
+        19.30811,
+        -99.18011
+      ],
+      "Investigaciones Filosóficas": [
+        19.31397,
+        -99.1801
+      ],
+      "Investigaciones Filológicas": [
+        19.31406,
+        -99.18106
+      ],
+      "Coordinación de Humanidades": [
+        19.31414,
+        -99.18151
+      ],
+      "Universum": [
+        19.31171,
+        -99.18216
+      ],
+      "Teatro y Danza": [
+        19.31198,
+        -99.18463
+      ],
+      "MUAC": [
+        19.31458,
+        -99.18598
+      ],
+      "Biblioteca Nacional": [
+        19.31577,
+        -99.18611
+      ],
+      "Espacio Escultórico": [
+        19.31734,
+        -99.18362
+      ],
+      "Investigaciones Jurídicas": [
+        19.31687,
+        -99.18045
+      ],
+      "TV UNAM": [
+        19.3176,
+        -99.17626
+      ],
+      "CUEC": [
+        19.3189,
+        -99.17579
+      ],
+      "DGSA": [
+        19.3204,
+        -99.17611
+      ],
+      "Tienda UNAM": [
+        19.32129,
+        -99.17625
+      ]
+    },
+    "PB4": {
+      "Base Metro Universidad": [
+        19.32446,
+        -99.17564
+      ],
+      "Química Conjunto D y E": [
+        19.32283,
+        -99.17745
+      ],
+      "Facultad de Ciencias Alumnos": [
+        19.32261,
+        -99.1791
+      ],
+      "Facultad de Ciencias Profesores": [
+        19.3249,
+        -99.18174
+      ],
+      "Facultad de Contaduría y Administración": [
+        19.32359,
+        -99.18478
+      ],
+      "Escuela de Trabajo Social": [
+        19.32323,
+        -99.18664
+      ],
+      "Base Metrobús CU": [
+        19.32392,
+        -99.18767
+      ],
+      "Estadio de Prácticas": [
+        19.32673,
+        -99.18809
+      ],
+      "Campos de Futbol I": [
+        19.32399,
+        -99.19217
+      ],
+      "Jardín Botánico": [
+        19.32132,
+        -99.19306
+      ],
+      "Campos de Futbol II": [
+        19.32329,
+        -99.19207
+      ],
+      "Metrobús CU": [
+        19.32369,
+        -99.18792
+      ],
+      "Educación a Distancia": [
+        19.32244,
+        -99.18687
+      ],
+      "DGTIC": [
+        19.3228,
+        -99.18468
+      ],
+      "Facultad de Ciencias": [
+        19.32224,
+        -99.1791
+      ]
+    },
+    "PB5": {
+      "Base Metro Universidad": [
+        19.32403,
+        -99.17477
+      ],
+      "CENDI": [
+        19.32773,
+        -99.17477
+      ],
+      "Psiquiatría y Salud Mental": [
+        19.33218,
+        -99.17844
+      ],
+      "Medicina": [
+        19.33456,
+        -99.17981
+      ],
+      "Odontología": [
+        19.33487,
+        -99.18078
+      ],
+      "Economía": [
+        19.33559,
+        -99.18296
+      ],
+      "Av. Universidad": [
+        19.33621,
+        -99.18573
+      ],
+      "Derecho": [
+        19.33536,
+        -99.18473
+      ],
+      "Filosofía": [
+        19.33495,
+        -99.18725
+      ],
+      "Facultad de Psicología": [
+        19.33465,
+        -99.18915
+      ],
+      "Psicología": [
+        19.3345,
+        -99.18919
+      ],
+      "Facultad de Filosofía": [
+        19.33467,
+        -99.18778
+      ],
+      "Facultad de Derecho": [
+        19.335,
+        -99.18478
+      ],
+      "Facultad de Economía": [
+        19.33522,
+        -99.18294
+      ],
+      "Facultad de Odontología": [
+        19.3347,
+        -99.18071
+      ],
+      "Facultad de Medicina": [
+        19.33296,
+        -99.17876
+      ],
+      "Facultad M. Veterinaria": [
+        19.32915,
+        -99.17563
+      ],
+      "Instituto de Geofísica": [
+        19.32646,
+        -99.17511
+      ],
+      "Química Conjunto D y E": [
+        19.32283,
+        -99.17745
+      ]
+    },
+    "PB6": {
+      "Base Metrobús CU": [
+        19.32392,
+        -99.18767
+      ],
+      "Estadio de Prácticas": [
+        19.32673,
+        -99.18809
+      ],
+      "MUCA": [
+        19.33008,
+        -99.18905
+      ],
+      "Estacionamiento 8": [
+        19.33003,
+        -99.19048
+      ],
+      "Estacionamiento 7": [
+        19.32914,
+        -99.19239
+      ],
+      "Estacionamiento 6": [
+        19.33028,
+        -99.19339
+      ],
+      "Estacionamiento 4": [
+        19.33124,
+        -99.19417
+      ],
+      "Estacionamiento 3": [
+        19.33255,
+        -99.19457
+      ],
+      "Estacionamiento 2": [
+        19.33347,
+        -99.19324
+      ],
+      "Base Estadio Olímpico": [
+        19.33354,
+        -99.19057
+      ],
+      "Campos de Futbol I": [
+        19.32399,
+        -99.19217
+      ],
+      "Pumitas": [
+        19.32452,
+        -99.19424
+      ],
+      "Pista de Calentamiento I": [
+        19.32629,
+        -99.19435
+      ],
+      "Pista de Calentamiento II": [
+        19.32637,
+        -99.19488
+      ],
+      "Jardín Botánico": [
+        19.32132,
+        -99.19306
+      ],
+      "Campos de Futbol II": [
+        19.32329,
+        -99.19207
+      ],
+      "Investigaciones Biomédicas": [
+        19.32312,
+        -99.18968
+      ],
+      "Metrobús CU": [
+        19.32299,
+        -99.1893
+      ],
+      "Educación a Distancia": [
+        19.32244,
+        -99.18687
+      ],
+      "DGTIC": [
+        19.3228,
+        -99.18468
+      ],
+      "Facultad de Ciencias Profesores": [
+        19.3249,
+        -99.18174
+      ],
+      "Investigación Científica": [
+        19.32645,
+        -99.18048
+      ],
+      "Ciencias del Mar": [
+        19.32866,
+        -99.17922
+      ],
+      "Invernadero": [
+        19.32898,
+        -99.17992
+      ],
+      "Anexo de Ingeniería": [
+        19.32699,
+        -99.18102
+      ],
+      "Camino Verde": [
+        19.32563,
+        -99.18199
+      ],
+      "Facultad de Contaduría y Administración": [
+        19.32359,
+        -99.18478
+      ],
+      "Escuela de Trabajo Social": [
+        19.32323,
+        -99.18664
+      ]
+    },
+    "PB7": {
+      "Base Estadio Olímpico": [
+        19.33354,
+        -99.19057
+      ],
+      "Psicología": [
+        19.3345,
+        -99.18919
+      ],
+      "Facultad de Filosofía": [
+        19.33467,
+        -99.18778
+      ],
+      "Facultad de Derecho": [
+        19.335,
+        -99.18478
+      ],
+      "Facultad de Economía": [
+        19.33522,
+        -99.18294
+      ],
+      "Facultad de Odontología": [
+        19.3347,
+        -99.18071
+      ],
+      "Facultad de Medicina": [
+        19.33296,
+        -99.17876
+      ],
+      "Facultad de Química": [
+        19.33084,
+        -99.18076
+      ],
+      "ENALLT (CELE)": [
+        19.33075,
+        -99.18353
+      ],
+      "Facultad de Ingeniería": [
+        19.33075,
+        -99.18453
+      ],
+      "Facultad de Arquitectura": [
+        19.33054,
+        -99.1868
+      ],
+      "Estacionamiento 8": [
+        19.33003,
+        -99.19048
+      ],
+      "Estacionamiento 7": [
+        19.32914,
+        -99.19239
+      ],
+      "Estacionamiento 6": [
+        19.33028,
+        -99.19339
+      ],
+      "Estacionamiento 4": [
+        19.33124,
+        -99.19417
+      ],
+      "Estacionamiento 3": [
+        19.33255,
+        -99.19457
+      ],
+      "Estacionamiento 2": [
+        19.33347,
+        -99.19324
+      ]
+    },
+    "PB8": {
+      "Base Metrobús CU": [
+        19.32392,
+        -99.18767
+      ],
+      "Estadio de Prácticas": [
+        19.32673,
+        -99.18809
+      ],
+      "MUCA": [
+        19.33008,
+        -99.18905
+      ],
+      "Estacionamiento 8": [
+        19.33003,
+        -99.19048
+      ],
+      "Estacionamiento 7": [
+        19.32914,
+        -99.19239
+      ],
+      "Estacionamiento 6": [
+        19.33028,
+        -99.19339
+      ],
+      "Estacionamiento 4": [
+        19.33124,
+        -99.19417
+      ],
+      "Estacionamiento 3": [
+        19.33255,
+        -99.19457
+      ],
+      "Estacionamiento 2": [
+        19.33347,
+        -99.19324
+      ],
+      "Base Estadio Olímpico": [
+        19.33354,
+        -99.19057
+      ],
+      "Centro Médico": [
+        19.33016,
+        -99.18774
+      ],
+      "Alberca": [
+        19.33042,
+        -99.1863
+      ],
+      "Ingeniería": [
+        19.33054,
+        -99.18463
+      ],
+      "Frontones": [
+        19.33052,
+        -99.18301
+      ],
+      "IIMAS": [
+        19.33066,
+        -99.18076
+      ],
+      "Invernadero": [
+        19.32898,
+        -99.17992
+      ],
+      "Anexo de Ingeniería": [
+        19.32699,
+        -99.18102
+      ],
+      "Camino Verde": [
+        19.32563,
+        -99.18199
+      ],
+      "Facultad de Contaduría y Administración": [
+        19.32359,
+        -99.18478
+      ],
+      "Escuela de Trabajo Social": [
+        19.32323,
+        -99.18664
+      ]
+    },
+    "PB9": {
+      "Base Metrobús CU": [
+        19.32392,
+        -99.18767
+      ],
+      "Estadio de Prácticas": [
+        19.32673,
+        -99.18809
+      ],
+      "MUCA": [
+        19.33008,
+        -99.18905
+      ],
+      "Rectoría": [
+        19.33268,
+        -99.18937
+      ],
+      "Psicología": [
+        19.3345,
+        -99.18919
+      ],
+      "Facultad de Filosofía": [
+        19.33467,
+        -99.18778
+      ],
+      "Facultad de Derecho": [
+        19.335,
+        -99.18478
+      ],
+      "Facultad de Economía": [
+        19.33522,
+        -99.18294
+      ],
+      "Facultad de Odontología": [
+        19.3347,
+        -99.18071
+      ],
+      "Facultad de Medicina": [
+        19.33296,
+        -99.17876
+      ],
+      "Invernadero": [
+        19.32898,
+        -99.17992
+      ],
+      "Anexo de Ingeniería": [
+        19.32699,
+        -99.18102
+      ],
+      "Camino Verde": [
+        19.32563,
+        -99.18199
+      ],
+      "Facultad de Contaduría y Administración": [
+        19.32359,
+        -99.18478
+      ],
+      "Escuela de Trabajo Social": [
+        19.32323,
+        -99.18664
+      ]
+    },
+    "PB10": {
+      "Metrobús CU": [
+        19.32299,
+        -99.1893
+      ],
+      "Campos de Futbol I": [
+        19.32399,
+        -99.19217
+      ],
+      "Jardín Botánico": [
+        19.32132,
+        -99.19306
+      ],
+      "Campos de Futbol II": [
+        19.32329,
+        -99.19207
+      ],
+      "Investigaciones Biomédicas": [
+        19.32312,
+        -99.18968
+      ],
+      "Biblioteca Nacional 2": [
+        19.31544,
+        -99.18637
+      ],
+      "Zona Cultural": [
+        19.3146,
+        -99.18629
+      ],
+      "Unidad de Posgrado": [
+        19.30914,
+        -99.18596
+      ],
+      "Posgrado de Economía": [
+        19.31146,
+        -99.18585
+      ],
+      "DGIRE": [
+        19.3118,
+        -99.18488
+      ],
+      "DGAPA": [
+        19.3108,
+        -99.18213
+      ],
+      "Archivo General": [
+        19.30985,
+        -99.18037
+      ],
+      "Av. Imán": [
+        19.30811,
+        -99.18011
+      ],
+      "Investigaciones Filosóficas": [
+        19.31397,
+        -99.1801
+      ],
+      "Investigaciones Filológicas": [
+        19.31406,
+        -99.18106
+      ],
+      "Coordinación de Humanidades": [
+        19.31414,
+        -99.18151
+      ],
+      "Universum": [
+        19.31171,
+        -99.18216
+      ],
+      "Teatro y Danza": [
+        19.31198,
+        -99.18463
+      ],
+      "MUAC": [
+        19.31458,
+        -99.18598
+      ],
+      "Biblioteca Nacional": [
+        19.31577,
+        -99.18611
+      ],
+      "Espacio Escultórico": [
+        19.31734,
+        -99.18362
+      ],
+      "Investigaciones Jurídicas": [
+        19.31687,
+        -99.18045
+      ],
+      "TV UNAM": [
+        19.3176,
+        -99.17626
+      ],
+      "CUEC": [
+        19.3189,
+        -99.17579
+      ],
+      "DGSA": [
+        19.3204,
+        -99.17611
+      ],
+      "Tienda UNAM 2": [
+        19.32018,
+        -99.17633
+      ],
+      "Facultad de Ciencias Políticas": [
+        19.3178,
+        -99.17641
+      ],
+      "Investigaciones Jurídicas 2": [
+        19.31723,
+        -99.18069
+      ]
+    },
+    "PB11": {
+      "Base Metrobús CU": [
+        19.32392,
+        -99.18767
+      ],
+      "Estadio de Prácticas": [
+        19.32673,
+        -99.18809
+      ],
+      "MUCA": [
+        19.33008,
+        -99.18905
+      ],
+      "Estacionamiento 8": [
+        19.33003,
+        -99.19048
+      ],
+      "Estacionamiento 7": [
+        19.32914,
+        -99.19239
+      ],
+      "Relaciones Laborales": [
+        19.33427,
+        -99.19106
+      ],
+      "Dirección General de Obras y Proveeduría": [
+        19.33505,
+        -99.19294
+      ],
+      "AAPAUNAM": [
+        19.33437,
+        -99.19536
+      ],
+      "Posgrado de Filosofía": [
+        19.33264,
+        -99.19629
+      ],
+      "Pista de Calentamiento II": [
+        19.32637,
+        -99.19488
+      ],
+      "Pumitas": [
+        19.32448,
+        -99.19486
+      ],
+      "Jardín Botánico": [
+        19.32132,
+        -99.19306
+      ],
+      "Campos de Futbol II": [
+        19.32329,
+        -99.19207
+      ]
+    },
+    "PB13": {
+      "Base Metrobús CU": [
+        19.32392,
+        -99.18767
+      ],
+      "Biblioteca Nacional 2": [
+        19.31544,
+        -99.18637
+      ],
+      "Unidad de Posgrado": [
+        19.30914,
+        -99.18596
+      ],
+      "Coordinación de Humanidades": [
+        19.31414,
+        -99.18151
+      ],
+      "Facultad de Ciencias Políticas": [
+        19.3178,
+        -99.17641
+      ],
+      "Investigaciones Jurídicas 2": [
+        19.31723,
+        -99.18069
+      ],
+      "Estadio de Prácticas": [
+        19.32673,
+        -99.18809
+      ],
+      "Facultad de Filosofía": [
+        19.33467,
+        -99.18778
+      ],
+      "Facultad de Derecho": [
+        19.335,
+        -99.18478
+      ],
+      "Camino Verde": [
+        19.32563,
+        -99.18199
+      ]
+    },
+    "SUB1": {
+      "Buenavista": [
+        19.44992,
+        -99.15162
+      ],
+      "Fortuna": [
+        19.49175,
+        -99.17107
+      ],
+      "Tlalnepantla": [
+        19.53574,
+        -99.18413
+      ],
+      "San Rafael": [
+        19.56526,
+        -99.19496
+      ],
+      "Lechería": [
+        19.59921,
+        -99.18675
+      ],
+      "Tultitlán": [
+        19.63551,
+        -99.18039
+      ],
+      "Cuautitlán": [
+        19.6671,
+        -99.1763
+      ]
+    },
+    "TL1": {
+      "Tasqueña": [
+        19.34368,
+        -99.14048
+      ],
+      "Las Torres": [
+        19.34082,
+        -99.14344
+      ],
+      "Ciudad Jardín": [
+        19.33573,
+        -99.14186
+      ],
+      "La Virgen": [
+        19.33171,
+        -99.14062
+      ],
+      "Xotepingo": [
+        19.32749,
+        -99.13931
+      ],
+      "Nezahualpilli": [
+        19.32379,
+        -99.13816
+      ],
+      "Registro Federal": [
+        19.31795,
+        -99.13879
+      ],
+      "Textitlán": [
+        19.31257,
+        -99.14058
+      ],
+      "El Vergel": [
+        19.3072,
+        -99.14307
+      ],
+      "Estadio Azteca": [
+        19.30183,
+        -99.14706
+      ],
+      "Huipulco": [
+        19.29749,
+        -99.15069
+      ],
+      "Xomali": [
+        19.28871,
+        -99.14674
+      ],
+      "Periférico Participación Ciudadana": [
+        19.28273,
+        -99.13969
+      ],
+      "Tepepan": [
+        19.27953,
+        -99.13316
+      ],
+      "La Noria": [
+        19.26792,
+        -99.12555
+      ],
+      "Huichapan": [
+        19.26445,
+        -99.11863
+      ],
+      "Francisco Goitia": [
+        19.26074,
+        -99.11124
+      ],
+      "Xochimilco": [
+        19.25946,
+        -99.10804
       ]
     }
   }

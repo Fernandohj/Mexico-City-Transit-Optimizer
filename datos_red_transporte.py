@@ -5,7 +5,7 @@ datos_red_transporte.py
 
 Gestor de datos para el buscador de rutas de CDMX.
 Lee parámetros, listas de estaciones, reglas de transbordo, colores oficiales
-y coordenadas geográficas desde un archivo JSON externo.
+y coordenadas geográficas de los 8 sistemas desde red_transporte.json.
 """
 
 import json
@@ -26,9 +26,7 @@ ERROR_CARGA = None
 
 
 def cargar_datos_red():
-    """
-    Lee y devuelve el diccionario completo desde el archivo JSON.
-    """
+    """Lee y devuelve el diccionario completo desde el archivo JSON."""
     global ERROR_CARGA
     try:
         with open(RUTA_JSON, "r", encoding="utf-8") as archivo:
@@ -49,20 +47,28 @@ _datos = cargar_datos_red()
 DATOS_CARGADOS = _datos is not None
 
 if _datos:
-    # --- ASIGNACIÓN DE PARÁMETROS GLOBALES ---
     params = _datos.get("parametros", {})
     TIME_METRO = params.get("TIME_METRO", 2.0)
     TIME_METROBUS = params.get("TIME_METROBUS", 3.0)
     TIME_TROLEBUS = params.get("TIME_TROLEBUS", 3.0)
     TIME_CABLEBUS = params.get("TIME_CABLEBUS", 4.0)
+    TIME_TREN_LIGERO = params.get("TIME_TREN_LIGERO", 2.5)
+    TIME_SUBURBANO = params.get("TIME_SUBURBANO", 4.0)
+    TIME_INTERURBANO = params.get("TIME_INTERURBANO", 8.0)
+    TIME_PUMABUS = params.get("TIME_PUMABUS", 1.5)
     TRANSFER_PENALTY = params.get("TRANSFER_PENALTY", 4.0)
+
     FARE_METRO = params.get("FARE_METRO", 5)
     FARE_METROBUS = params.get("FARE_METROBUS", 6)
     FARE_TROLEBUS = params.get("FARE_TROLEBUS", 4)
     FARE_CABLEBUS = params.get("FARE_CABLEBUS", 7)
+    FARE_TREN_LIGERO = params.get("FARE_TREN_LIGERO", 3)
+    FARE_SUBURBANO = params.get("FARE_SUBURBANO", 11)
+    FARE_INTERURBANO = params.get("FARE_INTERURBANO", 60)
+    FARE_PUMABUS = params.get("FARE_PUMABUS", 0)
     MAX_DISPLAY = params.get("MAX_DISPLAY", 600)
 
-    # --- PARÁMETROS DE CÁLCULO GEOGRAFICO (CAMINATA Y VELOCIDAD COMERCIAL) ---
+    # --- PARÁMETROS GEOGRÁFICOS (CAMINATA Y VELOCIDAD COMERCIAL) ---
     WALK_SPEED_KMH = params.get("WALK_SPEED_KMH", 4.5)
     WALK_DETOUR_FACTOR = params.get("WALK_DETOUR_FACTOR", 1.25)
     TRANSFER_BASE_SAME_SYSTEM = params.get("TRANSFER_BASE_SAME_SYSTEM", 2.5)
@@ -71,34 +77,46 @@ if _datos:
     SPEED_METROBUS_KMH = params.get("SPEED_METROBUS_KMH", 18.0)
     SPEED_TROLEBUS_KMH = params.get("SPEED_TROLEBUS_KMH", 15.0)
     SPEED_CABLEBUS_KMH = params.get("SPEED_CABLEBUS_KMH", 18.0)
+    SPEED_TREN_LIGERO_KMH = params.get("SPEED_TREN_LIGERO_KMH", 26.0)
+    SPEED_SUBURBANO_KMH = params.get("SPEED_SUBURBANO_KMH", 65.0)
+    SPEED_INTERURBANO_KMH = params.get("SPEED_INTERURBANO_KMH", 90.0)
+    SPEED_PUMABUS_KMH = params.get("SPEED_PUMABUS_KMH", 18.0)
     DWELL_METRO_MIN = params.get("DWELL_METRO_MIN", 0.5)
     DWELL_METROBUS_MIN = params.get("DWELL_METROBUS_MIN", 0.45)
     DWELL_TROLEBUS_MIN = params.get("DWELL_TROLEBUS_MIN", 0.4)
     DWELL_CABLEBUS_MIN = params.get("DWELL_CABLEBUS_MIN", 0.4)
+    DWELL_TREN_LIGERO_MIN = params.get("DWELL_TREN_LIGERO_MIN", 0.5)
+    DWELL_SUBURBANO_MIN = params.get("DWELL_SUBURBANO_MIN", 0.8)
+    DWELL_INTERURBANO_MIN = params.get("DWELL_INTERURBANO_MIN", 1.0)
+    DWELL_PUMABUS_MIN = params.get("DWELL_PUMABUS_MIN", 0.35)
 
     SISTEMAS_TRANSBORDO_GRATUITO = set(
-        params.get("sistemas_transbordo_gratuito", ["METRO", "METROBUS", "CABLEBUS"])
+        params.get(
+            "sistemas_transbordo_gratuito",
+            ["METRO", "METROBUS", "CABLEBUS", "TREN_LIGERO", "SUBURBANO", "INTERURBANO", "PUMABUS"],
+        )
     )
     TARIFAS_LINEA = params.get("tarifas_linea", {})
 
-    # --- REGLAS DE TRANSBORDO Y HOMÓNIMOS ---
     homonimos_por_zona = _datos.get("homonimos_por_zona", {})
     transbordos_alias = _datos.get("transbordos_alias", [])
-
-    # --- DATOS GEOGRÁFICOS Y VISUALES PARA MAPA ---
     colores_lineas = _datos.get("colores_lineas", {})
     coordenadas_estaciones = _datos.get("coordenadas", {})
 
-    # --- ASIGNACIÓN DE LISTAS DE LÍNEAS ---
     lineas = _datos.get("lineas", {})
     metro_lines = lineas.get("metro_lines", {})
     metrobus_lines = lineas.get("metrobus_lines", {})
     trolebus_lines = lineas.get("trolebus_lines", {})
     cablebus_lines = lineas.get("cablebus_lines", {})
+    tren_ligero_lines = lineas.get("tren_ligero_lines", {})
+    suburbano_lines = lineas.get("suburbano_lines", {})
+    interurbano_lines = lineas.get("interurbano_lines", {})
+    pumabus_lines = lineas.get("pumabus_lines", {})
 else:
-    # Variables vacías de respaldo para evitar errores al importar el módulo
-    TIME_METRO = TIME_METROBUS = TIME_TROLEBUS = TIME_CABLEBUS = TRANSFER_PENALTY = 0
-    FARE_METRO = FARE_METROBUS = FARE_TROLEBUS = FARE_CABLEBUS = MAX_DISPLAY = 0
+    TIME_METRO = TIME_METROBUS = TIME_TROLEBUS = TIME_CABLEBUS = 0
+    TIME_TREN_LIGERO = TIME_SUBURBANO = TIME_INTERURBANO = TIME_PUMABUS = TRANSFER_PENALTY = 0
+    FARE_METRO = FARE_METROBUS = FARE_TROLEBUS = FARE_CABLEBUS = 0
+    FARE_TREN_LIGERO = FARE_SUBURBANO = FARE_INTERURBANO = FARE_PUMABUS = MAX_DISPLAY = 0
     WALK_SPEED_KMH = 4.5
     WALK_DETOUR_FACTOR = 1.25
     TRANSFER_BASE_SAME_SYSTEM = 2.5
@@ -107,10 +125,18 @@ else:
     SPEED_METROBUS_KMH = 18.0
     SPEED_TROLEBUS_KMH = 15.0
     SPEED_CABLEBUS_KMH = 18.0
+    SPEED_TREN_LIGERO_KMH = 26.0
+    SPEED_SUBURBANO_KMH = 65.0
+    SPEED_INTERURBANO_KMH = 90.0
+    SPEED_PUMABUS_KMH = 18.0
     DWELL_METRO_MIN = 0.5
     DWELL_METROBUS_MIN = 0.45
     DWELL_TROLEBUS_MIN = 0.4
     DWELL_CABLEBUS_MIN = 0.4
+    DWELL_TREN_LIGERO_MIN = 0.5
+    DWELL_SUBURBANO_MIN = 0.8
+    DWELL_INTERURBANO_MIN = 1.0
+    DWELL_PUMABUS_MIN = 0.35
     SISTEMAS_TRANSBORDO_GRATUITO = set()
     TARIFAS_LINEA = {}
     homonimos_por_zona = {}
@@ -121,6 +147,10 @@ else:
     metrobus_lines = {}
     trolebus_lines = {}
     cablebus_lines = {}
+    tren_ligero_lines = {}
+    suburbano_lines = {}
+    interurbano_lines = {}
+    pumabus_lines = {}
 
 
 def obtener_coordenada(linea: str, estacion: str):
@@ -133,9 +163,13 @@ def obtener_color_linea(linea: str, sistema: str = None) -> str:
     if linea in colores_lineas:
         return colores_lineas[linea]
     por_sistema = {
-        "METRO": "#E87511",
+        "METRO": "#F26522",
         "METROBUS": "#D40D0D",
-        "TROLEBUS": "#1F5AF0",
+        "TROLEBUS": "#0077C8",
         "CABLEBUS": "#4EC3E0",
+        "TREN_LIGERO": "#0284C7",
+        "SUBURBANO": "#E11D48",
+        "INTERURBANO": "#83332E",
+        "PUMABUS": "#D4AF37",
     }
     return por_sistema.get((sistema or "").upper(), "#888888")

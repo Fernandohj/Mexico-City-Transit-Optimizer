@@ -20,15 +20,27 @@ from datos_red_transporte import (
     metrobus_lines,
     trolebus_lines,
     cablebus_lines,
+    tren_ligero_lines,
+    suburbano_lines,
+    interurbano_lines,
+    pumabus_lines,
     TIME_METRO,
     TIME_METROBUS,
     TIME_TROLEBUS,
     TIME_CABLEBUS,
+    TIME_TREN_LIGERO,
+    TIME_SUBURBANO,
+    TIME_INTERURBANO,
+    TIME_PUMABUS,
     TRANSFER_PENALTY,
     FARE_METRO,
     FARE_METROBUS,
     FARE_TROLEBUS,
     FARE_CABLEBUS,
+    FARE_TREN_LIGERO,
+    FARE_SUBURBANO,
+    FARE_INTERURBANO,
+    FARE_PUMABUS,
     WALK_SPEED_KMH,
     WALK_DETOUR_FACTOR,
     TRANSFER_BASE_SAME_SYSTEM,
@@ -37,10 +49,18 @@ from datos_red_transporte import (
     SPEED_METROBUS_KMH,
     SPEED_TROLEBUS_KMH,
     SPEED_CABLEBUS_KMH,
+    SPEED_TREN_LIGERO_KMH,
+    SPEED_SUBURBANO_KMH,
+    SPEED_INTERURBANO_KMH,
+    SPEED_PUMABUS_KMH,
     DWELL_METRO_MIN,
     DWELL_METROBUS_MIN,
     DWELL_TROLEBUS_MIN,
     DWELL_CABLEBUS_MIN,
+    DWELL_TREN_LIGERO_MIN,
+    DWELL_SUBURBANO_MIN,
+    DWELL_INTERURBANO_MIN,
+    DWELL_PUMABUS_MIN,
     SISTEMAS_TRANSBORDO_GRATUITO,
     TARIFAS_LINEA,
     homonimos_por_zona,
@@ -53,6 +73,10 @@ SISTEMAS_LINEAS = {
     "METROBUS": metrobus_lines,
     "TROLEBUS": trolebus_lines,
     "CABLEBUS": cablebus_lines,
+    "TREN_LIGERO": tren_ligero_lines,
+    "SUBURBANO": suburbano_lines,
+    "INTERURBANO": interurbano_lines,
+    "PUMABUS": pumabus_lines,
 }
 
 
@@ -129,6 +153,10 @@ def calcular_tiempo_tramo(nodo_a, nodo_b, sistema: str, tiempo_respaldo: float):
         "METROBUS": (SPEED_METROBUS_KMH, DWELL_METROBUS_MIN),
         "TROLEBUS": (SPEED_TROLEBUS_KMH, DWELL_TROLEBUS_MIN),
         "CABLEBUS": (SPEED_CABLEBUS_KMH, DWELL_CABLEBUS_MIN),
+        "TREN_LIGERO": (SPEED_TREN_LIGERO_KMH, DWELL_TREN_LIGERO_MIN),
+        "SUBURBANO": (SPEED_SUBURBANO_KMH, DWELL_SUBURBANO_MIN),
+        "INTERURBANO": (SPEED_INTERURBANO_KMH, DWELL_INTERURBANO_MIN),
+        "PUMABUS": (SPEED_PUMABUS_KMH, DWELL_PUMABUS_MIN),
     }
     vel_kmh, dwell_min = velocidades.get(sistema, (20.0, 0.5))
     vel_kmh = vel_kmh if vel_kmh > 0 else 20.0
@@ -146,6 +174,10 @@ def obtener_tarifa_nodo(nodo) -> float:
         "METROBUS": FARE_METROBUS,
         "TROLEBUS": FARE_TROLEBUS,
         "CABLEBUS": FARE_CABLEBUS,
+        "TREN_LIGERO": FARE_TREN_LIGERO,
+        "SUBURBANO": FARE_SUBURBANO,
+        "INTERURBANO": FARE_INTERURBANO,
+        "PUMABUS": FARE_PUMABUS,
     }
     return tarifas_sistema.get(sistema, 0)
 
@@ -323,6 +355,10 @@ def construir_grafo(estaciones_cerradas=None, tramos_cerrados=None, rangos_cerra
     agregar_sistema(metrobus_lines, "METROBUS", TIME_METROBUS)
     agregar_sistema(trolebus_lines, "TROLEBUS", TIME_TROLEBUS)
     agregar_sistema(cablebus_lines, "CABLEBUS", TIME_CABLEBUS)
+    agregar_sistema(tren_ligero_lines, "TREN_LIGERO", TIME_TREN_LIGERO)
+    agregar_sistema(suburbano_lines, "SUBURBANO", TIME_SUBURBANO)
+    agregar_sistema(interurbano_lines, "INTERURBANO", TIME_INTERURBANO)
+    agregar_sistema(pumabus_lines, "PUMABUS", TIME_PUMABUS)
 
     # Índices de búsqueda
     indice_por_nombre = defaultdict(list)
