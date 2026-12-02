@@ -10,6 +10,10 @@ from datos_red_transporte import (
     metrobus_lines,
     trolebus_lines,
     cablebus_lines,
+    tren_ligero_lines,
+    suburbano_lines,
+    interurbano_lines,
+    pumabus_lines,
     obtener_color_linea,
 )
 from buscador_rutas import (
@@ -48,12 +52,20 @@ red_completa = {
     "Metrobús": metrobus_lines,
     "Trolebús": trolebus_lines,
     "Cablebús": cablebus_lines,
+    "Tren Ligero": tren_ligero_lines,
+    "Suburbano": suburbano_lines,
+    "El Insurgente": interurbano_lines,
+    "Pumabús": pumabus_lines,
 }
 SISTEMA_A_CODIGO = {
     "Metro": "METRO",
     "Metrobús": "METROBUS",
     "Trolebús": "TROLEBUS",
     "Cablebús": "CABLEBUS",
+    "Tren Ligero": "TREN_LIGERO",
+    "Suburbano": "SUBURBANO",
+    "El Insurgente": "INTERURBANO",
+    "Pumabús": "PUMABUS",
 }
 CODIGO_A_SISTEMA = {v: k for k, v in SISTEMA_A_CODIGO.items()}
 sistemas_nombres = list(red_completa.keys())
@@ -594,10 +606,16 @@ ctk.CTkLabel(
 
 ctk.CTkLabel(header, text="Router CDMX", font=("Arial", 20, "bold")).pack(side="left", padx=(0, 12), pady=10)
 
-# Logos de los 4 sistemas de transporte de la CDMX
-for cod_sis, nombre_sis in (("METRO", "Metro"), ("METROBUS", "Metrobús"), ("TROLEBUS", "Trolebús"), ("CABLEBUS", "Cablebús")):
-    ctk.CTkLabel(header, text="", image=obtener_logo_sistema(cod_sis, size=24)).pack(side="left", padx=(4, 2), pady=10)
-    ctk.CTkLabel(header, text=nombre_sis, font=("Arial", 11, "bold"), text_color=("gray30", "#cbd5e1")).pack(side="left", padx=(0, 8), pady=10)
+# Logos de los 8 sistemas integrados desde el GTFS oficial de la CDMX
+for cod_sis in ("METRO", "METROBUS", "TROLEBUS", "CABLEBUS", "TREN_LIGERO", "SUBURBANO", "INTERURBANO", "PUMABUS"):
+    ctk.CTkLabel(header, text="", image=obtener_logo_sistema(cod_sis, size=24)).pack(side="left", padx=3, pady=10)
+
+ctk.CTkLabel(
+    header,
+    text="8 sistemas integrados (GTFS CDMX)",
+    font=("Arial", 11, "bold"),
+    text_color=("gray35", "#94a3b8"),
+).pack(side="left", padx=(8, 0), pady=10)
 
 menu_tema = ctk.CTkSegmentedButton(
     header,
