@@ -1,0 +1,390 @@
+import math
+import re
+import unittest
+
+import buscador_rutas as br
+import datos_red_transporte as drt
+
+
+class TestBuscadorRutas(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.grafo, cls.indice = br.construir_grafo()
+
+    def _tiene_transbordo_directo(self, nodo_a, nodo_b):
+        for vecino, _, etiqueta in self.grafo.get(nodo_a, []):
+            if vecino == nodo_b and etiqueta == "TRANSFER":
+                return True
+        return False
+
+    def test_normalizar_quita_acentos_y_signos(self):
+        self.assertEqual(br.normalizar("Pantitlán"), br.normalizar("pantitlan"))
+        self.assertEqual(br.normalizar("Excélsior"), br.normalizar("Excelsior"))
+        self.assertEqual(
+            br.normalizar("Etiopía/Plaza de la Transparencia"),
+            br.normalizar("Etiopía / Plaza de la Transparencia"),
+        )
+
+    def test_sin_aristas_duplicadas_ni_autobucles(self):
+        for nodo, aristas in self.grafo.items():
+            vistas = set()
+            for vecino, _, etiqueta in aristas:
+                self.assertNotEqual(nodo, vecino, f"Autobucle detectado en {nodo}")
+                clave = (vecino, etiqueta)
+                self.assertNotIn(clave, vistas, f"Arista duplicada {nodo} -> {clave}")
+                vistas.add(clave)
+
+    def test_homonimos_no_crean_teletransportaciones(self):
+        # Chalco (T11) NO debe conectarse con Metro L1 Cuauhtémoc
+        self.assertFalse(
+            self._tiene_transbordo_directo(
+                ("Cuauhtémoc", "TROLEBUS", "T11"),
+                ("Cuauhtémoc", "METRO", "L1"),
+            )
+        )
+        # Hidalgo en Azcapotzalco (T6) y Coyoacán (T1) NO deben conectarse con Centro (L2)
+        self.assertFalse(
+            self._tiene_transbordo_directo(
+                ("Hidalgo", "TROLEBUS", "T6"),
+                ("Hidalgo", "METRO", "L2"),
+            )
+        )
+        self.assertFalse(
+            self._tiene_transbordo_directo(
+                ("Hidalgo", "TROLEBUS", "T1"),
+                ("Hidalgo", "METRO", "L2"),
+            )
+        )
+        # Nezahualcóyotl LB (EdoMex) vs T12 (Coyoacán)
+        self.assertFalse(
+            self._tiene_transbordo_directo(
+                ("Nezahualcóyotl", "METRO", "LB"),
+                ("Nezahualcóyotl", "TROLEBUS", "T12"),
+            )
+        )
+        # San Felipe de Jesús T5 (GAM) vs T13 (Iztapalapa)
+        self.assertFalse(
+            self._tiene_transbordo_directo(
+                ("San Felipe de Jesús", "TROLEBUS", "T5"),
+                ("San Felipe de Jesús", "TROLEBUS", "T13"),
+            )
+        )
+        # Zaragoza L1 vs T4/T5/T7
+        for linea in ("T4", "T5", "T7"):
+            self.assertFalse(
+                self._tiene_transbordo_directo(
+                    ("Zaragoza", "METRO", "L1"),
+                    ("Zaragoza", "TROLEBUS", linea),
+                )
+            )
+
+    def test_ruta_chalco_a_cuauhtemoc_no_teletransporta(self):
+        ruta_rapida = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Cuauhtémoc",
+            "Cuauhtémoc",
+            prioridad="rapida",
+            nodo_origen_especifico=("Cuauhtémoc", "TROLEBUS", "T11"),
+            nodo_destino_especifico=("Cuauhtémoc", "METRO", "L1"),
+        )
+        ruta_barata = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Cuauhtémoc",
+            "Cuauhtémoc",
+            prioridad="barata",
+            nodo_origen_especifico=("Cuauhtémoc", "TROLEBUS", "T11"),
+            nodo_destino_especifico=("Cuauhtémoc", "METRO", "L1"),
+        )
+        self.assertIsNotNone(ruta_rapida)
+        self.assertIsNotNone(ruta_barata)
+        # Ambas deben viajar vía Santa Marta (más de 40 min, sin teletransportación)
+        self.assertGreater(ruta_rapida["tiempo_min"], 40.0)
+        self.assertEqual(ruta_barata["costo_mxn"], 18)  # $13 T11 + $5 Metro
+        self.assertLessEqual(ruta_barata["costo_mxn"], ruta_rapida["costo_mxn"])
+        self.assertLessEqual(ruta_rapida["tiempo_min"], ruta_barata["tiempo_min"])
+
+    def test_transbordos_alias_reales_conectados(self):
+        pares_esperados = [
+            (("Garibaldi / Lagunilla", "METRO", "L8"), ("Garibaldi / Bicentenario", "METRO", "LB")),
+            (("Garibaldi / Lagunilla", "METRO", "L8"), ("Garibaldi", "METROBUS", "MB7")),
+            (("Merced", "METRO", "L1"), ("La Merced", "METROBUS", "MB4_Sur")),
+            (("Pantitlán", "METRO", "L1"), ("CETRAM Pantitlán", "TROLEBUS", "T2")),
+            (("Tasqueña", "METRO", "L2"), ("Central del Sur", "TROLEBUS", "T1")),
+            (("La Villa-Basílica", "METRO", "L6"), ("La Villa", "METROBUS", "MB6")),
+            (("Instituto del Petróleo", "METRO", "L5"), ("Instituto del Petróleo N", "TROLEBUS", "T1")),
+            (("Zapata", "METRO", "L3"), ("Zapata 1", "TROLEBUS", "T3")),
+            (("Mixcoac", "METRO", "L7"), ("Mixcoac Norte", "TROLEBUS", "T3")),
+            (("Excélsior", "METROBUS", "MB7"), ("Excelsior", "TROLEBUS", "T5")),
+        ]
+        for a, b in pares_esperados:
+            self.assertTrue(
+                self._tiene_transbordo_directo(a, b),
+                f"Falta transbordo esperado entre {a} y {b}",
+            )
+
+    def test_tarifas_y_transbordos_metro_y_trolebus(self):
+        # Metro L1 -> Metro L3: $5 total (transbordo gratuito)
+        ruta_metro = br.encontrar_ruta_mas_rapida(
+            self.grafo, self.indice, "Insurgentes", "Universidad", prioridad="rapida"
+        )
+        self.assertEqual(ruta_metro["costo_mxn"], 5)
+
+        # Cambio de línea dentro de Trolebús cobra nuevo pasaje ($4 + $4 = $8)
+        ruta_trole = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Salto del Agua",
+            "Chapultepec",
+            prioridad="rapida",
+            nodo_origen_especifico=("Salto del Agua", "TROLEBUS", "T1"),
+            nodo_destino_especifico=("Chapultepec", "TROLEBUS", "T2"),
+        )
+        # De hecho en el hub físico puede usar Metro L1 directamente por $5!
+        self.assertIsNotNone(ruta_trole)
+
+        # Forzando viaje puramente en Trolebús entre dos líneas (T1 -> T7 en Tasqueña/Central del Sur)
+        grafo_solo_trole = {
+            k: [e for e in v if e[0][1] == "TROLEBUS"]
+            for k, v in self.grafo.items()
+            if k[1] == "TROLEBUS"
+        }
+        ruta_dos_trole = br.encontrar_ruta_mas_rapida(
+            grafo_solo_trole,
+            {},
+            "Cerro Huitzilac",
+            "División del Norte",
+            prioridad="rapida",
+            nodo_origen_especifico=("Cerro Huitzilac", "TROLEBUS", "T1"),
+            nodo_destino_especifico=("División del Norte", "TROLEBUS", "T7"),
+        )
+        self.assertIsNotNone(ruta_dos_trole)
+        self.assertEqual(ruta_dos_trole["costo_mxn"], 8)
+
+    def test_prioridad_barata_estricta_en_viajes_largos(self):
+        # Construimos un mini grafo sintético donde la ruta barata ($4) tarda 200 min
+        # y la cara ($5) tarda 5 min. En modo 'barata', SIEMPRE debe ganar $4.
+        a = ("A", "TROLEBUS", "T1")
+        b = ("B", "TROLEBUS", "T1")
+        a_m = ("A", "METRO", "L1")
+        b_m = ("B", "METRO", "L1")
+        grafo_test = {
+            a: [(b, 200.0, "TROLEBUS")],
+            b: [(a, 200.0, "TROLEBUS")],
+            a_m: [(b_m, 5.0, "METRO")],
+            b_m: [(a_m, 5.0, "METRO")],
+        }
+        idx_test = {"a": [a, a_m], "b": [b, b_m]}
+
+        ruta_barata = br.encontrar_ruta_mas_rapida(grafo_test, idx_test, "A", "B", prioridad="barata")
+        ruta_rapida = br.encontrar_ruta_mas_rapida(grafo_test, idx_test, "A", "B", prioridad="rapida")
+        self.assertEqual(ruta_barata["costo_mxn"], 4)
+        self.assertEqual(ruta_barata["tiempo_min"], 200.0)
+        self.assertEqual(ruta_rapida["costo_mxn"], 5)
+        self.assertEqual(ruta_rapida["tiempo_min"], 5.0)
+
+    def test_mismo_origen_y_destino_cuesta_cero(self):
+        ruta = br.encontrar_ruta_mas_rapida(
+            self.grafo, self.indice, "Pantitlan", "Pantitlán", prioridad="rapida"
+        )
+        self.assertEqual(ruta["tiempo_min"], 0.0)
+        self.assertEqual(ruta["costo_mxn"], 0)
+
+    def test_bloqueo_especifico_por_nodo(self):
+        grafo_bloq, idx_bloq = br.construir_grafo(
+            estaciones_cerradas=[("Hidalgo", "TROLEBUS", "T6")]
+        )
+        self.assertNotIn(("Hidalgo", "TROLEBUS", "T6"), grafo_bloq)
+        # Metro L2 Hidalgo debe seguir abierto
+        self.assertIn(("Hidalgo", "METRO", "L2"), grafo_bloq)
+        ruta = br.encontrar_ruta_mas_rapida(
+            grafo_bloq,
+            idx_bloq,
+            "Hidalgo",
+            "Zócalo/Tenochtitlan",
+            nodo_origen_especifico=("Hidalgo", "METRO", "L2"),
+            nodo_destino_especifico=("Zócalo/Tenochtitlan", "METRO", "L2"),
+        )
+        self.assertIsNotNone(ruta)
+        self.assertEqual(ruta["costo_mxn"], 5)
+
+    def test_cobertura_total_de_coordenadas_y_colores(self):
+        hex_re = re.compile(r"^#[0-9A-Fa-f]{6}$")
+        todos_sistemas = (drt.metro_lines, drt.metrobus_lines, drt.trolebus_lines, drt.cablebus_lines)
+        for lineas_dict in todos_sistemas:
+            for linea, estaciones in lineas_dict.items():
+                color = drt.obtener_color_linea(linea)
+                self.assertRegex(color, hex_re, f"Color inválido para línea {linea}: {color}")
+                for est in estaciones:
+                    coord = drt.obtener_coordenada(linea, est)
+                    self.assertIsNotNone(coord, f"Falta coordenada para {linea}:{est}")
+                    lat, lon = coord
+                    self.assertTrue(
+                        19.15 <= lat <= 19.65 and -99.35 <= lon <= -98.85,
+                        f"Coordenada fuera del Valle de México para {linea}:{est}: {coord}",
+                    )
+
+    def test_transbordos_son_fisicamente_cercanos(self):
+        def haversine_km(a, b):
+            r = 6371.0
+            p1, p2 = math.radians(a[0]), math.radians(b[0])
+            dp, dl = math.radians(b[0] - a[0]), math.radians(b[1] - a[1])
+            x = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+            return 2 * r * math.asin(math.sqrt(x))
+
+        for u, aristas in self.grafo.items():
+            cu = drt.obtener_coordenada(u[2], u[0])
+            for v, _, etiqueta in aristas:
+                if etiqueta != "TRANSFER":
+                    continue
+                cv = drt.obtener_coordenada(v[2], v[0])
+                dist = haversine_km(cu, cv)
+                self.assertLessEqual(
+                    dist,
+                    1.6,
+                    f"Transbordo demasiado lejano ({dist:.2f} km): {u} <-> {v}",
+                )
+
+    def test_tiempo_transbordo_dinamico_por_caminata(self):
+        # La Raza (Túnel de la Ciencia) tiene una caminata mucho más larga que Balderas
+        t_balderas, m_balderas = br.calcular_tiempo_transbordo(
+            ("Balderas", "METRO", "L1"), ("Balderas", "METRO", "L3")
+        )
+        t_laraza, m_laraza = br.calcular_tiempo_transbordo(
+            ("La Raza", "METRO", "L3"), ("La Raza", "METRO", "L5")
+        )
+        self.assertIsNotNone(m_balderas)
+        self.assertIsNotNone(m_laraza)
+        self.assertGreater(m_laraza, m_balderas)
+        self.assertGreater(t_laraza, t_balderas)
+
+    def test_tiempo_tramo_dinamico_proporcional_a_distancia(self):
+        # Apatlaco -> Tepalcates en T9 son ~5.9 km; debe tardar mucho más que un tramo corto
+        t_largo, d_largo = br.calcular_tiempo_tramo(
+            ("Apatlaco", "TROLEBUS", "T9"),
+            ("Tepalcates", "TROLEBUS", "T9"),
+            "TROLEBUS",
+            3.0,
+        )
+        t_corto, d_corto = br.calcular_tiempo_tramo(
+            ("Allende", "METRO", "L2"),
+            ("Bellas Artes", "METRO", "L2"),
+            "METRO",
+            2.0,
+        )
+        self.assertGreater(d_largo, 5.0)
+        self.assertGreater(t_largo, 15.0)
+        self.assertLess(t_corto, 5.0)
+
+    def test_bloqueo_por_rango_inclusivo_y_orden_inverso(self):
+        # Bloquear L1 de Balderas a Observatorio (en orden inverso)
+        estaciones = br.obtener_estaciones_en_rango("METRO", "L1", "Balderas", "Observatorio", incluir_extremos=True)
+        self.assertEqual(estaciones[0], "Observatorio")
+        self.assertEqual(estaciones[-1], "Balderas")
+        self.assertEqual(len(estaciones), 8)
+
+        g_rango, idx_rango = br.construir_grafo(
+            rangos_cerrados=[("METRO", "L1", "Observatorio", "Balderas", True)]
+        )
+        # Todas las de L1 en ese rango quedan cerradas
+        for est in estaciones:
+            self.assertNotIn((est, "METRO", "L1"), g_rango)
+        # Pero Balderas L3 y Salto del Agua L1 siguen abiertas
+        self.assertIn(("Balderas", "METRO", "L3"), g_rango)
+        self.assertIn(("Salto del Agua", "METRO", "L1"), g_rango)
+
+        # Debe encontrar ruta alterna de Tacubaya (L9) a Pantitlán rodeando el corte de L1
+        ruta = br.encontrar_ruta_mas_rapida(
+            g_rango,
+            idx_rango,
+            "Tacubaya",
+            "Pantitlán",
+            nodo_origen_especifico=("Tacubaya", "METRO", "L9"),
+            nodo_destino_especifico=("Pantitlán", "METRO", "L1"),
+        )
+        self.assertIsNotNone(ruta)
+        self.assertGreater(ruta["distancia_total_km"], 10.0)
+        # Ningún nodo de la ruta debe usar L1 en el tramo cerrado
+        cerrados_l1 = {(e, "METRO", "L1") for e in estaciones}
+        for nodo in ruta["camino_completo"]:
+            self.assertNotIn(nodo, cerrados_l1)
+
+    def test_bloqueo_por_rango_sin_extremos_deja_terminales_abiertas(self):
+        g_rango, idx_rango = br.construir_grafo(
+            rangos_cerrados=[("METRO", "L1", "Observatorio", "Salto del Agua", False)]
+        )
+        # Extremos permanecen abiertos en L1, intermedias cerradas
+        self.assertIn(("Observatorio", "METRO", "L1"), g_rango)
+        self.assertIn(("Salto del Agua", "METRO", "L1"), g_rango)
+        self.assertNotIn(("Insurgentes", "METRO", "L1"), g_rango)
+        self.assertNotIn(("Balderas", "METRO", "L1"), g_rango)
+
+        # L1 sigue operando entre Pantitlán y Salto del Agua
+        ruta = br.encontrar_ruta_mas_rapida(
+            g_rango,
+            idx_rango,
+            "Pantitlán",
+            "Salto del Agua",
+            nodo_origen_especifico=("Pantitlán", "METRO", "L1"),
+            nodo_destino_especifico=("Salto del Agua", "METRO", "L1"),
+        )
+        self.assertIsNotNone(ruta)
+        self.assertEqual(len(ruta["segmentos"]), 1)
+        self.assertEqual(ruta["segmentos"][0]["linea"], "L1")
+
+    def test_cablebus_conectividad_y_tarifa(self):
+        # CB1 Cuautepec -> Metro L3 Universidad ($7 Cablebús + $5 Metro = $12)
+        ruta_cb1 = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Cuautepec",
+            "Universidad",
+            prioridad="rapida",
+            nodo_origen_especifico=("Cuautepec", "CABLEBUS", "CB1"),
+            nodo_destino_especifico=("Universidad", "METRO", "L3"),
+        )
+        self.assertIsNotNone(ruta_cb1)
+        self.assertEqual(ruta_cb1["costo_mxn"], 12)
+
+        # CB1 ramal Tlalpexco -> Cuautepec (transbordo gratuito en Campos Revolución = $7)
+        ruta_ramal = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Tlalpexco",
+            "Cuautepec",
+            nodo_origen_especifico=("Tlalpexco", "CABLEBUS", "CB1_Tlalpexco"),
+            nodo_destino_especifico=("Cuautepec", "CABLEBUS", "CB1"),
+        )
+        self.assertIsNotNone(ruta_ramal)
+        self.assertEqual(ruta_ramal["costo_mxn"], 7)
+
+        # CB3 Vasco de Quiroga -> Metro L7 Auditorio (vía Los Pinos / Constituyentes <-> Constituyentes)
+        ruta_cb3 = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Vasco de Quiroga",
+            "Auditorio",
+            nodo_origen_especifico=("Vasco de Quiroga", "CABLEBUS", "CB3"),
+            nodo_destino_especifico=("Auditorio", "METRO", "L7"),
+        )
+        self.assertIsNotNone(ruta_cb3)
+        self.assertEqual(ruta_cb3["costo_mxn"], 12)
+
+        # CB2 conecta Constitución de 1917 (L8) con Santa Marta (LA)
+        self.assertTrue(
+            self._tiene_transbordo_directo(
+                ("Constitución de 1917", "CABLEBUS", "CB2"),
+                ("Constitución de 1917", "METRO", "L8"),
+            )
+        )
+        self.assertTrue(
+            self._tiene_transbordo_directo(
+                ("Santa Marta", "CABLEBUS", "CB2"),
+                ("Santa Marta", "METRO", "LA"),
+            )
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
