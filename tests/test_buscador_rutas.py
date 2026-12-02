@@ -211,7 +211,16 @@ class TestBuscadorRutas(unittest.TestCase):
 
     def test_cobertura_total_de_coordenadas_y_colores(self):
         hex_re = re.compile(r"^#[0-9A-Fa-f]{6}$")
-        todos_sistemas = (drt.metro_lines, drt.metrobus_lines, drt.trolebus_lines, drt.cablebus_lines)
+        todos_sistemas = (
+            drt.metro_lines,
+            drt.metrobus_lines,
+            drt.trolebus_lines,
+            drt.cablebus_lines,
+            drt.tren_ligero_lines,
+            drt.suburbano_lines,
+            drt.interurbano_lines,
+            drt.pumabus_lines,
+        )
         for lineas_dict in todos_sistemas:
             for linea, estaciones in lineas_dict.items():
                 color = drt.obtener_color_linea(linea)
@@ -221,8 +230,8 @@ class TestBuscadorRutas(unittest.TestCase):
                     self.assertIsNotNone(coord, f"Falta coordenada para {linea}:{est}")
                     lat, lon = coord
                     self.assertTrue(
-                        19.15 <= lat <= 19.65 and -99.35 <= lon <= -98.85,
-                        f"Coordenada fuera del Valle de México para {linea}:{est}: {coord}",
+                        19.15 <= lat <= 19.72 and -99.75 <= lon <= -98.85,
+                        f"Coordenada fuera de la región Valle de México/Toluca para {linea}:{est}: {coord}",
                     )
 
     def test_transbordos_son_fisicamente_cercanos(self):
@@ -382,6 +391,91 @@ class TestBuscadorRutas(unittest.TestCase):
             self._tiene_transbordo_directo(
                 ("Santa Marta", "CABLEBUS", "CB2"),
                 ("Santa Marta", "METRO", "LA"),
+            )
+        )
+
+    def test_tren_ligero_suburbano_interurbano_y_pumabus(self):
+        # 1) Tren Ligero: Xochimilco -> Metro L2 Ermita ($3 TL + $5 Metro = $8)
+        ruta_tl = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Xochimilco",
+            "Ermita",
+            prioridad="rapida",
+            nodo_origen_especifico=("Xochimilco", "TREN_LIGERO", "TL1"),
+            nodo_destino_especifico=("Ermita", "METRO", "L2"),
+        )
+        self.assertIsNotNone(ruta_tl)
+        self.assertEqual(ruta_tl["costo_mxn"], 8)
+
+        # 2) Tren Suburbano: Cuautitlán -> Metro L6 Ferrería (transbordo en Fortuna)
+        self.assertTrue(
+            self._tiene_transbordo_directo(
+                ("Fortuna", "SUBURBANO", "SUB1"),
+                ("Ferrería/Arena Ciudad de México", "METRO", "L6"),
+            )
+        )
+        ruta_sub = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Cuautitlán",
+            "Buenavista",
+            prioridad="rapida",
+            nodo_origen_especifico=("Cuautitlán", "SUBURBANO", "SUB1"),
+            nodo_destino_especifico=("Buenavista", "SUBURBANO", "SUB1"),
+        )
+        self.assertIsNotNone(ruta_sub)
+        self.assertEqual(ruta_sub["costo_mxn"], 11)
+
+        # 3) Tren Interurbano "El Insurgente": Santa Fe -> Zinacantepec ($60)
+        ruta_ins = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Santa Fe",
+            "Zinacantepec",
+            prioridad="rapida",
+            nodo_origen_especifico=("Santa Fe", "INTERURBANO", "INS1"),
+            nodo_destino_especifico=("Zinacantepec", "INTERURBANO", "INS1"),
+        )
+        self.assertIsNotNone(ruta_ins)
+        self.assertEqual(ruta_ins["costo_mxn"], 60)
+
+        # 4) Pumabús (gratis $0): viaje interno en CU cuesta $0 y salida a Metro Copilco cuesta <= $5
+        ruta_puma_interna = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Facultad de Derecho",
+            "Zona Cultural",
+            prioridad="barata",
+            nodo_origen_especifico=("Facultad de Derecho", "PUMABUS", "PB1"),
+            nodo_destino_especifico=("Zona Cultural", "PUMABUS", "PB3"),
+        )
+        self.assertIsNotNone(ruta_puma_interna)
+        self.assertEqual(ruta_puma_interna["costo_mxn"], 0)
+
+        ruta_puma_barata = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Facultad de Derecho",
+            "Copilco",
+            prioridad="barata",
+            nodo_origen_especifico=("Facultad de Derecho", "PUMABUS", "PB1"),
+            nodo_destino_especifico=("Copilco", "METRO", "L3"),
+        )
+        self.assertIsNotNone(ruta_puma_barata)
+        self.assertEqual(ruta_puma_barata["costo_mxn"], 4)  # $0 Pumabús + $4 Trolebús T7!
+
+        # 5) Homónimos separados: PB8 Centro Médico y SUB1 Fortuna no teletransportan
+        self.assertFalse(
+            self._tiene_transbordo_directo(
+                ("Centro Médico", "PUMABUS", "PB8"),
+                ("Centro Médico", "METRO", "L3"),
+            )
+        )
+        self.assertFalse(
+            self._tiene_transbordo_directo(
+                ("Fortuna", "SUBURBANO", "SUB1"),
+                ("Fortuna", "TROLEBUS", "T5"),
             )
         )
 
