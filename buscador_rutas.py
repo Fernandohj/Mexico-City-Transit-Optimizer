@@ -3,326 +3,662 @@
 """
 buscador_rutas.py
 
-Lógica principal para encontrar la ruta más rápida en la red de
-transporte público de la CDMX (Metro, Metrobús, Trolebús).
-
-Utiliza el algoritmo de Dijkstra para buscar la ruta más rápida en tiempo,
-calculando costos y manejando restricciones de cierres.
+Lógica principal para encontrar la ruta óptima en la red de
+transporte público de la CDMX (Metro, Metrobús, Trolebús), con:
+- Cálculo dinámico de tiempos de viaje y caminata en transbordos usando coordenadas GPS.
+- Bloqueo de estaciones individuales, tramos y rangos completos por línea.
+- Optimización multiobjetivo (rápida, barata, equilibrada).
 """
 
-# ---------------------------
-# IMPORTACIONES
-# ---------------------------
 import heapq
+import math
+import unicodedata
 from collections import defaultdict
 
-# Importamos los datos de la red (líneas, tiempos, tarifas)
 from datos_red_transporte import (
-    metro_lines, metrobus_lines, trolebus_lines,
-    TIME_METRO, TIME_METROBUS, TIME_TROLEBUS,
-    TRANSFER_PENALTY, FARE_METRO, FARE_METROBUS,
-    FARE_TROLEBUS, MAX_DISPLAY
+    metro_lines,
+    metrobus_lines,
+    trolebus_lines,
+    cablebus_lines,
+    TIME_METRO,
+    TIME_METROBUS,
+    TIME_TROLEBUS,
+    TIME_CABLEBUS,
+    TRANSFER_PENALTY,
+    FARE_METRO,
+    FARE_METROBUS,
+    FARE_TROLEBUS,
+    FARE_CABLEBUS,
+    WALK_SPEED_KMH,
+    WALK_DETOUR_FACTOR,
+    TRANSFER_BASE_SAME_SYSTEM,
+    TRANSFER_BASE_DIFF_SYSTEM,
+    SPEED_METRO_KMH,
+    SPEED_METROBUS_KMH,
+    SPEED_TROLEBUS_KMH,
+    SPEED_CABLEBUS_KMH,
+    DWELL_METRO_MIN,
+    DWELL_METROBUS_MIN,
+    DWELL_TROLEBUS_MIN,
+    DWELL_CABLEBUS_MIN,
+    SISTEMAS_TRANSBORDO_GRATUITO,
+    TARIFAS_LINEA,
+    homonimos_por_zona,
+    transbordos_alias,
+    obtener_coordenada,
 )
 
+SISTEMAS_LINEAS = {
+    "METRO": metro_lines,
+    "METROBUS": metrobus_lines,
+    "TROLEBUS": trolebus_lines,
+    "CABLEBUS": cablebus_lines,
+}
+
+
 # ---------------------------
-# UTILIDADES
+# UTILIDADES GEOGRÁFICAS Y DE TEXTO
 # ---------------------------
 def normalizar(texto: str) -> str:
-    """
-    Convierte un nombre de estación a un formato estándar (minúsculas, sin
-    acentos, guiones o paréntesis) para facilitar comparaciones.
-    """
+    """Normaliza un nombre de estación: minúsculas, sin acentos ni signos separadores."""
     if texto is None:
         return ""
     t = texto.strip().lower()
-    # Reemplaza caracteres variables por espacios
-    for ch in ['(', ')', '/', '-', '—', '–']:
-        t = t.replace(ch, ' ')
-    # Colapsa múltiples espacios en uno solo
-    t = ' '.join(t.split())
-    return t
+    t = unicodedata.normalize("NFD", t)
+    t = "".join(ch for ch in t if unicodedata.category(ch) != "Mn")
+    for ch in ["(", ")", "/", "-", "—", "–", "."]:
+        t = t.replace(ch, " ")
+    return " ".join(t.split())
+
+
+def distancia_haversine_km(coord_a, coord_b) -> float:
+    """Calcula la distancia geodésica en kilómetros entre dos puntos [lat, lon]."""
+    if not coord_a or not coord_b:
+        return 0.0
+    lat1, lon1 = coord_a
+    lat2, lon2 = coord_b
+    if lat1 == lat2 and lon1 == lon2:
+        return 0.0
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    x = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2.0 * r * math.asin(math.sqrt(min(1.0, x)))
+
+
+def calcular_tiempo_transbordo(nodo_a, nodo_b):
+    """
+    Estima tiempo de transbordo (min) y distancia real de caminata (m) entre dos nodos.
+    Considera distancia Haversine * factor de rodeo urbano / velocidad de caminata,
+    más el tiempo base de espera/acceso al andén.
+    """
+    coord_a = obtener_coordenada(nodo_a[2], nodo_a[0])
+    coord_b = obtener_coordenada(nodo_b[2], nodo_b[0])
+    if not coord_a or not coord_b:
+        return float(TRANSFER_PENALTY), None
+
+    dist_linea_recta_km = distancia_haversine_km(coord_a, coord_b)
+    dist_caminata_km = dist_linea_recta_km * WALK_DETOUR_FACTOR
+    velocidad = WALK_SPEED_KMH if WALK_SPEED_KMH > 0 else 4.5
+    tiempo_caminata_min = (dist_caminata_km / velocidad) * 60.0
+
+    base_espera = (
+        TRANSFER_BASE_SAME_SYSTEM
+        if nodo_a[1] == nodo_b[1]
+        else TRANSFER_BASE_DIFF_SYSTEM
+    )
+    tiempo_total = round(base_espera + tiempo_caminata_min, 2)
+    metros_caminata = int(round(dist_caminata_km * 1000))
+    return tiempo_total, metros_caminata
+
+
+def calcular_tiempo_tramo(nodo_a, nodo_b, sistema: str, tiempo_respaldo: float):
+    """
+    Estima tiempo de viaje (min) y distancia (km) entre dos estaciones consecutivas
+    usando coordenadas GPS, velocidad comercial del sistema y tiempo de parada.
+    """
+    coord_a = obtener_coordenada(nodo_a[2], nodo_a[0])
+    coord_b = obtener_coordenada(nodo_b[2], nodo_b[0])
+    if not coord_a or not coord_b:
+        return float(tiempo_respaldo), 0.0
+
+    dist_km = distancia_haversine_km(coord_a, coord_b)
+    velocidades = {
+        "METRO": (SPEED_METRO_KMH, DWELL_METRO_MIN),
+        "METROBUS": (SPEED_METROBUS_KMH, DWELL_METROBUS_MIN),
+        "TROLEBUS": (SPEED_TROLEBUS_KMH, DWELL_TROLEBUS_MIN),
+        "CABLEBUS": (SPEED_CABLEBUS_KMH, DWELL_CABLEBUS_MIN),
+    }
+    vel_kmh, dwell_min = velocidades.get(sistema, (20.0, 0.5))
+    vel_kmh = vel_kmh if vel_kmh > 0 else 20.0
+    tiempo = round(max(0.75, (dist_km / vel_kmh) * 60.0 + dwell_min), 2)
+    return tiempo, dist_km
+
+
+def obtener_tarifa_nodo(nodo) -> float:
+    """Devuelve la tarifa de entrada en MXN para un nodo (estacion, sistema, linea)."""
+    _, sistema, linea = nodo
+    if linea in TARIFAS_LINEA:
+        return TARIFAS_LINEA[linea]
+    tarifas_sistema = {
+        "METRO": FARE_METRO,
+        "METROBUS": FARE_METROBUS,
+        "TROLEBUS": FARE_TROLEBUS,
+        "CABLEBUS": FARE_CABLEBUS,
+    }
+    return tarifas_sistema.get(sistema, 0)
+
+
+# ---------------------------
+# BLOQUEO POR RANGOS DE ESTACIONES
+# ---------------------------
+def _resolver_indices_rango(sistema: str, linea: str, estacion_inicio: str, estacion_fin: str):
+    sis = sistema.strip().upper()
+    lineas_dict = SISTEMAS_LINEAS.get(sis)
+    if lineas_dict is None or linea not in lineas_dict:
+        raise ValueError(f"Línea no encontrada: {sistema} / {linea}")
+
+    estaciones = lineas_dict[linea]
+    n_ini = normalizar(estacion_inicio)
+    n_fin = normalizar(estacion_fin)
+
+    indices_ini = [i for i, e in enumerate(estaciones) if normalizar(e) == n_ini]
+    indices_fin = [i for i, e in enumerate(estaciones) if normalizar(e) == n_fin]
+    if not indices_ini:
+        raise ValueError(f"Estación '{estacion_inicio}' no pertenece a {linea}")
+    if not indices_fin:
+        raise ValueError(f"Estación '{estacion_fin}' no pertenece a {linea}")
+
+    # Si una estación aparece repetida en un circuito (ej. T8), elegimos el tramo más corto
+    mejor_par = min(
+        ((i, j) for i in indices_ini for j in indices_fin),
+        key=lambda par: abs(par[0] - par[1]),
+    )
+    i, j = min(mejor_par), max(mejor_par)
+    return sis, estaciones, i, j
+
+
+def obtener_estaciones_en_rango(
+    sistema: str,
+    linea: str,
+    estacion_inicio: str,
+    estacion_fin: str,
+    incluir_extremos: bool = True,
+):
+    """
+    Devuelve la lista ordenada de estaciones comprendidas entre `estacion_inicio` y
+    `estacion_fin` en la línea indicada.
+    Si `incluir_extremos=False`, devuelve solo las estaciones estrictamente intermedias.
+    """
+    _, estaciones, i, j = _resolver_indices_rango(sistema, linea, estacion_inicio, estacion_fin)
+    if incluir_extremos:
+        sublista = estaciones[i : j + 1]
+    else:
+        sublista = estaciones[i + 1 : j]
+    return list(dict.fromkeys(sublista))
+
+
+def obtener_tramos_en_rango(sistema: str, linea: str, estacion_inicio: str, estacion_fin: str):
+    """Devuelve la lista de pares consecutivos (a, b) comprendidos en el rango."""
+    _, estaciones, i, j = _resolver_indices_rango(sistema, linea, estacion_inicio, estacion_fin)
+    return [(estaciones[k], estaciones[k + 1]) for k in range(i, j)]
+
 
 # ---------------------------
 # CONSTRUCCIÓN DEL GRAFO
 # ---------------------------
-def construir_grafo(estaciones_cerradas=None, tramos_cerrados=None):
+def construir_grafo(estaciones_cerradas=None, tramos_cerrados=None, rangos_cerrados=None):
     """
-    Construye la red (grafo) a partir de las listas de líneas.
-    
-    - Cada nodo es: (estacion_original, sistema, id_linea)
-    - Cada arista es: (vecino, tiempo_minutos, etiqueta_modo)
-    
-    Devuelve (grafo, indice_por_nombre)
-    """
+    Construye el grafo multimodal de transporte con tiempos dinámicos basados en GPS.
 
-    # Usar 'sets' para búsquedas rápidas de estaciones/tramos cerrados
-    estaciones_cerradas = set(normalizar(s) for s in (estaciones_cerradas or []) if s and s.strip() != '')
+    - `estaciones_cerradas`: strings (cierra todas las estaciones con ese nombre) o
+      tuplas `(estacion, sistema, linea)` para cerrar una estación específica.
+    - `tramos_cerrados`: tuplas `(a, b)`, `(a, b, sistema)`, `(a, b, sistema, linea)` o `"a-b"`.
+    - `rangos_cerrados`: tuplas `(sistema, linea, est_inicio, est_fin)` o
+      `(sistema, linea, est_inicio, est_fin, incluir_extremos)` o dicts con llaves
+      `sistema`, `linea`, `inicio`, `fin`, `incluir_extremos` (por defecto True).
+    """
+    nombres_cerrados = set()
+    nodos_cerrados = set()
+
+    for item in estaciones_cerradas or []:
+        if isinstance(item, (tuple, list)) and len(item) == 3:
+            est, sis, lin = item
+            nodos_cerrados.add((normalizar(est), sis.upper(), str(lin)))
+        elif isinstance(item, str) and item.strip():
+            nombres_cerrados.add(normalizar(item))
+
     closed_segments_norm = set()
+    closed_line_segments = set()
 
-    for seg in (tramos_cerrados or []):
-        # Acepta formatos como (A, B, SIS), (A, B), o "A-B"
-        if isinstance(seg, tuple) and len(seg) == 3:
-            a,b,sys = seg
-            closed_segments_norm.add((normalizar(a), normalizar(b), sys))
-            closed_segments_norm.add((normalizar(b), normalizar(a), sys))
-        elif isinstance(seg, tuple) and len(seg) == 2:
-            a,b = seg
-            closed_segments_norm.add((normalizar(a), normalizar(b), 'ANY'))
-            closed_segments_norm.add((normalizar(b), normalizar(a), 'ANY'))
+    for seg in tramos_cerrados or []:
+        if isinstance(seg, (tuple, list)) and len(seg) == 4:
+            a, b, sys_name, lin = seg
+            na, nb, s_up, l_str = normalizar(a), normalizar(b), sys_name.upper(), str(lin)
+            closed_line_segments.add((na, nb, s_up, l_str))
+            closed_line_segments.add((nb, na, s_up, l_str))
+        elif isinstance(seg, (tuple, list)) and len(seg) == 3:
+            a, b, sys_name = seg
+            closed_segments_norm.add((normalizar(a), normalizar(b), sys_name.upper()))
+            closed_segments_norm.add((normalizar(b), normalizar(a), sys_name.upper()))
+        elif isinstance(seg, (tuple, list)) and len(seg) == 2:
+            a, b = seg
+            closed_segments_norm.add((normalizar(a), normalizar(b), "ANY"))
+            closed_segments_norm.add((normalizar(b), normalizar(a), "ANY"))
         elif isinstance(seg, str) and "-" in seg:
-            a,b = seg.split("-", 1)
-            closed_segments_norm.add((normalizar(a), normalizar(b), 'ANY'))
-            closed_segments_norm.add((normalizar(b), normalizar(a), 'ANY'))
+            a, b = seg.split("-", 1)
+            closed_segments_norm.add((normalizar(a), normalizar(b), "ANY"))
+            closed_segments_norm.add((normalizar(b), normalizar(a), "ANY"))
+
+    # Expandir rangos cerrados por línea
+    for rango in rangos_cerrados or []:
+        if isinstance(rango, dict):
+            sis = rango["sistema"]
+            lin = rango["linea"]
+            ini = rango["inicio"]
+            fin = rango["fin"]
+            incluir_extremos = rango.get("incluir_extremos", True)
+        elif isinstance(rango, (tuple, list)) and len(rango) in (4, 5):
+            sis, lin, ini, fin = rango[:4]
+            incluir_extremos = rango[4] if len(rango) == 5 else True
+        else:
+            continue
+
+        sis_up = sis.strip().upper()
+        lin_str = str(lin)
+        for est in obtener_estaciones_en_rango(sis_up, lin_str, ini, fin, incluir_extremos=incluir_extremos):
+            nodos_cerrados.add((normalizar(est), sis_up, lin_str))
+        for a, b in obtener_tramos_en_rango(sis_up, lin_str, ini, fin):
+            na, nb = normalizar(a), normalizar(b)
+            closed_line_segments.add((na, nb, sis_up, lin_str))
+            closed_line_segments.add((nb, na, sis_up, lin_str))
+
+    def esta_cerrada(estacion, sistema, linea) -> bool:
+        norm = normalizar(estacion)
+        return (norm in nombres_cerrados) or ((norm, sistema, linea) in nodos_cerrados)
 
     grafo = defaultdict(list)
-    nodos = set() # Almacena todos los nodos únicos creados
+    nodos = set()
+    aristas_existentes = set()
 
-    # --- Funciones internas para construir el grafo ---
-    
     def anadir_arista(nodo_a, nodo_b, tiempo, etiqueta):
-        # Añade una conexión (arista) al grafo
+        if nodo_a == nodo_b:
+            return
+        clave = (nodo_a, nodo_b, etiqueta)
+        if clave in aristas_existentes:
+            return
+        aristas_existentes.add(clave)
         grafo[nodo_a].append((nodo_b, tiempo, etiqueta))
 
-    def agregar_sistema(lineas_dict, nombre_sistema, tiempo_por_tramo):
-        # Procesa un sistema completo (ej. 'METRO') y lo añade al grafo
+    def agregar_sistema(lineas_dict, nombre_sistema, tiempo_respaldo):
         for id_linea, estaciones in lineas_dict.items():
             for est in estaciones:
-                if normalizar(est) not in estaciones_cerradas:
-                    nodos.add((est, nombre_sistema, id_linea))
-            
-            # Conectar estaciones contiguas (si no están cerradas)
-            for i in range(len(estaciones)-1):
-                a = estaciones[i]
-                b = estaciones[i+1]
-                na = normalizar(a); nb = normalizar(b)
+                if not esta_cerrada(est, nombre_sistema, id_linea):
+                    nodo = (est, nombre_sistema, id_linea)
+                    nodos.add(nodo)
+                    _ = grafo[nodo]
 
-                if na in estaciones_cerradas or nb in estaciones_cerradas:
+            for i in range(len(estaciones) - 1):
+                a = estaciones[i]
+                b = estaciones[i + 1]
+                if esta_cerrada(a, nombre_sistema, id_linea) or esta_cerrada(b, nombre_sistema, id_linea):
                     continue
-                if (na, nb, nombre_sistema) in closed_segments_norm or (na, nb, 'ANY') in closed_segments_norm:
+
+                na, nb = normalizar(a), normalizar(b)
+                if (
+                    (na, nb, nombre_sistema, id_linea) in closed_line_segments
+                    or (na, nb, nombre_sistema) in closed_segments_norm
+                    or (na, nb, "ANY") in closed_segments_norm
+                ):
                     continue
-                
+
                 nodo_a = (a, nombre_sistema, id_linea)
                 nodo_b = (b, nombre_sistema, id_linea)
-                anadir_arista(nodo_a, nodo_b, tiempo_por_tramo, nombre_sistema)
-                anadir_arista(nodo_b, nodo_a, tiempo_por_tramo, nombre_sistema)
-    
-    # --- Ejecución de la construcción ---
+                tiempo_tramo, _ = calcular_tiempo_tramo(nodo_a, nodo_b, nombre_sistema, tiempo_respaldo)
+                anadir_arista(nodo_a, nodo_b, tiempo_tramo, nombre_sistema)
+                anadir_arista(nodo_b, nodo_a, tiempo_tramo, nombre_sistema)
 
-    agregar_sistema(metro_lines, 'METRO', TIME_METRO)
-    agregar_sistema(metrobus_lines, 'METROBUS', TIME_METROBUS)
-    agregar_sistema(trolebus_lines, 'TROLEBUS', TIME_TROLEBUS)
+    agregar_sistema(metro_lines, "METRO", TIME_METRO)
+    agregar_sistema(metrobus_lines, "METROBUS", TIME_METROBUS)
+    agregar_sistema(trolebus_lines, "TROLEBUS", TIME_TROLEBUS)
+    agregar_sistema(cablebus_lines, "CABLEBUS", TIME_CABLEBUS)
 
-    # CREAR TRANSBORDOS AUTOMÁTICOS
-    # Conecta nodos que comparten el mismo nombre normalizado
+    # Índices de búsqueda
     indice_por_nombre = defaultdict(list)
-    for nodo in list(nodos):
-        indice_por_nombre[normalizar(nodo[0])].append(nodo)
+    indice_exacto = {}
+    for nodo in nodos:
+        norm = normalizar(nodo[0])
+        indice_por_nombre[norm].append(nodo)
+        indice_exacto[(norm, nodo[1], nodo[2])] = nodo
 
-    for lista_nodos in indice_por_nombre.values():
-        if len(lista_nodos) > 1:
-            for i in range(len(lista_nodos)):
-                for j in range(i+1, len(lista_nodos)):
-                    a = lista_nodos[i]; b = lista_nodos[j]
-                    anadir_arista(a, b, TRANSFER_PENALTY, 'TRANSFER')
-                    anadir_arista(b, a, TRANSFER_PENALTY, 'TRANSFER')
-    
-    # Devolvemos el grafo y el índice (optimización)
+    homonimos_norm = {
+        normalizar(nombre): [set(grupo) for grupo in grupos]
+        for nombre, grupos in homonimos_por_zona.items()
+    }
+
+    def conectar_grupo_transbordo(lista_nodos):
+        for i in range(len(lista_nodos)):
+            for j in range(i + 1, len(lista_nodos)):
+                a = lista_nodos[i]
+                b = lista_nodos[j]
+                tiempo_transbordo, _ = calcular_tiempo_transbordo(a, b)
+                anadir_arista(a, b, tiempo_transbordo, "TRANSFER")
+                anadir_arista(b, a, tiempo_transbordo, "TRANSFER")
+
+    # 1) Transbordos por mismo nombre (respetando zonas de homónimos)
+    for nombre_norm, lista_nodos in indice_por_nombre.items():
+        if len(lista_nodos) <= 1:
+            continue
+
+        if nombre_norm in homonimos_norm:
+            grupos_zona = homonimos_norm[nombre_norm]
+            for grupo_permitido in grupos_zona:
+                nodos_en_zona = [
+                    n for n in lista_nodos if f"{n[1]}:{n[2]}" in grupo_permitido
+                ]
+                if len(nodos_en_zona) > 1:
+                    conectar_grupo_transbordo(nodos_en_zona)
+        else:
+            conectar_grupo_transbordo(lista_nodos)
+
+    # 2) Transbordos explícitos por alias (nombres distintos en el mismo hub físico)
+    for grupo_alias in transbordos_alias:
+        nodos_activos = []
+        for entrada in grupo_alias:
+            if len(entrada) != 3:
+                continue
+            sistema, linea, est = entrada
+            nodo = indice_exacto.get((normalizar(est), sistema.upper(), str(linea)))
+            if nodo is not None and nodo not in nodos_activos:
+                nodos_activos.append(nodo)
+        if len(nodos_activos) > 1:
+            conectar_grupo_transbordo(nodos_activos)
+
     return grafo, indice_por_nombre
 
+
+def _expandir_hub_fisico(grafo, nodo_especifico):
+    """Devuelve el nodo y sus vecinos directos de transbordo físico (mismo hub)."""
+    hub = {nodo_especifico}
+    for vecino, _, etiqueta in grafo.get(nodo_especifico, []):
+        if etiqueta == "TRANSFER":
+            hub.add(vecino)
+    return hub
+
+
+def _calcular_costo_transbordo(nodo_a, nodo_b) -> float:
+    transbordo_gratis = (
+        nodo_b[1] == nodo_a[1] and nodo_b[1] in SISTEMAS_TRANSBORDO_GRATUITO
+    )
+    return 0 if transbordo_gratis else obtener_tarifa_nodo(nodo_b)
+
+
 # ---------------------------
-# ALGORITMO DE BÚSQUEDA
+# ALGORITMO DE BÚSQUEDA (MULTIOBJETIVO)
 # ---------------------------
-def encontrar_ruta_mas_rapida(grafo, indice_por_nombre, origen_nombre, destino_nombre):
+def _clave_prioridad(prioridad: str, tiempo: float, costo: float):
     """
-    Busca la ruta más rápida usando Dijkstra.
-    El 'estado' del algoritmo incluye (nodo_actual, ultimo_sistema)
-    para poder calcular correctamente las tarifas al cambiar de sistema.
+    Devuelve una tupla comparable y monótona para ordenar estados en Dijkstra.
+    - 'barata': minimiza estrictamente el costo y desempata por menor tiempo.
+    - 'equilibrada': balancea tiempo y costo ($1 MXN = 2.5 min).
+    - 'rapida': minimiza estrictamente el tiempo y desempata por menor costo.
     """
+    if prioridad == "barata":
+        return (costo, tiempo)
+    if prioridad == "equilibrada":
+        return (tiempo + costo * 2.5, tiempo, costo)
+    return (tiempo, costo)
 
-    origen_norm = normalizar(origen_nombre)
-    destino_norm = normalizar(destino_nombre)
 
-    # Optimización: Usar el índice para encontrar nodos de inicio/fin
-    nodos_origen = indice_por_nombre.get(origen_norm, [])
-    nodos_destino = set(indice_por_nombre.get(destino_norm, []))
+def encontrar_ruta_mas_rapida(
+    grafo,
+    indice_por_nombre,
+    origen_nombre,
+    destino_nombre,
+    prioridad="rapida",
+    nodo_origen_especifico=None,
+    nodo_destino_especifico=None,
+):
+    """
+    Encuentra la ruta óptima entre origen y destino usando Dijkstra.
+    """
+    prioridad = normalizar(prioridad) or "rapida"
+    if prioridad not in ("rapida", "barata", "equilibrada"):
+        prioridad = "rapida"
 
-    if not nodos_origen:
-        raise ValueError(f"Origen no encontrado: '{origen_nombre}'")
-    if not nodos_destino:
-        raise ValueError(f"Destino no encontrado: '{destino_nombre}'")
+    if nodo_origen_especifico is not None:
+        if nodo_origen_especifico not in grafo:
+            raise ValueError(f"Origen no disponible o cerrado: '{origen_nombre}'")
+        nodos_origen = list(_expandir_hub_fisico(grafo, nodo_origen_especifico))
+    else:
+        nodos_origen = indice_por_nombre.get(normalizar(origen_nombre), [])
+        if not nodos_origen:
+            raise ValueError(f"Origen no encontrado: '{origen_nombre}'")
 
-    # Estructuras de Dijkstra
-    heap = [] # (tiempo_acumulado, (nodo_actual, last_system))
-    dist = {} # (nodo, last_system) -> mejor_tiempo
-    prev = {} # (nodo, last_system) -> estado_anterior
+    if nodo_destino_especifico is not None:
+        if nodo_destino_especifico not in grafo:
+            raise ValueError(f"Destino no disponible o cerrado: '{destino_nombre}'")
+        nodos_destino = _expandir_hub_fisico(grafo, nodo_destino_especifico)
+    else:
+        nodos_destino = set(indice_por_nombre.get(normalizar(destino_nombre), []))
+        if not nodos_destino:
+            raise ValueError(f"Destino no encontrado: '{destino_nombre}'")
 
-    # Inicializar la cola con todos los posibles nodos de origen
+    # Caso especial: origen y destino ya están en el mismo hub físico
+    interseccion = [n for n in nodos_origen if n in nodos_destino]
+    if interseccion:
+        nodo_comun = nodo_origen_especifico if nodo_origen_especifico in nodos_destino else interseccion[0]
+        return {
+            "tiempo_min": 0.0,
+            "distancia_total_km": 0.0,
+            "segmentos": [
+                {
+                    "sistema": nodo_comun[1],
+                    "linea": nodo_comun[2],
+                    "estaciones": [nodo_comun[0]],
+                    "tiempo_min": 0.0,
+                    "distancia_km": 0.0,
+                }
+            ],
+            "transbordos": [],
+            "camino_completo": [nodo_comun],
+            "costo_mxn": 0,
+            "prioridad_usada": prioridad,
+        }
+
+    # Heap guarda: (clave_prioridad, tiempo_acumulado, costo_acumulado, nodo)
+    heap = []
+    dist = {}
+    prev = {}
+
     for nodo_inicio in nodos_origen:
-        sistema_inicial = nodo_inicio[1] # METRO, METROBUS, etc.
-        estado_inicial = (nodo_inicio, sistema_inicial)
-        dist[estado_inicial] = 0.0
-        prev[estado_inicial] = None
-        heapq.heappush(heap, (0.0, estado_inicial))
+        costo_inicial = obtener_tarifa_nodo(nodo_inicio)
+        clave_inicial = _clave_prioridad(prioridad, 0.0, costo_inicial)
 
-    mejor_estado_final = None
-    mejor_tiempo = float('inf')
+        if clave_inicial < dist.get(nodo_inicio, (float("inf"),)):
+            dist[nodo_inicio] = clave_inicial
+            prev[nodo_inicio] = None
+            heapq.heappush(heap, (clave_inicial, 0.0, costo_inicial, nodo_inicio))
 
-    # Bucle principal de Dijkstra
+    mejor_nodo_final = None
+    mejor_tiempo = float("inf")
+    mejor_costo = float("inf")
+
     while heap:
-        tiempo_actual, (nodo_actual, last_system) = heapq.heappop(heap)
+        clave_actual, tiempo_actual, costo_actual, nodo_actual = heapq.heappop(heap)
 
-        if tiempo_actual > dist.get((nodo_actual, last_system), float('inf')):
-            continue # Ruta ya visitada con un tiempo menor
+        if clave_actual > dist.get(nodo_actual, (float("inf"),)):
+            continue
 
-        # Si llegamos a un nodo destino, es la ruta más corta
         if nodo_actual in nodos_destino:
-            mejor_estado_final = (nodo_actual, last_system)
+            mejor_nodo_final = nodo_actual
             mejor_tiempo = tiempo_actual
+            mejor_costo = costo_actual
             break
 
-        # Explorar vecinos
         for vecino, tiempo_tramo, etiqueta in grafo[nodo_actual]:
-            
-            # Determinar cuál es el "último sistema" después de movernos
-            nuevo_last = vecino[1] if etiqueta == 'TRANSFER' else etiqueta
-            
-            nuevo_estado = (vecino, nuevo_last)
+            costo_tramo = (
+                _calcular_costo_transbordo(nodo_actual, vecino)
+                if etiqueta == "TRANSFER"
+                else 0
+            )
             nuevo_tiempo = tiempo_actual + tiempo_tramo
+            nuevo_costo = costo_actual + costo_tramo
+            nueva_clave = _clave_prioridad(prioridad, nuevo_tiempo, nuevo_costo)
 
-            if nuevo_tiempo < dist.get(nuevo_estado, float('inf')):
-                dist[nuevo_estado] = nuevo_tiempo
-                prev[nuevo_estado] = (nodo_actual, last_system)
-                heapq.heappush(heap, (nuevo_tiempo, nuevo_estado))
+            if nueva_clave < dist.get(vecino, (float("inf"),)):
+                dist[vecino] = nueva_clave
+                prev[vecino] = nodo_actual
+                heapq.heappush(heap, (nueva_clave, nuevo_tiempo, nuevo_costo, vecino))
 
-    if mejor_estado_final is None:
-        return None # No se encontró ruta
+    if mejor_nodo_final is None:
+        return None
 
-    # --- Reconstruir la ruta y calcular costos ---
-
-    # 1. Reconstruir ruta (viene en orden: destino -> origen)
-    path_states = []
-    cur = mejor_estado_final
+    # --- Reconstruir la ruta ---
+    ruta_reversa = []
+    cur = mejor_nodo_final
     while cur is not None:
-        path_states.append(cur[0]) # Solo nos importa el nodo (est, sis, lin)
+        ruta_reversa.append(cur)
         cur = prev.get(cur)
-    
-    ruta_simple = list(reversed(path_states)) # Invertir a: origen -> destino
 
-    # 2. Calcular costo (cobrar solo al cambiar de sistema)
-    costo_total = 0
-    sistema_previo = None
-    tarifas = {'METRO': FARE_METRO, 'METROBUS': FARE_METROBUS, 'TROLEBUS': FARE_TROLEBUS}
-    
-    for nodo in ruta_simple:
-        sistema_actual = nodo[1]
-        if sistema_actual != sistema_previo:
-            costo_total += tarifas.get(sistema_actual, 0)
-            sistema_previo = sistema_actual
+    ruta_simple = list(reversed(ruta_reversa))
 
-    # 3. Agrupar en segmentos (tramos continuos en la misma línea)
+    # Consultar tiempos exactos de cada arista recorrida
+    def _tiempo_arista(a, b, esperar_transbordo=False):
+        for vecino, t, et in grafo.get(a, []):
+            if vecino == b and ((et == "TRANSFER") == esperar_transbordo):
+                return t
+        for vecino, t, _ in grafo.get(a, []):
+            if vecino == b:
+                return t
+        return 0.0
+
     segmentos = []
+    transbordos = []
+    distancia_total_km = 0.0
+
     if ruta_simple:
         cur_sys, cur_line = ruta_simple[0][1], ruta_simple[0][2]
         estaciones_segmento = [ruta_simple[0][0]]
-        
-        for estacion, sys, linea in ruta_simple[1:]:
-            if sys == cur_sys and linea == cur_line:
+        tiempo_seg = 0.0
+        dist_seg_km = 0.0
+
+        for idx in range(1, len(ruta_simple)):
+            nodo_prev = ruta_simple[idx - 1]
+            nodo_cur = ruta_simple[idx]
+            estacion, sys_name, linea = nodo_cur
+
+            if sys_name == cur_sys and linea == cur_line:
                 estaciones_segmento.append(estacion)
+                tiempo_seg += _tiempo_arista(nodo_prev, nodo_cur, esperar_transbordo=False)
+                ca = obtener_coordenada(nodo_prev[2], nodo_prev[0])
+                cb = obtener_coordenada(nodo_cur[2], nodo_cur[0])
+                d_km = distancia_haversine_km(ca, cb)
+                dist_seg_km += d_km
+                distancia_total_km += d_km
             else:
-                segmentos.append({"sistema": cur_sys, "linea": cur_line, "estaciones": estaciones_segmento})
-                cur_sys, cur_line = sys, linea
+                segmentos.append(
+                    {
+                        "sistema": cur_sys,
+                        "linea": cur_line,
+                        "estaciones": estaciones_segmento,
+                        "tiempo_min": round(tiempo_seg, 1),
+                        "distancia_km": round(dist_seg_km, 2),
+                    }
+                )
+                t_transb = _tiempo_arista(nodo_prev, nodo_cur, esperar_transbordo=True)
+                _, metros_cam = calcular_tiempo_transbordo(nodo_prev, nodo_cur)
+                if metros_cam is not None:
+                    distancia_total_km += metros_cam / 1000.0
+                transbordos.append(
+                    {
+                        "desde": nodo_prev[0],
+                        "hacia": nodo_cur[0],
+                        "desde_linea": nodo_prev[2],
+                        "hacia_linea": nodo_cur[2],
+                        "tiempo_min": round(t_transb, 1),
+                        "distancia_m": metros_cam,
+                        "costo_mxn": _calcular_costo_transbordo(nodo_prev, nodo_cur),
+                    }
+                )
+                cur_sys, cur_line = sys_name, linea
                 estaciones_segmento = [estacion]
-        
-        segmentos.append({"sistema": cur_sys, "linea": cur_line, "estaciones": estaciones_segmento})
+                tiempo_seg = 0.0
+                dist_seg_km = 0.0
+
+        segmentos.append(
+            {
+                "sistema": cur_sys,
+                "linea": cur_line,
+                "estaciones": estaciones_segmento,
+                "tiempo_min": round(tiempo_seg, 1),
+                "distancia_km": round(dist_seg_km, 2),
+            }
+        )
 
     return {
-        "tiempo_min": round(mejor_tiempo, 2),
+        "tiempo_min": round(mejor_tiempo, 1),
+        "distancia_total_km": round(distancia_total_km, 2),
         "segmentos": segmentos,
+        "transbordos": transbordos,
         "camino_completo": ruta_simple,
-        "costo_mxn": costo_total
+        "costo_mxn": mejor_costo,
+        "prioridad_usada": prioridad,
     }
 
+
 # ---------------------------
-# FUNCIONES DE INTERFAZ (Input/Output)
+# INTERFAZ DE CONSOLA (PRUEBAS)
 # ---------------------------
 def imprimir_ruta(route_info, origen, destino):
-    """Formatea y muestra la ruta encontrada en la consola."""
-    
     if route_info is None:
-        print("\nNo se encontró ninguna ruta disponible con las restricciones dadas.")
+        print("\nNo se encontró ninguna ruta disponible.")
         return
 
-    print(f"\n--- Ruta más rápida: {origen}  →  {destino} ---")
+    print(f"\n--- Ruta óptima ({route_info['prioridad_usada']}): {origen} -> {destino} ---")
     print(f"Tiempo estimado: {route_info['tiempo_min']} minutos")
+    print(f"Distancia estimada: {route_info.get('distancia_total_km', 0.0)} km")
     print(f"Costo estimado: ${route_info['costo_mxn']:.2f} MXN")
     print("\nSegmentos del viaje:")
 
-    for i, seg in enumerate(route_info['segmentos'], start=1):
-        print(f"  {i}) {seg['sistema']} (Línea {seg['linea']}): {seg['estaciones'][0]}  →  {seg['estaciones'][-1]}")
-        
-        # Mostrar transbordo si no es el último segmento
-        if i < len(route_info['segmentos']):
-            estacion_transbordo = route_info['segmentos'][i]['estaciones'][0]
-            print(f"     └─ Transbordo en: {estacion_transbordo}")
+    segmentos = route_info["segmentos"]
+    transbordos = route_info.get("transbordos", [])
+    for i, seg in enumerate(segmentos, start=1):
+        print(
+            f"  {i}) {seg['sistema']} (Línea {seg['linea']}): "
+            f"{seg['estaciones'][0]} -> {seg['estaciones'][-1]} "
+            f"(~{seg.get('tiempo_min', 0)} min, {seg.get('distancia_km', 0)} km)"
+        )
+        if i <= len(transbordos):
+            tb = transbordos[i - 1]
+            nombre_tb = (
+                tb["desde"]
+                if normalizar(tb["desde"]) == normalizar(tb["hacia"])
+                else f"{tb['desde']} -> {tb['hacia']}"
+            )
+            extra = f"~{tb['tiempo_min']} min"
+            if tb["distancia_m"] is not None:
+                extra = f"~{tb['distancia_m']} m caminando, {extra}"
+            print(f"     └─ Transbordo en: {nombre_tb} ({extra})")
 
-    # Opcional: Mostrar camino completo si no es gigante
-    if len(route_info['camino_completo']) <= MAX_DISPLAY:
-        print("\nCamino completo (Estación (Sistema-Línea)):")
-        camino_str = "  →  ".join([f"{est} ({sys}-{ln})" for (est, sys, ln) in route_info['camino_completo']])
-        print("  " + camino_str)
 
-def parsear_tramos_cerrados(raw: str):
-    """
-    Convierte un string de tramos (ej: "A-B, C-D:METRO")
-    en una lista de tuplas (A, B, SISTEMA).
-    """
-    out = []
-    if not raw: return out
-    
-    for parte in raw.split(","):
-        parte = parte.strip()
-        if not parte: continue
-        
-        system_tag = 'ANY'
-        if ":" in parte:
-            tramo, system_tag = parte.split(":", 1)
-            system_tag = system_tag.strip().upper()
-            parte = tramo.strip()
-            
-        if "-" in parte:
-            a,b = parte.split("-", 1)
-            out.append((a.strip(), b.strip(), system_tag))
-    return out
-
-# ---------------------------
-# PROGRAMA PRINCIPAL
-# ---------------------------
 def main():
-    print("=== Router CDMX: Metro + Metrobús + Trolebús ===")
+    print("=== Router CDMX (Modo Consola) ===")
     origen = input("Estación de origen: ").strip()
     destino = input("Estación de destino: ").strip()
+    prioridad = input("Prioridad (rapida/barata/equilibrada): ").strip().lower()
 
-    closed_st_input = input("Estaciones cerradas (separadas por coma, ENTER si ninguna): ").strip()
-    estaciones_cerradas = [s.strip() for s in closed_st_input.split(",")] if closed_st_input else []
-
-    closed_segs_raw = input("Tramos cerrados (ej: A-B o A-B:METRO, separados por coma): ").strip()
-    tramos_cerrados = parsear_tramos_cerrados(closed_segs_raw)
+    if normalizar(prioridad) not in ("rapida", "barata", "equilibrada"):
+        prioridad = "rapida"
 
     try:
-        # Optimización: construir_grafo devuelve también el índice
-        print("\nCalculando ruta...")
-        grafo, indice_nombres = construir_grafo(estaciones_cerradas, tramos_cerrados)
-        
-        # Optimización: pasar el índice a la búsqueda
-        info_ruta = encontrar_ruta_mas_rapida(grafo, indice_nombres, origen, destino)
-        
+        grafo, indice_nombres = construir_grafo()
+        info_ruta = encontrar_ruta_mas_rapida(grafo, indice_nombres, origen, destino, prioridad)
         imprimir_ruta(info_ruta, origen, destino)
-
-    except ValueError as ve:
-        print(f"Error: {ve}")
     except Exception as e:
-        print(f"Ocurrió un error inesperado: {e}")
+        print(f"Error: {e}")
 
-# Ejecutar main solo si corremos este archivo directamente
+
 if __name__ == "__main__":
     main()
