@@ -17,6 +17,10 @@ from datos_red_transporte import (
     metrobus_lines,
     trolebus_lines,
     cablebus_lines,
+    tren_ligero_lines,
+    suburbano_lines,
+    interurbano_lines,
+    pumabus_lines,
     obtener_coordenada,
     obtener_color_linea,
 )
@@ -27,9 +31,13 @@ CDMX_COS_LAT = math.cos(math.radians(19.43))
 
 # Orden de pintado (de fondo hacia frente)
 SISTEMAS_MAPA = [
+    ("PUMABUS", pumabus_lines, "Pumabús"),
     ("TROLEBUS", trolebus_lines, "Trolebús"),
     ("METROBUS", metrobus_lines, "Metrobús"),
     ("CABLEBUS", cablebus_lines, "Cablebús"),
+    ("TREN_LIGERO", tren_ligero_lines, "Tren Ligero"),
+    ("SUBURBANO", suburbano_lines, "Suburbano"),
+    ("INTERURBANO", interurbano_lines, "El Insurgente"),
     ("METRO", metro_lines, "Metro"),
 ]
 
@@ -39,6 +47,10 @@ MI_METRO_NARANJA = "#F26522"
 MI_METROBUS_ROJO = "#D40D0D"
 MI_TROLE_AZUL = "#0077C8"
 MI_CABLE_TURQUESA = "#4EC3E0"
+MI_TL_AZUL = "#0284C7"
+MI_SUB_ROJO = "#E11D48"
+MI_INS_VINO = "#83332E"
+MI_PUMA_ORO = "#D4AF37"
 
 
 class MapaRedCDMX(ctk.CTkFrame):
@@ -62,6 +74,10 @@ class MapaRedCDMX(ctk.CTkFrame):
         self.var_metrobus = ctk.BooleanVar(value=True)
         self.var_trolebus = ctk.BooleanVar(value=True)
         self.var_cablebus = ctk.BooleanVar(value=True)
+        self.var_tren_ligero = ctk.BooleanVar(value=True)
+        self.var_suburbano = ctk.BooleanVar(value=True)
+        self.var_interurbano = ctk.BooleanVar(value=True)
+        self.var_pumabus = ctk.BooleanVar(value=True)
 
         # Ruta y bloqueos
         self.ruta_actual = None
@@ -203,6 +219,32 @@ class MapaRedCDMX(ctk.CTkFrame):
             text_color=("#0f172a", "#f8fafc"),
         ).pack(side="right", padx=2)
 
+        # Segunda fila compacta de capas (trenes y Pumabús)
+        self.toolbar2 = ctk.CTkFrame(self, fg_color="transparent")
+        self.toolbar2.pack(fill="x", padx=12, pady=(0, 4))
+
+        ctk.CTkLabel(self.toolbar2, text="Más:", font=("Arial", 11, "bold"), text_color=("gray35", "gray65")).pack(side="left", padx=(0, 6))
+
+        ctk.CTkCheckBox(
+            self.toolbar2, text="Tren Ligero", variable=self.var_tren_ligero, command=self.redibujar,
+            width=96, font=("Arial", 11, "bold"), fg_color=MI_TL_AZUL, hover_color="#0369a1",
+        ).pack(side="left", padx=3)
+
+        ctk.CTkCheckBox(
+            self.toolbar2, text="Suburbano", variable=self.var_suburbano, command=self.redibujar,
+            width=92, font=("Arial", 11, "bold"), fg_color=MI_SUB_ROJO, hover_color="#be123c",
+        ).pack(side="left", padx=3)
+
+        ctk.CTkCheckBox(
+            self.toolbar2, text="El Insurgente", variable=self.var_interurbano, command=self.redibujar,
+            width=108, font=("Arial", 11, "bold"), fg_color=MI_INS_VINO, hover_color="#642622",
+        ).pack(side="left", padx=3)
+
+        ctk.CTkCheckBox(
+            self.toolbar2, text="Pumabús", variable=self.var_pumabus, command=self.redibujar,
+            width=86, font=("Arial", 11, "bold"), fg_color=MI_PUMA_ORO, hover_color="#b5942b",
+        ).pack(side="left", padx=3)
+
         # --- LIENZO DEL MAPA ---
         self.canvas = tk.Canvas(self, highlightthickness=0, cursor="fleur")
         self.canvas.pack(fill="both", expand=True, padx=12, pady=(2, 4))
@@ -260,6 +302,8 @@ class MapaRedCDMX(ctk.CTkFrame):
     def _preparar_geometria(self):
         xs, ys = [], []
         self._lineas_geo = []
+        # Centrado inicial enfocado en el Valle de México (sin que Toluca aleje demasiado la CDMX)
+        sistemas_encuadre = {"METRO", "METROBUS", "TROLEBUS", "CABLEBUS", "TREN_LIGERO", "PUMABUS"}
         for sis_cod, lineas_dict, _ in SISTEMAS_MAPA:
             for linea_id, estaciones in lineas_dict.items():
                 puntos = []
@@ -268,8 +312,9 @@ class MapaRedCDMX(ctk.CTkFrame):
                     if coord:
                         wx, wy = self._proyectar(coord[0], coord[1])
                         puntos.append((est, wx, wy))
-                        xs.append(wx)
-                        ys.append(wy)
+                        if sis_cod in sistemas_encuadre:
+                            xs.append(wx)
+                            ys.append(wy)
                 if puntos:
                     self._lineas_geo.append(
                         {
@@ -461,7 +506,7 @@ class MapaRedCDMX(ctk.CTkFrame):
         px = w / 2.0 if pivot_x is None else pivot_x
         py = h / 2.0 if pivot_y is None else pivot_y
 
-        nuevo_zoom = max(1200.0, min(self.zoom * factor, 95000.0))
+        nuevo_zoom = max(650.0, min(self.zoom * factor, 95000.0))
         escala = nuevo_zoom / self.zoom if self.zoom else 1.0
         self.offset_x = px - (px - self.offset_x) * escala
         self.offset_y = py - (py - self.offset_y) * escala
@@ -608,15 +653,18 @@ class MapaRedCDMX(ctk.CTkFrame):
         return f"#{mix[0]:02x}{mix[1]:02x}{mix[2]:02x}"
 
     def _sistema_visible(self, sis_cod: str) -> bool:
-        if sis_cod == "METRO":
-            return bool(self.var_metro.get())
-        if sis_cod == "METROBUS":
-            return bool(self.var_metrobus.get())
-        if sis_cod == "TROLEBUS":
-            return bool(self.var_trolebus.get())
-        if sis_cod == "CABLEBUS":
-            return bool(self.var_cablebus.get())
-        return True
+        mapa_vis = {
+            "METRO": self.var_metro,
+            "METROBUS": self.var_metrobus,
+            "TROLEBUS": self.var_trolebus,
+            "CABLEBUS": self.var_cablebus,
+            "TREN_LIGERO": self.var_tren_ligero,
+            "SUBURBANO": self.var_suburbano,
+            "INTERURBANO": self.var_interurbano,
+            "PUMABUS": self.var_pumabus,
+        }
+        var = mapa_vis.get(sis_cod)
+        return True if var is None else bool(var.get())
 
     def _dibujar_etiqueta_pill(self, sx, sy, texto, color_borde, bg, fg, dy=-22, fuente=("Arial", 9, "bold")):
         txt_id = self.canvas.create_text(
@@ -686,7 +734,7 @@ class MapaRedCDMX(ctk.CTkFrame):
             puntos = info_linea["puntos"]
 
             dash_estilo = None
-            if sis == "METRO":
+            if sis in ("METRO", "TREN_LIGERO", "SUBURBANO", "INTERURBANO"):
                 alfa, grosor, radio_pto = alfa_metro, max(2.2, 2.8 * escala_zoom), max(2.2, 2.8 * escala_zoom)
             elif sis == "CABLEBUS":
                 alfa, grosor, radio_pto = alfa_cable, max(2.0, 2.4 * escala_zoom), max(2.4, 2.8 * escala_zoom)
@@ -723,7 +771,7 @@ class MapaRedCDMX(ctk.CTkFrame):
                 else:
                     self.canvas.create_line(x1, y1, x2, y2, fill=color_linea, width=grosor, capstyle="round")
 
-            if (not hay_ruta and (sis in ("METRO", "CABLEBUS") or self.zoom > 3600)) or self.zoom > 6200:
+            if (not hay_ruta and (sis in ("METRO", "CABLEBUS", "TREN_LIGERO", "SUBURBANO", "INTERURBANO") or self.zoom > 3600)) or self.zoom > 6200:
                 for est, sx, sy in coords_pantalla:
                     if -10 <= sx <= w + 10 and -10 <= sy <= h + 10:
                         if (est, sis, linea_id) not in self.nodos_cerrados:

@@ -22,6 +22,10 @@ COLOR_SISTEMA = {
     "METROBUS": "#D40D0D",
     "TROLEBUS": "#0077C8",
     "CABLEBUS": "#4EC3E0",
+    "TREN_LIGERO": "#0284C7",
+    "SUBURBANO": "#E11D48",
+    "INTERURBANO": "#83332E",
+    "PUMABUS": "#002B5C",
     "WALK": "#F59E0B",
 }
 
@@ -111,6 +115,52 @@ def _crear_pil_logo_sistema(sistema: str, size: int = 26) -> Image.Image:
         d.rounded_rectangle((s * 0.24, s * 0.38, s * 0.76, s * 0.82), radius=int(s * 0.14), fill="#ffffff")
         # Ventana panorámica
         d.rounded_rectangle((s * 0.31, s * 0.46, s * 0.69, s * 0.66), radius=int(s * 0.06), fill=bg)
+
+    elif sis == "TREN_LIGERO":
+        # Pantógrafo superior en rombo + frente de tren ligero + rieles
+        lw = max(2, int(s * 0.05))
+        d.polygon([(s * 0.50, s * 0.12), (s * 0.62, s * 0.21), (s * 0.50, s * 0.30), (s * 0.38, s * 0.21)], outline="#ffffff", width=lw)
+        d.rounded_rectangle((s * 0.24, s * 0.29, s * 0.76, s * 0.76), radius=int(s * 0.12), fill="#ffffff")
+        d.rounded_rectangle((s * 0.30, s * 0.36, s * 0.70, s * 0.56), radius=int(s * 0.05), fill=bg)
+        r_f = s * 0.05
+        d.ellipse((s * 0.33 - r_f, s * 0.66 - r_f, s * 0.33 + r_f, s * 0.66 + r_f), fill=bg)
+        d.ellipse((s * 0.67 - r_f, s * 0.66 - r_f, s * 0.67 + r_f, s * 0.66 + r_f), fill=bg)
+        d.line([(s * 0.26, s * 0.88), (s * 0.38, s * 0.77)], fill="#ffffff", width=lw)
+        d.line([(s * 0.74, s * 0.88), (s * 0.62, s * 0.77)], fill="#ffffff", width=lw)
+
+    elif sis == "SUBURBANO":
+        # Tren suburbano rápido aerodinámico + rieles
+        lw = max(2, int(s * 0.055))
+        d.rounded_rectangle((s * 0.23, s * 0.17, s * 0.77, s * 0.74), radius=int(s * 0.18), fill="#ffffff")
+        d.polygon([(s * 0.30, s * 0.27), (s * 0.70, s * 0.27), (s * 0.66, s * 0.50), (s * 0.34, s * 0.50)], fill=bg)
+        r_f = s * 0.055
+        d.ellipse((s * 0.34 - r_f, s * 0.62 - r_f, s * 0.34 + r_f, s * 0.62 + r_f), fill=bg)
+        d.ellipse((s * 0.66 - r_f, s * 0.62 - r_f, s * 0.66 + r_f, s * 0.62 + r_f), fill=bg)
+        d.line([(s * 0.24, s * 0.87), (s * 0.38, s * 0.75)], fill="#ffffff", width=lw)
+        d.line([(s * 0.76, s * 0.87), (s * 0.62, s * 0.75)], fill="#ffffff", width=lw)
+
+    elif sis == "INTERURBANO":
+        # Tren bala Interurbano "El Insurgente" (vino + franja dorada)
+        lw = max(2, int(s * 0.055))
+        d.rounded_rectangle((s * 0.24, s * 0.16, s * 0.76, s * 0.74), radius=int(s * 0.22), fill="#ffffff")
+        d.rounded_rectangle((s * 0.31, s * 0.25, s * 0.69, s * 0.48), radius=int(s * 0.09), fill=bg)
+        d.rounded_rectangle((s * 0.26, s * 0.52, s * 0.74, s * 0.58), radius=2, fill="#D4AF37")
+        r_f = s * 0.05
+        d.ellipse((s * 0.34 - r_f, s * 0.65 - r_f, s * 0.34 + r_f, s * 0.65 + r_f), fill=bg)
+        d.ellipse((s * 0.66 - r_f, s * 0.65 - r_f, s * 0.66 + r_f, s * 0.65 + r_f), fill=bg)
+        d.line([(s * 0.22, s * 0.86), (s * 0.39, s * 0.75)], fill="#D4AF37", width=lw)
+        d.line([(s * 0.78, s * 0.86), (s * 0.61, s * 0.75)], fill="#D4AF37", width=lw)
+
+    elif sis == "PUMABUS":
+        # Escudo UNAM Azul Marino + Autobús Dorado
+        gold = "#D4AF37"
+        d.rounded_rectangle((s * 0.22, s * 0.19, s * 0.78, s * 0.74), radius=int(s * 0.10), fill=gold)
+        d.rounded_rectangle((s * 0.28, s * 0.28, s * 0.72, s * 0.51), radius=int(s * 0.05), fill=bg)
+        r_f = s * 0.05
+        d.ellipse((s * 0.31 - r_f, s * 0.63 - r_f, s * 0.31 + r_f, s * 0.63 + r_f), fill="#ffffff")
+        d.ellipse((s * 0.69 - r_f, s * 0.63 - r_f, s * 0.69 + r_f, s * 0.63 + r_f), fill="#ffffff")
+        d.rounded_rectangle((s * 0.27, s * 0.74, s * 0.38, s * 0.84), radius=3, fill=gold)
+        d.rounded_rectangle((s * 0.62, s * 0.74, s * 0.73, s * 0.84), radius=3, fill=gold)
 
     else:
         # Peatón / transbordo (WALK)
@@ -256,3 +306,55 @@ def dibujar_vehiculo_canvas(canvas, cx: float, cy: float, sistema: str, color_li
             width=1.3,
         )
         canvas.create_rectangle(cx - 6.0, cy - 2.5, cx + 6.0, cy + 3.0, fill="#0f172a", outline="#e2e8f0", width=0.8)
+
+    elif sis == "TREN_LIGERO":
+        # Pantógrafo superior en rombo + tranvía/tren ligero azul
+        canvas.create_polygon(cx, cy - 12, cx + 4.5, cy - 9, cx, cy - 6, cx - 4.5, cy - 9, fill="", outline="#bae6fd", width=1.4)
+        canvas.create_rectangle(cx - 8, cy - 6, cx + 8, cy + 7, fill=color_linea, outline="#ffffff", width=1.2)
+        canvas.create_rectangle(cx - 6, cy - 4, cx + 6, cy + 1.5, fill="#0f172a", outline="#e2e8f0", width=0.8)
+        canvas.create_oval(cx - 6.2, cy + 3, cx - 3.2, cy + 5.8, fill="#fef08a", outline="")
+        canvas.create_oval(cx + 3.2, cy + 3, cx + 6.2, cy + 5.8, fill="#fef08a", outline="")
+        canvas.create_line(cx - 6, cy + 9.5, cx - 3.5, cy + 7, fill="#cbd5e1", width=1.6)
+        canvas.create_line(cx + 6, cy + 9.5, cx + 3.5, cy + 7, fill="#cbd5e1", width=1.6)
+
+    elif sis == "SUBURBANO":
+        # Tren Suburbano aerodinámico rojo + franja plateada
+        canvas.create_polygon(
+            cx - 7.5, cy - 9, cx + 7.5, cy - 9,
+            cx + 9.0, cy + 6.5, cx - 9.0, cy + 6.5,
+            fill=color_linea, outline="#ffffff", width=1.2,
+        )
+        canvas.create_rectangle(cx - 6.2, cy - 6.5, cx + 6.2, cy - 0.5, fill="#0f172a", outline="#e2e8f0", width=0.8)
+        canvas.create_line(cx - 8, cy + 1.5, cx + 8, cy + 1.5, fill="#e2e8f0", width=1.8)
+        canvas.create_oval(cx - 6.5, cy + 2.8, cx - 3.2, cy + 5.6, fill="#fef08a", outline="")
+        canvas.create_oval(cx + 3.2, cy + 2.8, cx + 6.5, cy + 5.6, fill="#fef08a", outline="")
+        canvas.create_line(cx - 6.5, cy + 9.5, cx - 3.5, cy + 6.8, fill="#cbd5e1", width=1.6)
+        canvas.create_line(cx + 6.5, cy + 9.5, cx + 3.5, cy + 6.8, fill="#cbd5e1", width=1.6)
+
+    elif sis == "INTERURBANO":
+        # Tren bala "El Insurgente" vino + franja dorada
+        canvas.create_polygon(
+            cx, cy - 11.5,
+            cx + 8.5, cy - 4.5,
+            cx + 8.5, cy + 6.5,
+            cx - 8.5, cy + 6.5,
+            cx - 8.5, cy - 4.5,
+            fill=color_linea, outline="#ffffff", width=1.2,
+        )
+        canvas.create_polygon(
+            cx, cy - 8.5, cx + 6.2, cy - 3.5, cx + 6.2, cy + 0.2, cx - 6.2, cy + 0.2, cx - 6.2, cy - 3.5,
+            fill="#0f172a", outline="#e2e8f0", width=0.8,
+        )
+        canvas.create_line(cx - 8, cy + 2.0, cx + 8, cy + 2.0, fill="#D4AF37", width=2.0)
+        canvas.create_oval(cx - 6.0, cy + 3.2, cx - 3.0, cy + 5.8, fill="#fef08a", outline="")
+        canvas.create_oval(cx + 3.0, cy + 3.2, cx + 6.0, cy + 5.8, fill="#fef08a", outline="")
+
+    elif sis == "PUMABUS":
+        # Autobús Pumabús UNAM (azul marino + techo dorado)
+        canvas.create_rectangle(cx - 8.5, cy - 8.5, cx + 8.5, cy + 6.5, fill="#002B5C", outline="#D4AF37", width=1.6)
+        canvas.create_rectangle(cx - 6.5, cy - 7.0, cx + 6.5, cy - 4.8, fill="#D4AF37", outline="")
+        canvas.create_rectangle(cx - 6.5, cy - 3.6, cx + 6.5, cy + 1.6, fill="#0f172a", outline="#e2e8f0", width=0.8)
+        canvas.create_oval(cx - 6.5, cy + 2.8, cx - 3.6, cy + 5.4, fill="#fef08a", outline="")
+        canvas.create_oval(cx + 3.6, cy + 2.8, cx + 6.5, cy + 5.4, fill="#fef08a", outline="")
+        canvas.create_rectangle(cx - 7.0, cy + 6.5, cx - 4.0, cy + 9.2, fill="#D4AF37", outline="")
+        canvas.create_rectangle(cx + 4.0, cy + 6.5, cx + 7.0, cy + 9.2, fill="#D4AF37", outline="")
