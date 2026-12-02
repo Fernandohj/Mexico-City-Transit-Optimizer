@@ -1,57 +1,94 @@
-# CDMX Transit Route Finder
+# MI Router CDMX — Mexico City Transit Optimizer
 
-This project is a Python script designed to find the fastest route between two stations in the Mexico City public transportation system, utilizing Dijkstra's algorithm. The finder calculates the optimal path based on estimated travel time, including transfer penalties.
+Optimizador multimodal de rutas para la red de **Movilidad Integrada de la Ciudad de México** (**Metro, Metrobús, Trolebús y Cablebús**), con tiempos de recorrido y caminata calculados con coordenadas GPS oficiales (SEMOVI GTFS), bloqueo por estación o rango completo y mapa interactivo con animación paso a paso.
 
-## Features
+---
 
-  * **Fastest Route Calculation:** Finds the route with the lowest total travel time, considering average times between stations and penalties for transfers.
-  * **Cost Calculation:** Estimates the total cost of the trip, intelligently applying fares (charging only when entering a new system, not for same-system transfers).
-  * **Closure Handling:** Allows the user to dynamically specify stations or line segments that are out of service to exclude them from the search.
-  * **Automatic Transfers:** Automatically identifies and calculates the time cost of transfers between different lines and systems that share the same location (based on a normalized station name).
+## Características principales
 
-## Supported Systems
+- **Red multimodal completa (4 sistemas, 38 líneas, ~1,000 estaciones):**
+  - **Metro:** Líneas L1 a L12, LA y LB.
+  - **Metrobús:** Líneas MB1 a MB7 (incluyendo MB4 Norte y Sur).
+  - **Trolebús:** Líneas T1 a T13 (incluyendo T5A, T10 Elevado y T11 Chalco–Santa Marta).
+  - **Cablebús:** Líneas CB1 (+ ramal Tlalpexco), CB2 y CB3.
+- **Tiempos dinámicos basados en coordenadas GPS reales:**
+  - Distancia geodésica (Haversine) entre estaciones y velocidades comerciales diferenciadas por sistema.
+  - Cálculo de **caminata real en transbordos** (velocidad promedio `4.5 km/h` con factor de rodeo urbano y espera en andén).
+  - Separación de estaciones homónimas por zona geográfica y transbordos explícitos por alias.
+- **Optimización multiobjetivo (Dijkstra lexicográfico):**
+  - **Rápida:** minimiza estrictamente el tiempo (desempata por menor costo).
+  - **Barata:** minimiza estrictamente el costo en MXN (desempata por menor tiempo).
+  - **Equilibrada:** balancea tiempo y tarifa.
+- **Cierres individuales y por rangos:**
+  - Permite bloquear una estación específica o un rango completo de una línea (con opción de cerrar o mantener abiertos los extremos como terminales provisionales).
+- **Interfaz de escritorio con identidad Movilidad Integrada y mapa interactivo offline:**
+  - Mapa georreferenciado con colores oficiales de SEMOVI, zoom/arrastre, filtros por capa y **animación estación por estación**.
+  - Selector de tema en vivo (`Oscuro / Claro / Sistema`).
 
-The current data model includes the following transit networks:
+---
 
-  * Metro
-  * Metrobús
-  * Trolebús (Trolleybus)
+## Estructura del proyecto
 
-## How It Works
+```text
+Mexico-City-Transit-Optimizer/
+├── interfaz.py              # Interfaz de escritorio (CustomTkinter)
+├── mapa_canvas.py           # Mapa interactivo offline y animación de ruta
+├── buscador_rutas.py        # Grafo multimodal, tiempos GPS, cierres por rango y Dijkstra
+├── datos_red_transporte.py  # Cargador de parámetros, colores y coordenadas desde JSON
+├── red_transporte.json      # Base de datos (líneas, tarifas, homónimos, alias, colores y GPS)
+├── interfaz.spec            # Configuración de empaquetado PyInstaller (.exe)
+├── requirements.txt         # Dependencias de Python
+└── tests/
+    └── test_buscador_rutas.py  # Pruebas unitarias (integridad de red, GPS, Cablebús, rangos)
+```
 
-The `construir_grafo` script first generates a weighted graph of the entire transportation network. In this graph:
+---
 
-  * **Nodes:** Represent a specific station within a line and system (e.g., `(Tacubaya, METRO, L1)`).
-  * **Edges (Connections):** Represent the time in minutes to travel between two nodes.
-      * Travel between adjacent stations has a defined weight (e.g., `TIME_METRO`).
-      * Transfers between nodes with the same name (e.g., `(Balderas, METRO, L3)` and `(Balderas, METROBUS, MB3)`) have a transfer penalty weight (`TRANSFER_PENALTY`).
+## Instalación y uso
 
-Subsequently, the `encontrar_ruta_mas_rapida` function uses Dijkstra's algorithm to explore this graph and find the path with the lowest cumulative time from the origin node to the destination node.
+### 1. Instalar dependencias
 
-## Usage
+```bash
+pip install -r requirements.txt
+```
 
-To use the finder, run the main script from your terminal.
+### 2. Ejecutar la aplicación de escritorio
 
-1.  Ensure you have Python 3 installed.
+```bash
+python interfaz.py
+```
 
-2.  Place both files (`buscador_rutas.py` and `datos_red_transporte.py`) in the same directory.
+### 3. Modo consola
 
-3.  Run the script:
+```bash
+python buscador_rutas.py
+```
 
-    ```bash
-    python3 buscador_rutas.py
-    ```
+### 4. Ejecutar pruebas unitarias
 
-4.  Follow the prompts in the console:
+```bash
+python -m unittest discover -s tests -v
+```
 
-      * **Estación de origen (Origin station):** Enter the name of the starting station (e.g., `Universidad`).
-      * **Estación de destino (Destination station):** Enter the name of the final station (e.g., `El Rosario`).
-      * **Estaciones cerradas (Closed stations) (optional):** Enter station names separated by a comma (e.g., `Zocalo, Pino Suarez`). Press Enter if there are none.
-      * **Tramos cerrados (Closed segments) (optional):** Enter segments in `StationA-StationB` format, or with a system specified as `StationA-StationB:SYSTEM` (e.g., `Pantitlan-Zaragoza:METRO, Etiopia-Centro Medico`). Press Enter if there are none.
+### 5. Generar ejecutable `.exe` (Windows)
 
-The script will print the optimal route detailed by segments, the total estimated time, and the approximate cost of the trip.
+```bash
+pip install pyinstaller
+python -m PyInstaller --clean -y interfaz.spec
+```
 
-## File Structure
+El ejecutable se genera en `dist/interfaz.exe`.
 
-  * `buscador_rutas.py`: Contains the main program logic, including the console interface, graph construction, and the implementation of Dijkstra's algorithm.
-  * `datos_red_transporte.py`: Acts as a database and configuration file. It stores all line and station lists, fares, and time parameters (such as transfer penalties and travel times between stations).
+---
+
+## Flujo de control de versiones (Git)
+
+- **`main`**: contiene siempre la **versión estable más reciente** (etiquetada con versiones semánticas como `v2.0.0`).
+- **`Desarrollo`**: rama activa de integración donde se prueban nuevas funciones antes de integrarlas a `main`.
+
+---
+
+## Licencia
+
+Distribuido bajo licencia **MIT**. Consulta [LICENSE](LICENSE) para más detalles.
+Datos geográficos basados en el paquete abierto **GTFS Estático de SEMOVI (CDMX)** bajo licencia CC-BY-4.0.

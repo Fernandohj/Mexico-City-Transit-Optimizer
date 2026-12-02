@@ -31,6 +31,10 @@ MANIFEST
 #  before PyInstaller builds the exe, so as to inject date/other infos into it.
 *.manifest
 *.spec
+!interfaz.spec
+
+# Respaldos locales antiguos
+*_V1.py
 
 # Installer logs
 pip-log.txt

@@ -1,0 +1,5989 @@
+{
+  "parametros": {
+    "TIME_METRO": 2.0,
+    "TIME_METROBUS": 3.0,
+    "TIME_TROLEBUS": 3.0,
+    "TRANSFER_PENALTY": 4.0,
+    "FARE_METRO": 5,
+    "FARE_METROBUS": 6,
+    "FARE_TROLEBUS": 4,
+    "MAX_DISPLAY": 600,
+    "sistemas_transbordo_gratuito": [
+      "METRO",
+      "METROBUS",
+      "CABLEBUS"
+    ],
+    "tarifas_linea": {
+      "T10": 7,
+      "T11": 13
+    },
+    "WALK_SPEED_KMH": 4.5,
+    "WALK_DETOUR_FACTOR": 1.25,
+    "TRANSFER_BASE_SAME_SYSTEM": 2.5,
+    "TRANSFER_BASE_DIFF_SYSTEM": 3.5,
+    "SPEED_METRO_KMH": 34.0,
+    "SPEED_METROBUS_KMH": 18.0,
+    "SPEED_TROLEBUS_KMH": 15.0,
+    "DWELL_METRO_MIN": 0.5,
+    "DWELL_METROBUS_MIN": 0.45,
+    "DWELL_TROLEBUS_MIN": 0.4,
+    "TIME_CABLEBUS": 4.0,
+    "FARE_CABLEBUS": 7,
+    "SPEED_CABLEBUS_KMH": 18.0,
+    "DWELL_CABLEBUS_MIN": 0.4
+  },
+  "homonimos_por_zona": {
+    "16 de septiembre": [
+      [
+        "TROLEBUS:T4"
+      ],
+      [
+        "TROLEBUS:T7"
+      ]
+    ],
+    "5 de febrero": [
+      [
+        "TROLEBUS:T2"
+      ],
+      [
+        "TROLEBUS:T5",
+        "TROLEBUS:T5A"
+      ]
+    ],
+    "andres molina enriquez": [
+      [
+        "METROBUS:MB2"
+      ],
+      [
+        "TROLEBUS:T9"
+      ],
+      [
+        "TROLEBUS:T13"
+      ]
+    ],
+    "av universidad": [
+      [
+        "TROLEBUS:T7"
+      ],
+      [
+        "TROLEBUS:T13"
+      ]
+    ],
+    "congreso de la union": [
+      [
+        "TROLEBUS:T2"
+      ],
+      [
+        "TROLEBUS:T4"
+      ]
+    ],
+    "cuauhtemoc": [
+      [
+        "METRO:L1",
+        "METROBUS:MB3",
+        "TROLEBUS:T2"
+      ],
+      [
+        "TROLEBUS:T3"
+      ],
+      [
+        "TROLEBUS:T11"
+      ]
+    ],
+    "cuitlahuac": [
+      [
+        "METRO:L2"
+      ],
+      [
+        "METROBUS:MB3"
+      ]
+    ],
+    "division del norte": [
+      [
+        "METRO:L3",
+        "METROBUS:MB3"
+      ],
+      [
+        "TROLEBUS:T3"
+      ],
+      [
+        "TROLEBUS:T7",
+        "TROLEBUS:T12"
+      ]
+    ],
+    "dr vertiz": [
+      [
+        "TROLEBUS:T2"
+      ],
+      [
+        "TROLEBUS:T3"
+      ]
+    ],
+    "eduardo molina": [
+      [
+        "METRO:L5"
+      ],
+      [
+        "METROBUS:MB4_Sur"
+      ],
+      [
+        "TROLEBUS:T4"
+      ],
+      [
+        "TROLEBUS:T5",
+        "TROLEBUS:T5A"
+      ]
+    ],
+    "eje central": [
+      [
+        "METROBUS:MB4_Sur"
+      ],
+      [
+        "TROLEBUS:T2"
+      ],
+      [
+        "METRO:L12",
+        "TROLEBUS:T13"
+      ],
+      [
+        "TROLEBUS:T3"
+      ]
+    ],
+    "emiliano zapata": [
+      [
+        "TROLEBUS:T1"
+      ],
+      [
+        "TROLEBUS:T7"
+      ]
+    ],
+    "hidalgo": [
+      [
+        "METRO:L2",
+        "METRO:L3",
+        "METROBUS:MB3",
+        "METROBUS:MB7"
+      ],
+      [
+        "TROLEBUS:T1"
+      ],
+      [
+        "TROLEBUS:T6"
+      ]
+    ],
+    "isabel la catolica": [
+      [
+        "METRO:L1",
+        "METROBUS:MB4_Sur"
+      ],
+      [
+        "TROLEBUS:T2"
+      ]
+    ],
+    "mina": [
+      [
+        "METROBUS:MB3"
+      ],
+      [
+        "TROLEBUS:T13"
+      ]
+    ],
+    "moctezuma": [
+      [
+        "METRO:L1",
+        "METROBUS:MB5"
+      ],
+      [
+        "TROLEBUS:T5"
+      ],
+      [
+        "TROLEBUS:T7"
+      ],
+      [
+        "TROLEBUS:T12"
+      ]
+    ],
+    "montevideo": [
+      [
+        "METROBUS:MB6",
+        "TROLEBUS:T1"
+      ],
+      [
+        "TROLEBUS:T5"
+      ],
+      [
+        "TROLEBUS:T8"
+      ]
+    ],
+    "morelos": [
+      [
+        "METRO:L4",
+        "METRO:LB",
+        "METROBUS:MB4_Norte"
+      ],
+      [
+        "TROLEBUS:T4"
+      ]
+    ],
+    "nezahualcoyotl": [
+      [
+        "METRO:LB"
+      ],
+      [
+        "TROLEBUS:T12"
+      ]
+    ],
+    "patriotismo": [
+      [
+        "METRO:L9",
+        "METROBUS:MB2"
+      ],
+      [
+        "TROLEBUS:T3"
+      ]
+    ],
+    "plutarco elias calles": [
+      [
+        "TROLEBUS:T3"
+      ],
+      [
+        "TROLEBUS:T13"
+      ]
+    ],
+    "revolucion": [
+      [
+        "METRO:L2",
+        "METROBUS:MB1"
+      ],
+      [
+        "TROLEBUS:T13"
+      ]
+    ],
+    "rio churubusco": [
+      [
+        "METROBUS:MB1"
+      ],
+      [
+        "TROLEBUS:T9"
+      ],
+      [
+        "TROLEBUS:T13"
+      ]
+    ],
+    "rio consulado": [
+      [
+        "METROBUS:MB5"
+      ],
+      [
+        "TROLEBUS:T1"
+      ],
+      [
+        "TROLEBUS:T5"
+      ]
+    ],
+    "rio de los remedios": [
+      [
+        "METRO:LB"
+      ],
+      [
+        "METROBUS:MB5"
+      ]
+    ],
+    "san felipe de jesus": [
+      [
+        "TROLEBUS:T5",
+        "TROLEBUS:T5A"
+      ],
+      [
+        "TROLEBUS:T13"
+      ]
+    ],
+    "san francisco": [
+      [
+        "TROLEBUS:T3",
+        "TROLEBUS:T13"
+      ],
+      [
+        "TROLEBUS:T7"
+      ]
+    ],
+    "viaducto": [
+      [
+        "METRO:L2"
+      ],
+      [
+        "METROBUS:MB2"
+      ],
+      [
+        "TROLEBUS:T1"
+      ]
+    ],
+    "victoria": [
+      [
+        "METROBUS:MB5"
+      ],
+      [
+        "TROLEBUS:T5"
+      ]
+    ],
+    "zaragoza": [
+      [
+        "METRO:L1"
+      ],
+      [
+        "TROLEBUS:T4"
+      ],
+      [
+        "TROLEBUS:T5"
+      ],
+      [
+        "TROLEBUS:T7"
+      ]
+    ],
+    "iztacalco": [
+      [
+        "METRO:L8",
+        "TROLEBUS:T9"
+      ],
+      [
+        "METROBUS:MB2"
+      ]
+    ],
+    "manuel gonzalez": [
+      [
+        "METROBUS:MB1",
+        "METROBUS:MB3",
+        "TROLEBUS:T1"
+      ],
+      [
+        "TROLEBUS:T5"
+      ]
+    ],
+    "vasco de quiroga": [
+      [
+        "METROBUS:MB5"
+      ],
+      [
+        "CABLEBUS:CB3"
+      ]
+    ]
+  },
+  "transbordos_alias": [
+    [
+      [
+        "METRO",
+        "L8",
+        "Garibaldi / Lagunilla"
+      ],
+      [
+        "METRO",
+        "LB",
+        "Garibaldi / Bicentenario"
+      ],
+      [
+        "METROBUS",
+        "MB7",
+        "Garibaldi"
+      ],
+      [
+        "TROLEBUS",
+        "T5",
+        "Garibaldi"
+      ],
+      [
+        "TROLEBUS",
+        "T5A",
+        "Garibaldi"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L1",
+        "Merced"
+      ],
+      [
+        "METROBUS",
+        "MB4_Sur",
+        "La Merced"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L1",
+        "Pantitlán"
+      ],
+      [
+        "METRO",
+        "L5",
+        "Pantitlán"
+      ],
+      [
+        "METRO",
+        "L9",
+        "Pantitlán"
+      ],
+      [
+        "METRO",
+        "LA",
+        "Pantitlán"
+      ],
+      [
+        "TROLEBUS",
+        "T2",
+        "CETRAM Pantitlán"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L2",
+        "Tasqueña"
+      ],
+      [
+        "TROLEBUS",
+        "T7",
+        "Tasqueña"
+      ],
+      [
+        "TROLEBUS",
+        "T12",
+        "Tasqueña"
+      ],
+      [
+        "TROLEBUS",
+        "T1",
+        "Central del Sur"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L5",
+        "Autobuses del Norte"
+      ],
+      [
+        "TROLEBUS",
+        "T1",
+        "Central del Norte"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L6",
+        "La Villa-Basílica"
+      ],
+      [
+        "METROBUS",
+        "MB6",
+        "La Villa"
+      ],
+      [
+        "METROBUS",
+        "MB7",
+        "La Villa"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L5",
+        "Instituto del Petróleo"
+      ],
+      [
+        "METRO",
+        "L6",
+        "Instituto del Petróleo"
+      ],
+      [
+        "METROBUS",
+        "MB6",
+        "Instituto del Petróleo"
+      ],
+      [
+        "TROLEBUS",
+        "T1",
+        "Instituto del Petróleo N"
+      ],
+      [
+        "TROLEBUS",
+        "T1",
+        "Instituto del Petróleo S"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L3",
+        "Zapata"
+      ],
+      [
+        "METRO",
+        "L12",
+        "Zapata"
+      ],
+      [
+        "TROLEBUS",
+        "T3",
+        "Zapata 1"
+      ],
+      [
+        "TROLEBUS",
+        "T3",
+        "Zapata 2"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L7",
+        "Mixcoac"
+      ],
+      [
+        "METRO",
+        "L12",
+        "Mixcoac"
+      ],
+      [
+        "TROLEBUS",
+        "T13",
+        "Mixcoac"
+      ],
+      [
+        "TROLEBUS",
+        "T3",
+        "Mixcoac Norte"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L7",
+        "Aquiles Serdán"
+      ],
+      [
+        "TROLEBUS",
+        "T4",
+        "Metro Aquiles Serdán"
+      ],
+      [
+        "TROLEBUS",
+        "T6",
+        "Metro Aquiles Serdán"
+      ],
+      [
+        "TROLEBUS",
+        "T6",
+        "Aquiles Serdán"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L1",
+        "Boulevard Puerto Aéreo"
+      ],
+      [
+        "TROLEBUS",
+        "T4",
+        "Metro Blvd. Puerto Aéreo"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L2",
+        "Hidalgo"
+      ],
+      [
+        "METRO",
+        "L3",
+        "Hidalgo"
+      ],
+      [
+        "METROBUS",
+        "MB3",
+        "Hidalgo"
+      ],
+      [
+        "METROBUS",
+        "MB7",
+        "Hidalgo"
+      ],
+      [
+        "TROLEBUS",
+        "T5",
+        "Av. Hidalgo"
+      ],
+      [
+        "TROLEBUS",
+        "T5A",
+        "Metro Hidalgo II"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L12",
+        "Periférico Oriente"
+      ],
+      [
+        "TROLEBUS",
+        "T7",
+        "CETRAM Periférico"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L5",
+        "Politécnico"
+      ],
+      [
+        "TROLEBUS",
+        "T8",
+        "Politécnico Poniente"
+      ],
+      [
+        "TROLEBUS",
+        "T8",
+        "Politécnico Oriente"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L3",
+        "Copilco"
+      ],
+      [
+        "TROLEBUS",
+        "T7",
+        "Av. Copilco"
+      ],
+      [
+        "TROLEBUS",
+        "T7",
+        "Retorno Copilco"
+      ]
+    ],
+    [
+      [
+        "METROBUS",
+        "MB7",
+        "Glorieta Cuitláhuac"
+      ],
+      [
+        "TROLEBUS",
+        "T5A",
+        "Glorieta Cuitláhuac I"
+      ],
+      [
+        "TROLEBUS",
+        "T5A",
+        "Glorieta Cuitláhuac II"
+      ]
+    ],
+    [
+      [
+        "METROBUS",
+        "MB6",
+        "Colegio de Bachilleres 1"
+      ],
+      [
+        "TROLEBUS",
+        "T4",
+        "Bachilleres 1"
+      ]
+    ],
+    [
+      [
+        "METROBUS",
+        "MB6",
+        "De las Culturas"
+      ],
+      [
+        "TROLEBUS",
+        "T6",
+        "Av. de las Culturas"
+      ]
+    ],
+    [
+      [
+        "TROLEBUS",
+        "T4",
+        "FFCC. Nacionales"
+      ],
+      [
+        "TROLEBUS",
+        "T6",
+        "FF.CC. Nacionales"
+      ]
+    ],
+    [
+      [
+        "METROBUS",
+        "MB6",
+        "Gran Canal"
+      ],
+      [
+        "TROLEBUS",
+        "T5",
+        "Gran Canal"
+      ],
+      [
+        "TROLEBUS",
+        "T5A",
+        "Av. Gran Canal"
+      ]
+    ],
+    [
+      [
+        "METROBUS",
+        "MB6",
+        "Lindavista Vallejo"
+      ],
+      [
+        "TROLEBUS",
+        "T1",
+        "U.H. Lindavista Vallejo"
+      ]
+    ],
+    [
+      [
+        "TROLEBUS",
+        "T5",
+        "FF.CC. Hidalgo"
+      ],
+      [
+        "TROLEBUS",
+        "T5A",
+        "FFCC Hidalgo"
+      ]
+    ],
+    [
+      [
+        "METRO",
+        "L7",
+        "Constituyentes"
+      ],
+      [
+        "CABLEBUS",
+        "CB3",
+        "Los Pinos / Constituyentes"
+      ]
+    ]
+  ],
+  "lineas": {
+    "metro_lines": {
+      "L1": [
+        "Observatorio",
+        "Tacubaya",
+        "Juanacatlán",
+        "Chapultepec",
+        "Sevilla",
+        "Insurgentes",
+        "Cuauhtémoc",
+        "Balderas",
+        "Salto del Agua",
+        "Isabel la Católica",
+        "Pino Suárez",
+        "Merced",
+        "Candelaria",
+        "San Lázaro",
+        "Moctezuma",
+        "Balbuena",
+        "Boulevard Puerto Aéreo",
+        "Gómez Farías",
+        "Zaragoza",
+        "Pantitlán"
+      ],
+      "L2": [
+        "Cuatro Caminos",
+        "Panteones",
+        "Tacuba",
+        "Cuitláhuac",
+        "Popotla",
+        "Colegio Militar",
+        "Normal",
+        "San Cosme",
+        "Revolución",
+        "Hidalgo",
+        "Bellas Artes",
+        "Allende",
+        "Zócalo/Tenochtitlan",
+        "Pino Suárez",
+        "San Antonio Abad",
+        "Chabacano",
+        "Viaducto",
+        "Xola",
+        "Villa de Cortés",
+        "Nativitas",
+        "Portales",
+        "Ermita",
+        "General Anaya",
+        "Tasqueña"
+      ],
+      "L3": [
+        "Indios Verdes",
+        "Deportivo 18 de Marzo",
+        "Potrero",
+        "La Raza",
+        "Tlatelolco",
+        "Guerrero",
+        "Hidalgo",
+        "Juárez",
+        "Balderas",
+        "Niños Héroes",
+        "Hospital General",
+        "Centro Médico",
+        "Etiopía/Plaza de la Transparencia",
+        "Eugenia",
+        "División del Norte",
+        "Zapata",
+        "Coyoacán",
+        "Viveros",
+        "Miguel Ángel de Quevedo",
+        "Copilco",
+        "Universidad"
+      ],
+      "L4": [
+        "Martín Carrera",
+        "Talismán",
+        "Bondojito",
+        "Consulado",
+        "Canal del Norte",
+        "Morelos",
+        "Candelaria",
+        "Fray Servando",
+        "Jamaica",
+        "Santa Anita"
+      ],
+      "L5": [
+        "Pantitlán",
+        "Hangares",
+        "Terminal Aérea",
+        "Oceanía",
+        "Aragón",
+        "Eduardo Molina",
+        "Consulado",
+        "Valle Gómez",
+        "Misterios",
+        "La Raza",
+        "Autobuses del Norte",
+        "Instituto del Petróleo",
+        "Politécnico"
+      ],
+      "L6": [
+        "El Rosario",
+        "Tezozómoc",
+        "UAM-Azcapotzalco",
+        "Ferrería/Arena Ciudad de México",
+        "Norte 45",
+        "Vallejo",
+        "Instituto del Petróleo",
+        "Lindavista",
+        "Deportivo 18 de Marzo",
+        "La Villa-Basílica",
+        "Martín Carrera"
+      ],
+      "L7": [
+        "El Rosario",
+        "Aquiles Serdán",
+        "Camarones",
+        "Refinería",
+        "Tacuba",
+        "San Joaquín",
+        "Polanco",
+        "Auditorio",
+        "Constituyentes",
+        "Tacubaya",
+        "San Pedro de los Pinos",
+        "San Antonio",
+        "Mixcoac",
+        "Barranca del Muerto"
+      ],
+      "L8": [
+        "Garibaldi / Lagunilla",
+        "Bellas Artes",
+        "San Juan de Letrán",
+        "Salto del Agua",
+        "Doctores",
+        "Obrera",
+        "Chabacano",
+        "La Viga",
+        "Santa Anita",
+        "Coyuya",
+        "Iztacalco",
+        "Apatlaco",
+        "Aculco",
+        "Escuadrón 201",
+        "Atlalilco",
+        "Iztapalapa",
+        "Cerro de la Estrella",
+        "UAM-I",
+        "Constitución de 1917"
+      ],
+      "L9": [
+        "Pantitlán",
+        "Puebla",
+        "Ciudad Deportiva",
+        "Velódromo",
+        "Mixiuhca",
+        "Jamaica",
+        "Chabacano",
+        "Lázaro Cárdenas",
+        "Centro Médico",
+        "Chilpancingo",
+        "Patriotismo",
+        "Tacubaya"
+      ],
+      "L12": [
+        "Tláhuac",
+        "Tlaltenco",
+        "Zapotitlán",
+        "Nopalera",
+        "Olivos",
+        "Tezonco",
+        "Periférico Oriente",
+        "Calle 11",
+        "Lomas Estrella",
+        "San Andrés Tomatlán",
+        "Culhuacán",
+        "Atlalilco",
+        "Mexicaltzingo",
+        "Ermita",
+        "Eje Central",
+        "Parque de los Venados",
+        "Zapata",
+        "Hospital 20 de Noviembre",
+        "Insurgentes Sur",
+        "Mixcoac"
+      ],
+      "LA": [
+        "Pantitlán",
+        "Agrícola Oriental",
+        "Canal de San Juan",
+        "Tepalcates",
+        "Guelatao",
+        "Peñón Viejo",
+        "Acatitla",
+        "Santa Marta",
+        "Los Reyes",
+        "La Paz"
+      ],
+      "LB": [
+        "Buenavista",
+        "Guerrero",
+        "Garibaldi / Bicentenario",
+        "Lagunilla",
+        "Tepito",
+        "Morelos",
+        "San Lázaro",
+        "Ricardo Flores Magón",
+        "Romero Rubio",
+        "Oceanía",
+        "Deportivo Oceanía",
+        "Bosque de Aragón",
+        "Villa de Aragón",
+        "Nezahualcóyotl",
+        "Impulsora",
+        "Río de los Remedios",
+        "Múzquiz",
+        "Ecatepec",
+        "Olímpica",
+        "Plaza Aragón",
+        "Ciudad Azteca"
+      ]
+    },
+    "metrobus_lines": {
+      "MB1": [
+        "Indios Verdes",
+        "Deportivo 18 de Marzo",
+        "Euzkaro",
+        "Potrero",
+        "La Raza",
+        "Circuito",
+        "San Simón",
+        "Manuel González",
+        "Buenavista",
+        "El Chopo",
+        "Revolución",
+        "Plaza de la República",
+        "Reforma",
+        "Hamburgo",
+        "Insurgentes",
+        "Durango",
+        "Álvaro Obregón",
+        "Sonora",
+        "Campeche",
+        "Chilpancingo",
+        "Nuevo León",
+        "La Piedad",
+        "Poliforum",
+        "Nápoles",
+        "Colonia del Valle",
+        "Ciudad de los Deportes",
+        "Parque Hundido",
+        "Félix Cuevas",
+        "Río Churubusco",
+        "Teatro de los Insurgentes",
+        "José María Velasco",
+        "Francia",
+        "Olivo",
+        "Altavista",
+        "La Bombilla",
+        "Doctor Gálvez",
+        "Ciudad Universitaria",
+        "Centro Cultural Universitario",
+        "Perisur",
+        "Villa Olímpica",
+        "Corregidora",
+        "Ayuntamiento",
+        "Fuentes Brotantes",
+        "Santa Úrsula",
+        "La Joya",
+        "El Caminero"
+      ],
+      "MB2": [
+        "Tepalcates",
+        "General Antonio de León",
+        "Canal de San Juan",
+        "Nicolás Bravo",
+        "Constitución de Apatzingán",
+        "CCH Oriente",
+        "Leyes de Reforma",
+        "Del Moral",
+        "Río Frío",
+        "Rojo Gómez",
+        "Río Mayo",
+        "Iztacalco",
+        "Goma",
+        "Tlacotal",
+        "Canela",
+        "Coyuya",
+        "La Viga",
+        "Andrés Molina Enríquez",
+        "Las Américas",
+        "Xola",
+        "Álamos",
+        "Centro SCOP",
+        "Doctor Vértiz",
+        "Etiopía / Plaza de la Transparencia",
+        "Amores",
+        "Viaducto",
+        "Nuevo León",
+        "Escandón",
+        "Patriotismo",
+        "De La Salle",
+        "Parque Lira",
+        "Tacubaya"
+      ],
+      "MB3": [
+        "Tenayuca",
+        "San José de la Escalera",
+        "Progreso Nacional",
+        "Tres Anegas",
+        "Júpiter",
+        "La Patera",
+        "Poniente 146",
+        "Poniente 134",
+        "Magdalena de las Salinas",
+        "Coltongo",
+        "Cuitláhuac",
+        "Héroe de Nacozari",
+        "Hospital La Raza",
+        "La Raza",
+        "Tolnáhuac",
+        "San Simón",
+        "Manuel González",
+        "Buenavista",
+        "Mina",
+        "Hidalgo",
+        "Juárez",
+        "Balderas",
+        "Cuauhtémoc",
+        "Jardín Pushkin",
+        "Hospital General",
+        "Dr. Márquez",
+        "Centro Médico",
+        "Obrero Mundial",
+        "Etiopía / Plaza de la Transparencia",
+        "Luz Saviñón",
+        "Eugenia",
+        "División del Norte",
+        "Miguel Laurent",
+        "Pueblo Santa Cruz Atoyac"
+      ],
+      "MB4_Norte": [
+        "Buenavista",
+        "Alcaldía Cuauhtémoc",
+        "México Tenochtitlan",
+        "Museo de San Carlos",
+        "Bellas Artes",
+        "Teatro Blanquita",
+        "República de Chile",
+        "República de Argentina",
+        "Teatro del Pueblo",
+        "Mixcalco",
+        "Ferrocarril de Cintura",
+        "Morelos",
+        "Archivo General de la Nación",
+        "San Lázaro"
+      ],
+      "MB4_Sur": [
+        "Buenavista",
+        "Alcaldía Cuauhtémoc",
+        "Plaza de la República",
+        "Amajac",
+        "Defensoría Pública",
+        "Vocacional 5",
+        "Juárez",
+        "Mercado San Juan",
+        "Eje Central",
+        "El Salvador",
+        "Isabel la Católica",
+        "Museo de la Ciudad",
+        "Pino Suárez",
+        "Las Cruces",
+        "Circunvalación",
+        "La Merced",
+        "Mercado Sonora",
+        "Cecilio Robelo",
+        "Hospital Balbuena",
+        "Eduardo Molina",
+        "San Lázaro"
+      ],
+      "MB5": [
+        "Río de los Remedios",
+        "314 - Memorial New's Divine",
+        "5 de Mayo",
+        "Vasco de Quiroga",
+        "El Coyol",
+        "Preparatoria 3",
+        "San Juan de Aragón",
+        "Río de Guadalupe",
+        "Talismán",
+        "Victoria",
+        "Oriente 101",
+        "Río Consulado",
+        "Canal del Norte",
+        "Pelícano",
+        "Archivo General de la Nación",
+        "San Lázaro",
+        "Moctezuma",
+        "Venustiano Carranza",
+        "Avenida del Taller",
+        "Mixiuhca",
+        "Hospital General Troncoso",
+        "Coyuya",
+        "Recreo",
+        "Oriente 116",
+        "Colegio de Bachilleres 3",
+        "Canal de Apatlaco",
+        "Apatlaco",
+        "Aculco",
+        "Churubusco Oriente",
+        "Escuadrón 201",
+        "Atanasio G. Saravia",
+        "Ermita Iztapalapa",
+        "Ganaderos",
+        "Pueblo de los Reyes",
+        "Barrio San Antonio",
+        "Calzada Taxqueña",
+        "Cafetales",
+        "ESIME Culhuacán",
+        "Manuela Medina",
+        "Las Bombas",
+        "Tepetlapa",
+        "Vista Hermosa",
+        "Calzada del Hueso",
+        "Cañaverales",
+        "Muyuguarda",
+        "Circuito Cuemanco",
+        "DIF Xochimilco",
+        "Preparatoria 1"
+      ],
+      "MB6": [
+        "El Rosario",
+        "Colegio de Bachilleres 1",
+        "De las Culturas",
+        "Ferrocarriles Nacionales",
+        "UAM Azcapotzalco",
+        "Tecnoparque",
+        "Norte 59",
+        "Norte 45",
+        "Montevideo",
+        "Lindavista Vallejo",
+        "Instituto del Petróleo",
+        "San Bartolo",
+        "Instituto Politécnico Nacional",
+        "Riobamba",
+        "Deportivo 18 de Marzo",
+        "La Villa",
+        "De los Misterios",
+        "Hospital Infantil La Villa",
+        "Alcaldía Gustavo A. Madero",
+        "Martín Carrera",
+        "Hospital General La Villa",
+        "San Juan de Aragón",
+        "Gran Canal",
+        "Casas Alemán",
+        "Pueblo San Juan de Aragón",
+        "Loreto Fabela",
+        "416 Poniente",
+        "Deportivo Los Galeana",
+        "Ampliación Providencia",
+        "Volcán de Fuego",
+        "La Pradera",
+        "Colegio de Bachilleres 9",
+        "Francisco Morazán",
+        "Villa de Aragón"
+      ],
+      "MB7": [
+        "Indios Verdes",
+        "Hospital Infantil La Villa",
+        "De los Misterios",
+        "Garrido",
+        "Alcaldía Gustavo A. Madero",
+        "La Villa",
+        "Necaxa",
+        "Excélsior",
+        "Robles Domínguez",
+        "Clave",
+        "Misterios",
+        "Mercado Beethoven",
+        "Peralvillo",
+        "Tres Culturas",
+        "Glorieta Cuitláhuac",
+        "Garibaldi",
+        "Glorieta de Simón Bolívar",
+        "Hidalgo",
+        "El Caballito",
+        "Amajac",
+        "París",
+        "Reforma",
+        "Hamburgo",
+        "El Ángel",
+        "La Diana",
+        "Chapultepec",
+        "Gandhi",
+        "Antropología",
+        "Auditorio",
+        "Campo Marte"
+      ]
+    },
+    "trolebus_lines": {
+      "T1": [
+        "Central del Norte",
+        "C.C.H. Vallejo",
+        "Instituto del Petróleo N",
+        "Montevideo",
+        "U.H. Lindavista Vallejo",
+        "Instituto del Petróleo S",
+        "Poniente 128",
+        "Tesorería",
+        "Poniente 118",
+        "Poniente 112",
+        "Poniente 106",
+        "La Raza",
+        "Río Consulado",
+        "Felipe Villanueva",
+        "Chopin",
+        "Granados",
+        "Manuel González",
+        "Flores Magón",
+        "Luna",
+        "República de Perú",
+        "Bellas Artes",
+        "Independencia",
+        "República de Uruguay",
+        "Vizcaínas",
+        "Salto del Agua",
+        "Fray Servando T. de Mier",
+        "Dr. Pascua",
+        "Doctores",
+        "Monumento a Cárdenas",
+        "Manuel J. Othón",
+        "Obrera",
+        "Lázaro Cárdenas",
+        "Viaducto",
+        "Morena",
+        "Centro SCOP",
+        "Cumbres de Acultzingo",
+        "Luz Saviñón",
+        "Cumbres de Maltrata",
+        "Eugenia",
+        "Ángel Urraza",
+        "Matías Romero",
+        "Miguel Laurent",
+        "Municipio Libre",
+        "Emiliano Zapata",
+        "Popocatépetl",
+        "Ajusco",
+        "Xicoténcatl",
+        "Hidalgo",
+        "América",
+        "Central",
+        "Cerro Huitzilac",
+        "Central del Sur"
+      ],
+      "T2": [
+        "CETRAM Pantitlán",
+        "Calz. Ignacio Zaragoza",
+        "Puebla",
+        "Puerta 8",
+        "Ciudad Deportiva",
+        "Velódromo",
+        "Fernando Iglesias Calderón",
+        "Mixiuhca",
+        "Industria",
+        "Congreso de la Unión",
+        "Jamaica",
+        "Del Taller",
+        "Torno",
+        "Calz. de la Viga",
+        "Clavijero",
+        "Tlalpan",
+        "5 de Febrero",
+        "Isabel la Católica",
+        "Bolívar",
+        "Eje Central",
+        "Dr. Andrade",
+        "Dr. Vértiz",
+        "Niños Héroes",
+        "Dr. Lucio",
+        "Cuauhtémoc",
+        "Mérida",
+        "Orizaba",
+        "Tonalá",
+        "Monterrey",
+        "Insurgentes",
+        "Álvaro Obregón",
+        "Sonora",
+        "Durango",
+        "Chapultepec"
+      ],
+      "T3": [
+        "Museo de Transportes Eléctricos",
+        "Plutarco Elías Calles",
+        "Miravalle",
+        "Bélgica",
+        "Rumania",
+        "Eje Central",
+        "Tokio",
+        "Dr. Vértiz",
+        "División del Norte",
+        "Parque de los Venados",
+        "Cuauhtémoc",
+        "Zapata 1",
+        "Zapata 2",
+        "Aniceto Ortega",
+        "Hospital 20 de Noviembre",
+        "Adolfo Prieto",
+        "Moras",
+        "San Francisco",
+        "Tejocotes",
+        "Insurgentes Sur",
+        "Jerez",
+        "Augusto Rodín",
+        "Poussin",
+        "Patriotismo",
+        "Mixcoac Norte"
+      ],
+      "T4": [
+        "Metro Blvd. Puerto Aéreo",
+        "Norte 13",
+        "Norte 25",
+        "Terminal Aérea",
+        "Av. del Peñón",
+        "Morelos",
+        "Oceanía",
+        "Calle 549",
+        "Av. 535",
+        "Calle 525",
+        "Calle 509",
+        "Av. 506",
+        "3a Cda. Av. 503",
+        "Dtvo. Francisco Zarco",
+        "Norte 92",
+        "Norte 84-A",
+        "Eduardo Molina",
+        "Norte 72-A",
+        "Norte 70",
+        "Congreso de la Unión",
+        "Norte 58",
+        "F.C. Hidalgo",
+        "Graciela",
+        "Calz. de Guadalupe",
+        "Calz. de los Misterios",
+        "Buen Tono",
+        "Real del Monte",
+        "Norte 1-G",
+        "Calz. Vallejo",
+        "Calle 28",
+        "Central Sur",
+        "Calle 12",
+        "Av. Jardín",
+        "Ceylán",
+        "Cerdeña",
+        "Plan de San Luis",
+        "Av. Nueces",
+        "Platanales",
+        "Glorieta Camarones",
+        "Salónica",
+        "Norte 87",
+        "2a Cda. de Tula",
+        "22 de Febrero",
+        "Minerva",
+        "Nueva Jerusalén",
+        "Ahuacatitla",
+        "Zaragoza",
+        "Andalucía",
+        "FFCC. Nacionales",
+        "Santo Domingo",
+        "16 de Septiembre",
+        "Metro Aquiles Serdán",
+        "Sauces",
+        "Ahuehuetes",
+        "Tierra Indómita",
+        "C.C.H. Azcapotzalco",
+        "Tierra Nueva",
+        "Av. del Rosario",
+        "Hacienda el Rosario",
+        "Osa Mayor",
+        "Renacimiento",
+        "Alfareros",
+        "Cultura Náhuatl",
+        "Hidrógeno",
+        "Carbono",
+        "Bachilleres 1",
+        "Aztacalco",
+        "Depósito el Rosario",
+        "Av. de los Ángeles",
+        "Tierra Negra",
+        "El Rosario"
+      ],
+      "T5": [
+        "San Felipe de Jesús",
+        "Sierra Hermosa",
+        "Tepatitlán",
+        "Calpulalpan",
+        "Villa de Ayala",
+        "Estado de Tabasco",
+        "Estado de Oaxaca",
+        "Estado de Morelos",
+        "Constitución de la República",
+        "Estado de Sinaloa",
+        "Camino de la Unión",
+        "Camino Sur",
+        "Deportivo Los Galeana",
+        "Puerto de Mazatlán",
+        "Puerto de Tampico",
+        "Camino de San Juan de Aragón",
+        "Puerto de Tlacotalpan",
+        "Puerto de Barra de Nautla",
+        "Puerto de Acapulco",
+        "Puerto de San Blas",
+        "Puerto de Coatzacoalcos",
+        "Puerto Cadíz",
+        "Gran Canal",
+        "Arcos de Aragón",
+        "Eduardo Molina",
+        "San Juan",
+        "FF.CC. Hidalgo",
+        "Martín Carrera",
+        "Casa del Peregrino Juan Diego",
+        "5 de Febrero",
+        "General Martín Carrera",
+        "General Mariano Salas",
+        "Zaragoza",
+        "Montevideo",
+        "Garrido",
+        "Ricarte",
+        "Fortuna",
+        "Euzkaro",
+        "Río Blanco",
+        "Victoria",
+        "Excelsior",
+        "Basilio Romo Anguiano",
+        "Robles Domínguez",
+        "Donizetti",
+        "Río Consulado",
+        "Beethoven",
+        "Juventino Rosas",
+        "Manuel González",
+        "Tlatelolco",
+        "Flores Magón",
+        "González Bocanegra",
+        "Garibaldi",
+        "Moctezuma",
+        "Lerdo",
+        "Av. Hidalgo"
+      ],
+      "T5A": [
+        "San Felipe de Jesús",
+        "Sierra Hermosa",
+        "Tepatitlán",
+        "Calpulalpan",
+        "Villa de Ayala",
+        "Estado de Tabasco",
+        "Estado de Oaxaca",
+        "Estado de Morelos",
+        "Constitución de la República",
+        "Estado de Sinaloa",
+        "Camino de la Unión",
+        "Camino Sur",
+        "Camino de la Liga",
+        "Deportivo Los Galeana",
+        "Puerto de Tampico",
+        "Camino de San Juan de Aragón",
+        "Puerto de Tlacotalpan",
+        "Puerto de Barra de Nautla",
+        "Puerto de Acapulco",
+        "Puerto de San Blas",
+        "Puerto de Coatzacoalcos",
+        "Puerto Cadíz",
+        "Av. Gran Canal",
+        "Arcos de Aragón",
+        "Eduardo Molina",
+        "San Juan",
+        "FFCC Hidalgo",
+        "Martín Carrera",
+        "Casa del Peregrino Juan Diego",
+        "5 de Febrero",
+        "General Martín Carrera",
+        "General Mariano Salas",
+        "Garrido",
+        "Av. Talismán",
+        "Necaxa",
+        "Excelsior",
+        "Robles Domínguez",
+        "Clave",
+        "Misterios",
+        "Mercado Beethoven",
+        "Peralvillo",
+        "Tres Culturas",
+        "Glorieta Cuitláhuac I",
+        "Glorieta Cuitláhuac II",
+        "Garibaldi",
+        "Glorieta Violeta",
+        "Metro Hidalgo II",
+        "El Caballito",
+        "Glorieta Colón",
+        "París",
+        "Reforma",
+        "Hamburgo",
+        "La Palma",
+        "El Ángel",
+        "La Diana"
+      ],
+      "T6": [
+        "El Rosario",
+        "Av. de las Culturas",
+        "Mecánicos",
+        "Pescadores",
+        "Cultura Náhuatl",
+        "Alfareros",
+        "Aquiles Serdán",
+        "Rancho San Juan de Dios",
+        "Hacienda de Sotelo",
+        "C.C.H. Azcapotzalco",
+        "Puente de Guerra",
+        "Zempoaltecas",
+        "Metro Aquiles Serdán",
+        "Centéotl",
+        "Santo Domingo",
+        "FF.CC. Nacionales",
+        "Hidalgo",
+        "Camarones",
+        "Av. Azcapotzalco",
+        "22 de Febrero",
+        "Nubia",
+        "Salónica",
+        "Glorieta Camarones",
+        "Poniente 62",
+        "Clavería",
+        "Begonias",
+        "Poniente 44",
+        "J. Sánchez Trujillo",
+        "Calz. México - Tacuba",
+        "Mar Cantábrico",
+        "Felipe Carrillo Puerto",
+        "Av. Marina Nacional",
+        "Lago Bolsena",
+        "Laguna de Términos",
+        "Laguna de Mayrán",
+        "Lago Alberto",
+        "Newton",
+        "Homero",
+        "Horacio",
+        "Av. Presidente Mazarik",
+        "Campos Elíseos",
+        "Tolstoi",
+        "Chapultepec"
+      ],
+      "T7": [
+        "CETRAM Periférico",
+        "Peñíscola",
+        "Av. 11",
+        "Calle 11",
+        "Siracusa",
+        "Lomas Estrella",
+        "Bahamas",
+        "Progreso",
+        "Emiliano Zapata",
+        "San Andrés Tomatlán",
+        "Luis Galvani",
+        "Samuel F. B. Morse",
+        "Gobernación",
+        "Culhuacán",
+        "16 de Septiembre",
+        "San Francisco",
+        "Miguel Hidalgo",
+        "Escuela Naval Militar",
+        "Sta. Isabel Tola",
+        "CECYT. No. 13",
+        "Cerro del Cubilete",
+        "Canal de Miramontes",
+        "Tasqueña",
+        "División del Norte",
+        "Ohio",
+        "América",
+        "Asia",
+        "Puente San Francisco",
+        "Cuadrante San Francisco",
+        "Moctezuma",
+        "Pino",
+        "Melchor Ocampo",
+        "Zaragoza",
+        "Cerro del Hombre",
+        "Av. Universidad",
+        "Miguel Ángel de Quevedo",
+        "Oxtopulco",
+        "Cerro Acasulco",
+        "Hermanos Vázquez",
+        "Av. Copilco",
+        "Retorno Copilco",
+        "Ciudad Universitaria"
+      ],
+      "T8": [
+        "Zacatenco",
+        "Edif. 1 ESIME",
+        "Edif. 2 ESIME",
+        "Edif. 4 ESIME",
+        "Edif. 6 ESIQIE",
+        "Edif. 8 ESIQIE",
+        "Edif. 10 ESIA",
+        "Edif. 11 ESIA",
+        "Biblioteca ESIA, Luis Enrique Erro",
+        "Secretaría de Extensión y Difusión",
+        "Central de Inteligencia de Cómputo",
+        "Ma. Luisa Stampa Ortigoza",
+        "ESCOM",
+        "Juan de Dios Bátiz",
+        "M. Othón de Mendizábal",
+        "Politécnico Poniente",
+        "Montevideo",
+        "Otavalo",
+        "Wilfrido Massieu",
+        "Politécnico Oriente",
+        "M. Othón de Mendizábal",
+        "Av. Central",
+        "Juan de Dios Bátiz",
+        "ESCOM",
+        "Ma. Luisa Stampa Ortigoza",
+        "Central de Inteligencia de Cómputo",
+        "Cancha de Entrenamiento Pieles Rojas",
+        "Edif. 11 ESIA",
+        "Manuel de Anda y Barredo",
+        "Edif. 8 ESIQIE",
+        "Edif. 6 ESIQIE",
+        "Edif. 4 ESIME",
+        "Edif. 2 ESIME",
+        "Edif. 1 ESIME",
+        "CENLEX",
+        "Planetario",
+        "Centro de Formación e Innovación Educativa",
+        "Escuela Nacional de Ciencias Biológicas",
+        "Cerrada Manuel Stampa",
+        "Vía CETI",
+        "Centro de Formación Educativa",
+        "Av. 45 Mts.",
+        "Huacho",
+        "Oroya",
+        "El Queso"
+      ],
+      "T9": [
+        "Villa de Cortés",
+        "Javier Sorondo",
+        "José Revueltas",
+        "Laura",
+        "Playa Hornos",
+        "Playa Ola Verde",
+        "Andrés Molina Enríquez",
+        "Playa Miramar",
+        "Playa Mirador",
+        "Playa Cortés",
+        "De la Viga",
+        "Mártires de Río Blanco",
+        "Antropólogos",
+        "V. Gómez Farías",
+        "Juan Álvarez",
+        "Estudios Churubusco",
+        "Canal de Tezontle",
+        "Estudios San Ángel Inn",
+        "Iztacalco",
+        "Corales",
+        "Zacate",
+        "Maguey",
+        "Río Churubusco",
+        "Girasol",
+        "Apatlaco",
+        "Tepalcates"
+      ],
+      "T10": [
+        "Santa Marta",
+        "Acahualtepec",
+        "Acatitlán",
+        "Tecoloxtitlán",
+        "Iztahuatzín",
+        "Atzintlí",
+        "Aztahuacán",
+        "Papalotl",
+        "Meyehualco",
+        "Deportivo Sta. Cruz",
+        "Tulipán",
+        "Constitución de 1917"
+      ],
+      "T11": [
+        "Chalco",
+        "Amalínalco",
+        "José María Martínez",
+        "Ejidal",
+        "La Covadonga",
+        "Unión de Guadalupe",
+        "Parque Tejones",
+        "Puente Blanco",
+        "Puente Rojo",
+        "Cuauhtémoc",
+        "Parque de la Mujer",
+        "Xico",
+        "La Virgen",
+        "Teotongo",
+        "Santa Marta"
+      ],
+      "T12": [
+        "Tasqueña",
+        "División del Norte",
+        "Los Pinos",
+        "Pacífico",
+        "Eje 10",
+        "Cantil",
+        "Moctezuma",
+        "Nezahualcóyotl",
+        "Ixtlixochitl",
+        "Topiltzin",
+        "Tepalcatzin",
+        "Moctecuzoma",
+        "Nezahualpilli",
+        "Papatzin",
+        "Cantera",
+        "Tita Avendaño",
+        "Céfiro",
+        "Perisur"
+      ],
+      "T13": [
+        "Constitución de 1917",
+        "Matías Rodríguez",
+        "San Felipe de Jesús",
+        "UAM-I",
+        "Fundición",
+        "Mina",
+        "Cerro de la Estrella",
+        "Sala Quetzalcóatl",
+        "Iztapalapa",
+        "Puente Titla",
+        "Atlalilco",
+        "Toltecas",
+        "Ermita Iztapalapa",
+        "Maíz",
+        "Avena",
+        "Mexicaltzingo",
+        "J. A. Rivas",
+        "Cruz del Sur",
+        "Andrés Molina Enríquez",
+        "Sur 75-A",
+        "Sur 73",
+        "Plutarco Elías Calles",
+        "Ermita",
+        "Alhambra",
+        "Canarias",
+        "Eje Central",
+        "Tokio",
+        "Pirineos",
+        "Uxmal",
+        "Av. Cuauhtémoc",
+        "Av. Universidad",
+        "Av. Gabriel Mancera",
+        "Av. Coyoacán",
+        "Moras",
+        "San Francisco",
+        "Las Huertas",
+        "Río Churubusco",
+        "Galicia",
+        "Félix Parra",
+        "Goya",
+        "Revolución",
+        "Benvenuto Cellini",
+        "Mixcoac"
+      ]
+    },
+    "cablebus_lines": {
+      "CB1": [
+        "Indios Verdes",
+        "Santa María Ticomán",
+        "La Pastora",
+        "Campos Revolución",
+        "Cuautepec"
+      ],
+      "CB1_Tlalpexco": [
+        "Campos Revolución",
+        "Tlalpexco"
+      ],
+      "CB2": [
+        "Constitución de 1917",
+        "Quetzalcóatl",
+        "Las Torres Buenavista",
+        "Xalpa",
+        "Lomas de la Estancia",
+        "San Miguel Teotongo",
+        "Santa Marta"
+      ],
+      "CB3": [
+        "Los Pinos / Constituyentes",
+        "Panteón Dolores",
+        "Charrería",
+        "PARCUR / Colegio de Arquitectos",
+        "Cineteca Nacional / Bodega de Arte",
+        "Vasco de Quiroga"
+      ]
+    }
+  },
+  "colores_lineas": {
+    "L1": "#F94F8E",
+    "L2": "#0071C1",
+    "L3": "#AD9B0C",
+    "L4": "#7FBCAA",
+    "L5": "#F9D616",
+    "L6": "#D81E05",
+    "L7": "#E87511",
+    "L8": "#118749",
+    "L9": "#512826",
+    "L12": "#B99E51",
+    "LA": "#A02D96",
+    "LB": "#118751",
+    "MB1": "#D40D0D",
+    "MB2": "#8D1A96",
+    "MB3": "#7A9A01",
+    "MB4_Norte": "#FF9A03",
+    "MB4_Sur": "#FF9A03",
+    "MB5": "#141982",
+    "MB6": "#E44599",
+    "MB7": "#116633",
+    "T1": "#1F5AF0",
+    "T2": "#1F5AF0",
+    "T3": "#1F5AF0",
+    "T4": "#1F5AF0",
+    "T5": "#1F5AF0",
+    "T5A": "#1F5AF0",
+    "T6": "#1F5AF0",
+    "T7": "#1F5AF0",
+    "T8": "#1F5AF0",
+    "T9": "#1F5AF0",
+    "T10": "#0093D0",
+    "T11": "#0093D0",
+    "T12": "#1F5AF0",
+    "T13": "#1F5AF0",
+    "CB1": "#4EC3E0",
+    "CB1_Tlalpexco": "#4EC3E0",
+    "CB2": "#4EC3E0",
+    "CB3": "#4EC3E0"
+  },
+  "coordenadas": {
+    "L1": {
+      "Observatorio": [
+        19.39828,
+        -99.2004
+      ],
+      "Tacubaya": [
+        19.40251,
+        -99.18764
+      ],
+      "Juanacatlán": [
+        19.41295,
+        -99.18198
+      ],
+      "Chapultepec": [
+        19.42075,
+        -99.17642
+      ],
+      "Sevilla": [
+        19.42185,
+        -99.17112
+      ],
+      "Insurgentes": [
+        19.42365,
+        -99.16329
+      ],
+      "Cuauhtémoc": [
+        19.42566,
+        -99.1546
+      ],
+      "Balderas": [
+        19.427,
+        -99.14948
+      ],
+      "Salto del Agua": [
+        19.42695,
+        -99.14341
+      ],
+      "Isabel la Católica": [
+        19.42639,
+        -99.13783
+      ],
+      "Pino Suárez": [
+        19.42592,
+        -99.13264
+      ],
+      "Merced": [
+        19.42549,
+        -99.12503
+      ],
+      "Candelaria": [
+        19.42954,
+        -99.12091
+      ],
+      "San Lázaro": [
+        19.43006,
+        -99.11426
+      ],
+      "Moctezuma": [
+        19.42685,
+        -99.1098
+      ],
+      "Balbuena": [
+        19.42336,
+        -99.10277
+      ],
+      "Boulevard Puerto Aéreo": [
+        19.41994,
+        -99.09626
+      ],
+      "Gómez Farías": [
+        19.41648,
+        -99.09021
+      ],
+      "Zaragoza": [
+        19.41192,
+        -99.08229
+      ],
+      "Pantitlán": [
+        19.41633,
+        -99.07474
+      ]
+    },
+    "L2": {
+      "Cuatro Caminos": [
+        19.45959,
+        -99.21584
+      ],
+      "Panteones": [
+        19.45864,
+        -99.20295
+      ],
+      "Tacuba": [
+        19.45938,
+        -99.18823
+      ],
+      "Cuitláhuac": [
+        19.45725,
+        -99.1815
+      ],
+      "Popotla": [
+        19.45291,
+        -99.17549
+      ],
+      "Colegio Militar": [
+        19.44927,
+        -99.17178
+      ],
+      "Normal": [
+        19.44456,
+        -99.16727
+      ],
+      "San Cosme": [
+        19.4419,
+        -99.16066
+      ],
+      "Revolución": [
+        19.43923,
+        -99.15423
+      ],
+      "Hidalgo": [
+        19.43755,
+        -99.14722
+      ],
+      "Bellas Artes": [
+        19.43638,
+        -99.14161
+      ],
+      "Allende": [
+        19.43556,
+        -99.13687
+      ],
+      "Zócalo/Tenochtitlan": [
+        19.4325,
+        -99.13225
+      ],
+      "Pino Suárez": [
+        19.42438,
+        -99.13294
+      ],
+      "San Antonio Abad": [
+        19.41602,
+        -99.13454
+      ],
+      "Chabacano": [
+        19.40918,
+        -99.13562
+      ],
+      "Viaducto": [
+        19.40087,
+        -99.1369
+      ],
+      "Xola": [
+        19.39521,
+        -99.13781
+      ],
+      "Villa de Cortés": [
+        19.38758,
+        -99.13896
+      ],
+      "Nativitas": [
+        19.38005,
+        -99.14002
+      ],
+      "Portales": [
+        19.36992,
+        -99.14157
+      ],
+      "Ermita": [
+        19.36198,
+        -99.1429
+      ],
+      "General Anaya": [
+        19.35324,
+        -99.14501
+      ],
+      "Tasqueña": [
+        19.34376,
+        -99.13953
+      ]
+    },
+    "L3": {
+      "Indios Verdes": [
+        19.49534,
+        -99.11951
+      ],
+      "Deportivo 18 de Marzo": [
+        19.48511,
+        -99.1255
+      ],
+      "Potrero": [
+        19.47719,
+        -99.13201
+      ],
+      "La Raza": [
+        19.46888,
+        -99.13951
+      ],
+      "Tlatelolco": [
+        19.45506,
+        -99.14313
+      ],
+      "Guerrero": [
+        19.44473,
+        -99.14519
+      ],
+      "Hidalgo": [
+        19.43738,
+        -99.14678
+      ],
+      "Juárez": [
+        19.43325,
+        -99.14768
+      ],
+      "Balderas": [
+        19.42648,
+        -99.14906
+      ],
+      "Niños Héroes": [
+        19.41948,
+        -99.15036
+      ],
+      "Hospital General": [
+        19.41376,
+        -99.15325
+      ],
+      "Centro Médico": [
+        19.40773,
+        -99.15515
+      ],
+      "Etiopía/Plaza de la Transparencia": [
+        19.39592,
+        -99.15603
+      ],
+      "Eugenia": [
+        19.38617,
+        -99.1572
+      ],
+      "División del Norte": [
+        19.37918,
+        -99.15948
+      ],
+      "Zapata": [
+        19.37119,
+        -99.16451
+      ],
+      "Coyoacán": [
+        19.36136,
+        -99.17086
+      ],
+      "Viveros": [
+        19.35346,
+        -99.176
+      ],
+      "Miguel Ángel de Quevedo": [
+        19.34625,
+        -99.18076
+      ],
+      "Copilco": [
+        19.3361,
+        -99.17697
+      ],
+      "Universidad": [
+        19.32435,
+        -99.17394
+      ]
+    },
+    "L4": {
+      "Martín Carrera": [
+        19.48504,
+        -99.10437
+      ],
+      "Talismán": [
+        19.47436,
+        -99.10801
+      ],
+      "Bondojito": [
+        19.46463,
+        -99.11198
+      ],
+      "Consulado": [
+        19.45802,
+        -99.1139
+      ],
+      "Canal del Norte": [
+        19.44895,
+        -99.11613
+      ],
+      "Morelos": [
+        19.43966,
+        -99.11815
+      ],
+      "Candelaria": [
+        19.42876,
+        -99.11943
+      ],
+      "Fray Servando": [
+        19.42159,
+        -99.12053
+      ],
+      "Jamaica": [
+        19.41092,
+        -99.12174
+      ],
+      "Santa Anita": [
+        19.40289,
+        -99.1217
+      ]
+    },
+    "L5": {
+      "Pantitlán": [
+        19.4151,
+        -99.07433
+      ],
+      "Hangares": [
+        19.42435,
+        -99.08813
+      ],
+      "Terminal Aérea": [
+        19.43427,
+        -99.08808
+      ],
+      "Oceanía": [
+        19.44502,
+        -99.08687
+      ],
+      "Aragón": [
+        19.45126,
+        -99.09621
+      ],
+      "Eduardo Molina": [
+        19.4514,
+        -99.1053
+      ],
+      "Consulado": [
+        19.45514,
+        -99.11354
+      ],
+      "Valle Gómez": [
+        19.45887,
+        -99.11949
+      ],
+      "Misterios": [
+        19.46311,
+        -99.13024
+      ],
+      "La Raza": [
+        19.46967,
+        -99.13652
+      ],
+      "Autobuses del Norte": [
+        19.47907,
+        -99.14065
+      ],
+      "Instituto del Petróleo": [
+        19.48934,
+        -99.14471
+      ],
+      "Politécnico": [
+        19.50068,
+        -99.14921
+      ]
+    },
+    "L6": {
+      "El Rosario": [
+        19.50463,
+        -99.19977
+      ],
+      "Tezozómoc": [
+        19.4949,
+        -99.19602
+      ],
+      "UAM-Azcapotzalco": [
+        19.49091,
+        -99.18627
+      ],
+      "Ferrería/Arena Ciudad de México": [
+        19.49067,
+        -99.17415
+      ],
+      "Norte 45": [
+        19.48867,
+        -99.16299
+      ],
+      "Vallejo": [
+        19.48985,
+        -99.156
+      ],
+      "Instituto del Petróleo": [
+        19.49104,
+        -99.14813
+      ],
+      "Lindavista": [
+        19.48811,
+        -99.13507
+      ],
+      "Deportivo 18 de Marzo": [
+        19.48348,
+        -99.1253
+      ],
+      "La Villa-Basílica": [
+        19.48174,
+        -99.11837
+      ],
+      "Martín Carrera": [
+        19.48294,
+        -99.10748
+      ]
+    },
+    "L7": {
+      "El Rosario": [
+        19.50474,
+        -99.20012
+      ],
+      "Aquiles Serdán": [
+        19.49064,
+        -99.19535
+      ],
+      "Camarones": [
+        19.47911,
+        -99.19004
+      ],
+      "Refinería": [
+        19.46947,
+        -99.19051
+      ],
+      "Tacuba": [
+        19.45823,
+        -99.18717
+      ],
+      "San Joaquín": [
+        19.44501,
+        -99.19177
+      ],
+      "Polanco": [
+        19.43355,
+        -99.19093
+      ],
+      "Auditorio": [
+        19.42576,
+        -99.19203
+      ],
+      "Constituyentes": [
+        19.41177,
+        -99.19135
+      ],
+      "Tacubaya": [
+        19.40219,
+        -99.18675
+      ],
+      "San Pedro de los Pinos": [
+        19.39149,
+        -99.18581
+      ],
+      "San Antonio": [
+        19.38434,
+        -99.18661
+      ],
+      "Mixcoac": [
+        19.37626,
+        -99.18758
+      ],
+      "Barranca del Muerto": [
+        19.3615,
+        -99.18926
+      ]
+    },
+    "L8": {
+      "Garibaldi / Lagunilla": [
+        19.444,
+        -99.139
+      ],
+      "Bellas Artes": [
+        19.43701,
+        -99.14042
+      ],
+      "San Juan de Letrán": [
+        19.43158,
+        -99.14125
+      ],
+      "Salto del Agua": [
+        19.42772,
+        -99.14185
+      ],
+      "Doctores": [
+        19.42155,
+        -99.14319
+      ],
+      "Obrera": [
+        19.41324,
+        -99.14404
+      ],
+      "Chabacano": [
+        19.41021,
+        -99.13375
+      ],
+      "La Viga": [
+        19.40671,
+        -99.12627
+      ],
+      "Santa Anita": [
+        19.40412,
+        -99.12066
+      ],
+      "Coyuya": [
+        19.3983,
+        -99.11348
+      ],
+      "Iztacalco": [
+        19.38829,
+        -99.11211
+      ],
+      "Apatlaco": [
+        19.3791,
+        -99.10949
+      ],
+      "Aculco": [
+        19.37321,
+        -99.1077
+      ],
+      "Escuadrón 201": [
+        19.36484,
+        -99.10948
+      ],
+      "Atlalilco": [
+        19.35608,
+        -99.10131
+      ],
+      "Iztapalapa": [
+        19.35783,
+        -99.09345
+      ],
+      "Cerro de la Estrella": [
+        19.35605,
+        -99.08562
+      ],
+      "UAM-I": [
+        19.35106,
+        -99.07482
+      ],
+      "Constitución de 1917": [
+        19.34597,
+        -99.0638
+      ]
+    },
+    "L9": {
+      "Pantitlán": [
+        19.41535,
+        -99.07221
+      ],
+      "Puebla": [
+        19.40719,
+        -99.08239
+      ],
+      "Ciudad Deportiva": [
+        19.40843,
+        -99.09125
+      ],
+      "Velódromo": [
+        19.40854,
+        -99.10316
+      ],
+      "Mixiuhca": [
+        19.40837,
+        -99.11297
+      ],
+      "Jamaica": [
+        19.4091,
+        -99.12235
+      ],
+      "Chabacano": [
+        19.40851,
+        -99.13397
+      ],
+      "Lázaro Cárdenas": [
+        19.40722,
+        -99.14463
+      ],
+      "Centro Médico": [
+        19.40656,
+        -99.15603
+      ],
+      "Chilpancingo": [
+        19.40593,
+        -99.16852
+      ],
+      "Patriotismo": [
+        19.40611,
+        -99.17892
+      ],
+      "Tacubaya": [
+        19.40146,
+        -99.18776
+      ]
+    },
+    "L12": {
+      "Tláhuac": [
+        19.28602,
+        -99.0142
+      ],
+      "Tlaltenco": [
+        19.29435,
+        -99.02403
+      ],
+      "Zapotitlán": [
+        19.29666,
+        -99.03431
+      ],
+      "Nopalera": [
+        19.29996,
+        -99.04599
+      ],
+      "Olivos": [
+        19.30432,
+        -99.05951
+      ],
+      "Tezonco": [
+        19.30631,
+        -99.06527
+      ],
+      "Periférico Oriente": [
+        19.31761,
+        -99.07451
+      ],
+      "Calle 11": [
+        19.32047,
+        -99.08587
+      ],
+      "Lomas Estrella": [
+        19.32215,
+        -99.09575
+      ],
+      "San Andrés Tomatlán": [
+        19.32815,
+        -99.10452
+      ],
+      "Culhuacán": [
+        19.33685,
+        -99.10896
+      ],
+      "Atlalilco": [
+        19.35275,
+        -99.10624
+      ],
+      "Mexicaltzingo": [
+        19.35776,
+        -99.12314
+      ],
+      "Ermita": [
+        19.35982,
+        -99.14163
+      ],
+      "Eje Central": [
+        19.36134,
+        -99.15142
+      ],
+      "Parque de los Venados": [
+        19.37066,
+        -99.15872
+      ],
+      "Zapata": [
+        19.37085,
+        -99.1656
+      ],
+      "Hospital 20 de Noviembre": [
+        19.37201,
+        -99.17088
+      ],
+      "Insurgentes Sur": [
+        19.37355,
+        -99.17825
+      ],
+      "Mixcoac": [
+        19.3757,
+        -99.18673
+      ]
+    },
+    "LA": {
+      "Pantitlán": [
+        19.4153,
+        -99.07192
+      ],
+      "Agrícola Oriental": [
+        19.40462,
+        -99.06957
+      ],
+      "Canal de San Juan": [
+        19.39876,
+        -99.05942
+      ],
+      "Tepalcates": [
+        19.39128,
+        -99.04633
+      ],
+      "Guelatao": [
+        19.38515,
+        -99.03566
+      ],
+      "Peñón Viejo": [
+        19.37331,
+        -99.01705
+      ],
+      "Acatitla": [
+        19.36472,
+        -99.00567
+      ],
+      "Santa Marta": [
+        19.36031,
+        -98.99518
+      ],
+      "Los Reyes": [
+        19.35904,
+        -98.97687
+      ],
+      "La Paz": [
+        19.35056,
+        -98.96094
+      ]
+    },
+    "LB": {
+      "Buenavista": [
+        19.44619,
+        -99.15235
+      ],
+      "Guerrero": [
+        19.44514,
+        -99.14614
+      ],
+      "Garibaldi / Bicentenario": [
+        19.44389,
+        -99.13787
+      ],
+      "Lagunilla": [
+        19.44322,
+        -99.13023
+      ],
+      "Tepito": [
+        19.44279,
+        -99.12407
+      ],
+      "Morelos": [
+        19.43917,
+        -99.11957
+      ],
+      "San Lázaro": [
+        19.43237,
+        -99.11296
+      ],
+      "Ricardo Flores Magón": [
+        19.43657,
+        -99.10371
+      ],
+      "Romero Rubio": [
+        19.44084,
+        -99.0942
+      ],
+      "Oceanía": [
+        19.44569,
+        -99.08722
+      ],
+      "Deportivo Oceanía": [
+        19.45101,
+        -99.07933
+      ],
+      "Bosque de Aragón": [
+        19.45809,
+        -99.06929
+      ],
+      "Villa de Aragón": [
+        19.46167,
+        -99.06138
+      ],
+      "Nezahualcóyotl": [
+        19.47289,
+        -99.05461
+      ],
+      "Impulsora": [
+        19.48575,
+        -99.04896
+      ],
+      "Río de los Remedios": [
+        19.49069,
+        -99.04679
+      ],
+      "Múzquiz": [
+        19.50149,
+        -99.04207
+      ],
+      "Ecatepec": [
+        19.51513,
+        -99.03607
+      ],
+      "Olímpica": [
+        19.52135,
+        -99.03334
+      ],
+      "Plaza Aragón": [
+        19.52848,
+        -99.03018
+      ],
+      "Ciudad Azteca": [
+        19.53451,
+        -99.02751
+      ]
+    },
+    "MB1": {
+      "Indios Verdes": [
+        19.49586,
+        -99.120069
+      ],
+      "Deportivo 18 de Marzo": [
+        19.48629,
+        -99.12453
+      ],
+      "Euzkaro": [
+        19.48252,
+        -99.12763
+      ],
+      "Potrero": [
+        19.47664,
+        -99.13247
+      ],
+      "La Raza": [
+        19.4687,
+        -99.13899
+      ],
+      "Circuito": [
+        19.46261,
+        -99.14401
+      ],
+      "San Simón": [
+        19.45963,
+        -99.14642
+      ],
+      "Manuel González": [
+        19.4571,
+        -99.14893
+      ],
+      "Buenavista": [
+        19.446646,
+        -99.152822
+      ],
+      "El Chopo": [
+        19.44335,
+        -99.15441
+      ],
+      "Revolución": [
+        19.44035,
+        -99.15541
+      ],
+      "Plaza de la República": [
+        19.43605,
+        -99.15732
+      ],
+      "Reforma": [
+        19.4329,
+        -99.15871
+      ],
+      "Hamburgo": [
+        19.42752,
+        -99.16124
+      ],
+      "Insurgentes": [
+        19.42376,
+        -99.16289
+      ],
+      "Durango": [
+        19.41993,
+        -99.16406
+      ],
+      "Álvaro Obregón": [
+        19.41655,
+        -99.16506
+      ],
+      "Sonora": [
+        19.41327,
+        -99.16612
+      ],
+      "Campeche": [
+        19.40977,
+        -99.16727
+      ],
+      "Chilpancingo": [
+        19.40658,
+        -99.1683
+      ],
+      "Nuevo León": [
+        19.40204,
+        -99.16978
+      ],
+      "La Piedad": [
+        19.39797,
+        -99.17111
+      ],
+      "Poliforum": [
+        19.3933,
+        -99.17262
+      ],
+      "Nápoles": [
+        19.38969,
+        -99.17379
+      ],
+      "Colonia del Valle": [
+        19.38569,
+        -99.17509
+      ],
+      "Ciudad de los Deportes": [
+        19.38245,
+        -99.17614
+      ],
+      "Parque Hundido": [
+        19.37959,
+        -99.17707
+      ],
+      "Félix Cuevas": [
+        19.37425,
+        -99.1788
+      ],
+      "Río Churubusco": [
+        19.36878,
+        -99.18057
+      ],
+      "Teatro de los Insurgentes": [
+        19.36493,
+        -99.18183
+      ],
+      "José María Velasco": [
+        19.36176,
+        -99.18285
+      ],
+      "Francia": [
+        19.35848,
+        -99.18391
+      ],
+      "Olivo": [
+        19.35463,
+        -99.18516
+      ],
+      "Altavista": [
+        19.3509,
+        -99.18636
+      ],
+      "La Bombilla": [
+        19.34682,
+        -99.18773
+      ],
+      "Doctor Gálvez": [
+        19.34071,
+        -99.19004
+      ],
+      "Ciudad Universitaria": [
+        19.32295,
+        -99.18847
+      ],
+      "Centro Cultural Universitario": [
+        19.31516,
+        -99.18753
+      ],
+      "Perisur": [
+        19.30411,
+        -99.18613
+      ],
+      "Villa Olímpica": [
+        19.29909,
+        -99.18551
+      ],
+      "Corregidora": [
+        19.29407,
+        -99.18103
+      ],
+      "Ayuntamiento": [
+        19.2926,
+        -99.17754
+      ],
+      "Fuentes Brotantes": [
+        19.2881,
+        -99.1746
+      ],
+      "Santa Úrsula": [
+        19.28326,
+        -99.1753
+      ],
+      "La Joya": [
+        19.28032,
+        -99.16999
+      ],
+      "El Caminero": [
+        19.27931,
+        -99.16908
+      ]
+    },
+    "MB2": {
+      "Tepalcates": [
+        19.39077,
+        -99.04761
+      ],
+      "General Antonio de León": [
+        19.38538,
+        -99.05173
+      ],
+      "Canal de San Juan": [
+        19.39671,
+        -99.05655
+      ],
+      "Nicolás Bravo": [
+        19.3935,
+        -99.05093
+      ],
+      "Constitución de Apatzingán": [
+        19.38903,
+        -99.05985
+      ],
+      "CCH Oriente": [
+        19.38333,
+        -99.06079
+      ],
+      "Leyes de Reforma": [
+        19.38347,
+        -99.06582
+      ],
+      "Del Moral": [
+        19.3842,
+        -99.07092
+      ],
+      "Río Frío": [
+        19.38763,
+        -99.07428
+      ],
+      "Rojo Gómez": [
+        19.38451,
+        -99.07637
+      ],
+      "Río Mayo": [
+        19.38696,
+        -99.08002
+      ],
+      "Iztacalco": [
+        19.39655,
+        -99.09596
+      ],
+      "Goma": [
+        19.39689,
+        -99.10001
+      ],
+      "Tlacotal": [
+        19.39722,
+        -99.10391
+      ],
+      "Canela": [
+        19.39785,
+        -99.10934
+      ],
+      "Coyuya": [
+        19.39828,
+        -99.11678
+      ],
+      "La Viga": [
+        19.39806,
+        -99.12456
+      ],
+      "Andrés Molina Enríquez": [
+        19.39768,
+        -99.1297
+      ],
+      "Las Américas": [
+        19.39346,
+        -99.13435
+      ],
+      "Xola": [
+        19.39437,
+        -99.14025
+      ],
+      "Álamos": [
+        19.39475,
+        -99.14294
+      ],
+      "Centro SCOP": [
+        19.39525,
+        -99.14676
+      ],
+      "Doctor Vértiz": [
+        19.39561,
+        -99.15171
+      ],
+      "Etiopía / Plaza de la Transparencia": [
+        19.396108,
+        -99.155208
+      ],
+      "Amores": [
+        19.39688,
+        -99.16382
+      ],
+      "Viaducto": [
+        19.40131,
+        -99.16809
+      ],
+      "Nuevo León": [
+        19.402666,
+        -99.17005
+      ],
+      "Escandón": [
+        19.40441,
+        -99.17383
+      ],
+      "Patriotismo": [
+        19.40557,
+        -99.17737
+      ],
+      "De La Salle": [
+        19.40759,
+        -99.18351
+      ],
+      "Parque Lira": [
+        19.40779,
+        -99.1891
+      ],
+      "Tacubaya": [
+        19.40199,
+        -99.18701
+      ]
+    },
+    "MB3": {
+      "Tenayuca": [
+        19.52862,
+        -99.17011
+      ],
+      "San José de la Escalera": [
+        19.52272,
+        -99.16556
+      ],
+      "Progreso Nacional": [
+        19.51969,
+        -99.16377
+      ],
+      "Tres Anegas": [
+        19.51551,
+        -99.16193
+      ],
+      "Júpiter": [
+        19.50861,
+        -99.15924
+      ],
+      "La Patera": [
+        19.50366,
+        -99.15727
+      ],
+      "Poniente 146": [
+        19.49999,
+        -99.15588
+      ],
+      "Poniente 134": [
+        19.49269,
+        -99.15317
+      ],
+      "Magdalena de las Salinas": [
+        19.48388,
+        -99.14986
+      ],
+      "Coltongo": [
+        19.47985,
+        -99.14833
+      ],
+      "Cuitláhuac": [
+        19.47415,
+        -99.14616
+      ],
+      "Héroe de Nacozari": [
+        19.47116,
+        -99.14504
+      ],
+      "Hospital La Raza": [
+        19.46799,
+        -99.14385
+      ],
+      "La Raza": [
+        19.468015,
+        -99.13997
+      ],
+      "Tolnáhuac": [
+        19.45989,
+        -99.14406
+      ],
+      "San Simón": [
+        19.45963,
+        -99.14642
+      ],
+      "Manuel González": [
+        19.4571,
+        -99.14893
+      ],
+      "Buenavista": [
+        19.446485,
+        -99.152565
+      ],
+      "Mina": [
+        19.44058,
+        -99.14855
+      ],
+      "Hidalgo": [
+        19.43601,
+        -99.14721
+      ],
+      "Juárez": [
+        19.43129,
+        -99.14803
+      ],
+      "Balderas": [
+        19.42807,
+        -99.14874
+      ],
+      "Cuauhtémoc": [
+        19.42496,
+        -99.1537
+      ],
+      "Jardín Pushkin": [
+        19.4204,
+        -99.15408
+      ],
+      "Hospital General": [
+        19.41444,
+        -99.15456
+      ],
+      "Dr. Márquez": [
+        19.41111,
+        -99.15484
+      ],
+      "Centro Médico": [
+        19.40727,
+        -99.15513
+      ],
+      "Obrero Mundial": [
+        19.40106,
+        -99.1556
+      ],
+      "Etiopía / Plaza de la Transparencia": [
+        19.397,
+        -99.1559
+      ],
+      "Luz Saviñón": [
+        19.39091,
+        -99.15644
+      ],
+      "Eugenia": [
+        19.38595,
+        -99.15723
+      ],
+      "División del Norte": [
+        19.37993,
+        -99.15897
+      ],
+      "Miguel Laurent": [
+        19.37434,
+        -99.16038
+      ],
+      "Pueblo Santa Cruz Atoyac": [
+        19.37159,
+        -99.16098
+      ]
+    },
+    "MB4_Norte": {
+      "Buenavista": [
+        19.44486,
+        -99.15227
+      ],
+      "Alcaldía Cuauhtémoc": [
+        19.442365,
+        -99.152435
+      ],
+      "México Tenochtitlan": [
+        19.438835,
+        -99.153365
+      ],
+      "Museo de San Carlos": [
+        19.43825,
+        -99.15069
+      ],
+      "Bellas Artes": [
+        19.43641,
+        -99.14177
+      ],
+      "Teatro Blanquita": [
+        19.438535,
+        -99.139525
+      ],
+      "República de Chile": [
+        19.437925,
+        -99.13546
+      ],
+      "República de Argentina": [
+        19.437385,
+        -99.131595
+      ],
+      "Teatro del Pueblo": [
+        19.43681,
+        -99.12733
+      ],
+      "Mixcalco": [
+        19.43634,
+        -99.123785
+      ],
+      "Ferrocarril de Cintura": [
+        19.43607,
+        -99.12121
+      ],
+      "Morelos": [
+        19.4358,
+        -99.11862
+      ],
+      "Archivo General de la Nación": [
+        19.435165,
+        -99.1149
+      ],
+      "San Lázaro": [
+        19.43112,
+        -99.11543
+      ]
+    },
+    "MB4_Sur": {
+      "Buenavista": [
+        19.44486,
+        -99.15227
+      ],
+      "Alcaldía Cuauhtémoc": [
+        19.442365,
+        -99.152435
+      ],
+      "Plaza de la República": [
+        19.436965,
+        -99.15406
+      ],
+      "Amajac": [
+        19.434585,
+        -99.15345
+      ],
+      "Defensoría Pública": [
+        19.433235,
+        -99.15082
+      ],
+      "Vocacional 5": [
+        19.431675,
+        -99.150585
+      ],
+      "Juárez": [
+        19.431285,
+        -99.148065
+      ],
+      "Mercado San Juan": [
+        19.43069,
+        -99.1441
+      ],
+      "Eje Central": [
+        19.430315,
+        -99.141365
+      ],
+      "El Salvador": [
+        19.42997,
+        -99.13898
+      ],
+      "Isabel la Católica": [
+        19.429655,
+        -99.1368
+      ],
+      "Museo de la Ciudad": [
+        19.42893,
+        -99.1328
+      ],
+      "Pino Suárez": [
+        19.42666,
+        -99.13278
+      ],
+      "Las Cruces": [
+        19.42616,
+        -99.12992
+      ],
+      "Circunvalación": [
+        19.425805,
+        -99.127935
+      ],
+      "La Merced": [
+        19.42545,
+        -99.12595
+      ],
+      "Mercado Sonora": [
+        19.42318,
+        -99.12392
+      ],
+      "Cecilio Robelo": [
+        19.425325,
+        -99.119455
+      ],
+      "Hospital Balbuena": [
+        19.4251,
+        -99.11615
+      ],
+      "Eduardo Molina": [
+        19.42718,
+        -99.11623
+      ],
+      "San Lázaro": [
+        19.43112,
+        -99.11543
+      ]
+    },
+    "MB5": {
+      "Río de los Remedios": [
+        19.50711,
+        -99.08593
+      ],
+      "314 - Memorial New's Divine": [
+        19.500705,
+        -99.08869
+      ],
+      "5 de Mayo": [
+        19.497075,
+        -99.0902
+      ],
+      "Vasco de Quiroga": [
+        19.493275,
+        -99.091805
+      ],
+      "El Coyol": [
+        19.48746,
+        -99.09424
+      ],
+      "Preparatoria 3": [
+        19.48345,
+        -99.096005
+      ],
+      "San Juan de Aragón": [
+        19.4799,
+        -99.097515
+      ],
+      "Río de Guadalupe": [
+        19.476005,
+        -99.099125
+      ],
+      "Talismán": [
+        19.47104,
+        -99.101255
+      ],
+      "Victoria": [
+        19.46736,
+        -99.10277
+      ],
+      "Oriente 101": [
+        19.460865,
+        -99.10555
+      ],
+      "Río Consulado": [
+        19.45364,
+        -99.10844
+      ],
+      "Canal del Norte": [
+        19.4496,
+        -99.11037
+      ],
+      "Pelícano": [
+        19.44343,
+        -99.112375
+      ],
+      "Archivo General de la Nación": [
+        19.43726,
+        -99.11438
+      ],
+      "San Lázaro": [
+        19.43122,
+        -99.1152
+      ],
+      "Moctezuma": [
+        19.426185,
+        -99.1114
+      ],
+      "Venustiano Carranza": [
+        19.41837,
+        -99.11222
+      ],
+      "Avenida del Taller": [
+        19.41278,
+        -99.11282
+      ],
+      "Mixiuhca": [
+        19.4082,
+        -99.11328
+      ],
+      "Hospital General Troncoso": [
+        19.40546,
+        -99.11357
+      ],
+      "Coyuya": [
+        19.39939,
+        -99.11353
+      ],
+      "Recreo": [
+        19.39384,
+        -99.113625
+      ],
+      "Oriente 116": [
+        19.39026,
+        -99.11266
+      ],
+      "Colegio de Bachilleres 3": [
+        19.38632,
+        -99.11168
+      ],
+      "Canal de Apatlaco": [
+        19.38282,
+        -99.110885
+      ],
+      "Apatlaco": [
+        19.378065,
+        -99.109075
+      ],
+      "Aculco": [
+        19.37488,
+        -99.10798
+      ],
+      "Churubusco Oriente": [
+        19.371595,
+        -99.10787
+      ],
+      "Escuadrón 201": [
+        19.36604,
+        -99.10919
+      ],
+      "Atanasio G. Saravia": [
+        19.36126,
+        -99.11028
+      ],
+      "Ermita Iztapalapa": [
+        19.35663,
+        -99.11134
+      ],
+      "Ganaderos": [
+        19.35014,
+        -99.11088
+      ],
+      "Pueblo de los Reyes": [
+        19.34798,
+        -99.11134
+      ],
+      "Barrio San Antonio": [
+        19.34313,
+        -99.11244
+      ],
+      "Calzada Taxqueña": [
+        19.33876,
+        -99.113
+      ],
+      "Cafetales": [
+        19.33372,
+        -99.11315
+      ],
+      "ESIME Culhuacán": [
+        19.32921,
+        -99.11354
+      ],
+      "Manuela Medina": [
+        19.32421,
+        -99.11397
+      ],
+      "Las Bombas": [
+        19.31147,
+        -99.11074
+      ],
+      "Tepetlapa": [
+        19.31634,
+        -99.11163
+      ],
+      "Vista Hermosa": [
+        19.30681,
+        -99.11179
+      ],
+      "Calzada del Hueso": [
+        19.30091,
+        -99.11354
+      ],
+      "Cañaverales": [
+        19.29541,
+        -99.11449
+      ],
+      "Muyuguarda": [
+        19.28522,
+        -99.11549
+      ],
+      "Circuito Cuemanco": [
+        19.28104,
+        -99.1168
+      ],
+      "DIF Xochimilco": [
+        19.27747,
+        -99.11809
+      ],
+      "Preparatoria 1": [
+        19.27351,
+        -99.12051
+      ]
+    },
+    "MB6": {
+      "El Rosario": [
+        19.50717,
+        -99.19955
+      ],
+      "Colegio de Bachilleres 1": [
+        19.51164,
+        -99.19731
+      ],
+      "De las Culturas": [
+        19.51094,
+        -99.19261
+      ],
+      "Ferrocarriles Nacionales": [
+        19.50487,
+        -99.1886
+      ],
+      "UAM Azcapotzalco": [
+        19.50401,
+        -99.18399
+      ],
+      "Tecnoparque": [
+        19.50247,
+        -99.17888
+      ],
+      "Norte 59": [
+        19.49762,
+        -99.16555
+      ],
+      "Norte 45": [
+        19.49635,
+        -99.15975
+      ],
+      "Montevideo": [
+        19.49488,
+        -99.15306
+      ],
+      "Lindavista Vallejo": [
+        19.49378,
+        -99.14804
+      ],
+      "Instituto del Petróleo": [
+        19.49315,
+        -99.14517
+      ],
+      "San Bartolo": [
+        19.49196,
+        -99.13911
+      ],
+      "Instituto Politécnico Nacional": [
+        19.49043,
+        -99.13265
+      ],
+      "Riobamba": [
+        19.48865,
+        -99.1279
+      ],
+      "Deportivo 18 de Marzo": [
+        19.4866,
+        -99.1224
+      ],
+      "La Villa": [
+        19.48543,
+        -99.1196
+      ],
+      "De los Misterios": [
+        19.48721,
+        -99.11795
+      ],
+      "Hospital Infantil La Villa": [
+        19.48804,
+        -99.1147
+      ],
+      "Alcaldía Gustavo A. Madero": [
+        19.48389,
+        -99.11234
+      ],
+      "Martín Carrera": [
+        19.48204,
+        -99.10534
+      ],
+      "Hospital General La Villa": [
+        19.48037,
+        -99.10119
+      ],
+      "San Juan de Aragón": [
+        19.47876,
+        -99.09717
+      ],
+      "Gran Canal": [
+        19.47709,
+        -99.09293
+      ],
+      "Casas Alemán": [
+        19.47432,
+        -99.08837
+      ],
+      "Pueblo San Juan de Aragón": [
+        19.47101,
+        -99.08636
+      ],
+      "Loreto Fabela": [
+        19.4674,
+        -99.08098
+      ],
+      "416 Poniente": [
+        19.47252,
+        -99.07938
+      ],
+      "Deportivo Los Galeana": [
+        19.47846,
+        -99.07805
+      ],
+      "Ampliación Providencia": [
+        19.47985,
+        -99.0753
+      ],
+      "Volcán de Fuego": [
+        19.47697,
+        -99.07252
+      ],
+      "La Pradera": [
+        19.47313,
+        -99.06867
+      ],
+      "Colegio de Bachilleres 9": [
+        19.4698,
+        -99.065
+      ],
+      "Francisco Morazán": [
+        19.46705,
+        -99.06183
+      ],
+      "Villa de Aragón": [
+        19.46492,
+        -99.05952
+      ]
+    },
+    "MB7": {
+      "Indios Verdes": [
+        19.4933,
+        -99.121
+      ],
+      "Hospital Infantil La Villa": [
+        19.48708,
+        -99.11381
+      ],
+      "De los Misterios": [
+        19.4876,
+        -99.11783
+      ],
+      "Garrido": [
+        19.483275,
+        -99.11942
+      ],
+      "Alcaldía Gustavo A. Madero": [
+        19.48368,
+        -99.11392
+      ],
+      "La Villa": [
+        19.48543,
+        -99.1196
+      ],
+      "Necaxa": [
+        19.47581,
+        -99.122245
+      ],
+      "Excélsior": [
+        19.471455,
+        -99.12388
+      ],
+      "Robles Domínguez": [
+        19.46773,
+        -99.125275
+      ],
+      "Clave": [
+        19.464675,
+        -99.12642
+      ],
+      "Misterios": [
+        19.46173,
+        -99.12748
+      ],
+      "Mercado Beethoven": [
+        19.457375,
+        -99.12923
+      ],
+      "Peralvillo": [
+        19.453225,
+        -99.130915
+      ],
+      "Tres Culturas": [
+        19.45099,
+        -99.1326
+      ],
+      "Glorieta Cuitláhuac": [
+        19.44836,
+        -99.134815
+      ],
+      "Garibaldi": [
+        19.444073,
+        -99.139196
+      ],
+      "Glorieta de Simón Bolívar": [
+        19.44055,
+        -99.14322
+      ],
+      "Hidalgo": [
+        19.43725,
+        -99.14699
+      ],
+      "El Caballito": [
+        19.43555,
+        -99.149725
+      ],
+      "Amajac": [
+        19.433765,
+        -99.15337
+      ],
+      "París": [
+        19.4325,
+        -99.15606
+      ],
+      "Reforma": [
+        19.43127,
+        -99.158625
+      ],
+      "Hamburgo": [
+        19.429615,
+        -99.16216
+      ],
+      "El Ángel": [
+        19.426535,
+        -99.16871
+      ],
+      "La Diana": [
+        19.42511,
+        -99.17173
+      ],
+      "Chapultepec": [
+        19.423825,
+        -99.17447
+      ],
+      "Gandhi": [
+        19.42398,
+        -99.180525
+      ],
+      "Antropología": [
+        19.42467,
+        -99.185035
+      ],
+      "Auditorio": [
+        19.425905,
+        -99.193495
+      ],
+      "Campo Marte": [
+        19.426835,
+        -99.19945
+      ]
+    },
+    "T1": {
+      "Central del Norte": [
+        19.47942,
+        -99.14038
+      ],
+      "C.C.H. Vallejo": [
+        19.48392,
+        -99.14217
+      ],
+      "Instituto del Petróleo N": [
+        19.48862,
+        -99.14398
+      ],
+      "Montevideo": [
+        19.49296,
+        -99.1457
+      ],
+      "U.H. Lindavista Vallejo": [
+        19.49217,
+        -99.14627
+      ],
+      "Instituto del Petróleo S": [
+        19.48861,
+        -99.14485
+      ],
+      "Poniente 128": [
+        19.48704,
+        -99.14424
+      ],
+      "Tesorería": [
+        19.48542,
+        -99.14361
+      ],
+      "Poniente 118": [
+        19.48052,
+        -99.14166
+      ],
+      "Poniente 112": [
+        19.47685,
+        -99.13978
+      ],
+      "Poniente 106": [
+        19.47312,
+        -99.13872
+      ],
+      "La Raza": [
+        19.46963,
+        -99.13673
+      ],
+      "Río Consulado": [
+        19.46576,
+        -99.13746
+      ],
+      "Felipe Villanueva": [
+        19.463975,
+        -99.137525
+      ],
+      "Chopin": [
+        19.4609,
+        -99.13766
+      ],
+      "Granados": [
+        19.457345,
+        -99.13784
+      ],
+      "Manuel González": [
+        19.4546,
+        -99.138315
+      ],
+      "Flores Magón": [
+        19.449665,
+        -99.13846
+      ],
+      "Luna": [
+        19.4478,
+        -99.13875
+      ],
+      "República de Perú": [
+        19.439585,
+        -99.140045
+      ],
+      "Bellas Artes": [
+        19.43694,
+        -99.14046
+      ],
+      "Independencia": [
+        19.43303,
+        -99.14116
+      ],
+      "República de Uruguay": [
+        19.431215,
+        -99.14135
+      ],
+      "Vizcaínas": [
+        19.42902,
+        -99.14166
+      ],
+      "Salto del Agua": [
+        19.426855,
+        -99.14203
+      ],
+      "Fray Servando T. de Mier": [
+        19.424655,
+        -99.142565
+      ],
+      "Dr. Pascua": [
+        19.42246,
+        -99.14317
+      ],
+      "Doctores": [
+        19.421185,
+        -99.14323
+      ],
+      "Monumento a Cárdenas": [
+        19.418315,
+        -99.143525
+      ],
+      "Manuel J. Othón": [
+        19.41489,
+        -99.143875
+      ],
+      "Obrera": [
+        19.412565,
+        -99.14411
+      ],
+      "Lázaro Cárdenas": [
+        19.4073,
+        -99.14464
+      ],
+      "Viaducto": [
+        19.40317,
+        -99.145065
+      ],
+      "Morena": [
+        19.39813,
+        -99.145685
+      ],
+      "Centro SCOP": [
+        19.39491,
+        -99.1461
+      ],
+      "Cumbres de Acultzingo": [
+        19.392575,
+        -99.14641
+      ],
+      "Luz Saviñón": [
+        19.389315,
+        -99.146835
+      ],
+      "Cumbres de Maltrata": [
+        19.38665,
+        -99.147165
+      ],
+      "Eugenia": [
+        19.38424,
+        -99.14744
+      ],
+      "Ángel Urraza": [
+        19.379385,
+        -99.14816
+      ],
+      "Matías Romero": [
+        19.37784,
+        -99.14854
+      ],
+      "Miguel Laurent": [
+        19.37296,
+        -99.14941
+      ],
+      "Municipio Libre": [
+        19.369175,
+        -99.15008
+      ],
+      "Emiliano Zapata": [
+        19.36621,
+        -99.150595
+      ],
+      "Popocatépetl": [
+        19.36205,
+        -99.15131
+      ],
+      "Ajusco": [
+        19.358865,
+        -99.15212
+      ],
+      "Xicoténcatl": [
+        19.3548,
+        -99.15229
+      ],
+      "Hidalgo": [
+        19.35175,
+        -99.15154
+      ],
+      "América": [
+        19.34556,
+        -99.149665
+      ],
+      "Central": [
+        19.34234,
+        -99.14748
+      ],
+      "Cerro Huitzilac": [
+        19.34157,
+        -99.14145
+      ],
+      "Central del Sur": [
+        19.3411,
+        -99.13909
+      ]
+    },
+    "T2": {
+      "CETRAM Pantitlán": [
+        19.41615,
+        -99.07343
+      ],
+      "Calz. Ignacio Zaragoza": [
+        19.40882,
+        -99.07704
+      ],
+      "Puebla": [
+        19.407235,
+        -99.082555
+      ],
+      "Puerta 8": [
+        19.40768,
+        -99.08577
+      ],
+      "Ciudad Deportiva": [
+        19.408475,
+        -99.091325
+      ],
+      "Velódromo": [
+        19.408585,
+        -99.10482
+      ],
+      "Fernando Iglesias Calderón": [
+        19.41068,
+        -99.10759
+      ],
+      "Mixiuhca": [
+        19.40841,
+        -99.11254
+      ],
+      "Industria": [
+        19.40872,
+        -99.11568
+      ],
+      "Congreso de la Unión": [
+        19.41144,
+        -99.12168
+      ],
+      "Jamaica": [
+        19.41113,
+        -99.12158
+      ],
+      "Del Taller": [
+        19.41363,
+        -99.12128
+      ],
+      "Torno": [
+        19.41359,
+        -99.12442
+      ],
+      "Calz. de la Viga": [
+        19.413435,
+        -99.12821
+      ],
+      "Clavijero": [
+        19.41271,
+        -99.13077
+      ],
+      "Tlalpan": [
+        19.41332,
+        -99.13335
+      ],
+      "5 de Febrero": [
+        19.414065,
+        -99.136955
+      ],
+      "Isabel la Católica": [
+        19.41436,
+        -99.1387
+      ],
+      "Bolívar": [
+        19.414535,
+        -99.141135
+      ],
+      "Eje Central": [
+        19.41473,
+        -99.143815
+      ],
+      "Dr. Andrade": [
+        19.41494,
+        -99.146595
+      ],
+      "Dr. Vértiz": [
+        19.415055,
+        -99.14819
+      ],
+      "Niños Héroes": [
+        19.41571,
+        -99.15057
+      ],
+      "Dr. Lucio": [
+        19.415405,
+        -99.15279
+      ],
+      "Cuauhtémoc": [
+        19.415455,
+        -99.154965
+      ],
+      "Mérida": [
+        19.41516,
+        -99.156455
+      ],
+      "Orizaba": [
+        19.41469,
+        -99.158835
+      ],
+      "Tonalá": [
+        19.41413,
+        -99.16168
+      ],
+      "Monterrey": [
+        19.41434,
+        -99.16299
+      ],
+      "Insurgentes": [
+        19.41562,
+        -99.16551
+      ],
+      "Álvaro Obregón": [
+        19.41657,
+        -99.167
+      ],
+      "Sonora": [
+        19.417775,
+        -99.171575
+      ],
+      "Durango": [
+        19.41852,
+        -99.17191
+      ],
+      "Chapultepec": [
+        19.42054,
+        -99.17537
+      ]
+    },
+    "T3": {
+      "Museo de Transportes Eléctricos": [
+        19.36643,
+        -99.13328
+      ],
+      "Plutarco Elías Calles": [
+        19.365415,
+        -99.13805
+      ],
+      "Miravalle": [
+        19.36754,
+        -99.13914
+      ],
+      "Bélgica": [
+        19.36852,
+        -99.14486
+      ],
+      "Rumania": [
+        19.36797,
+        -99.14758
+      ],
+      "Eje Central": [
+        19.36742,
+        -99.1503
+      ],
+      "Tokio": [
+        19.367825,
+        -99.15292
+      ],
+      "Dr. Vértiz": [
+        19.37008,
+        -99.15484
+      ],
+      "División del Norte": [
+        19.36831,
+        -99.156095
+      ],
+      "Parque de los Venados": [
+        19.37065,
+        -99.1585
+      ],
+      "Cuauhtémoc": [
+        19.37008,
+        -99.16112
+      ],
+      "Zapata 1": [
+        19.370565,
+        -99.164515
+      ],
+      "Zapata 2": [
+        19.37073,
+        -99.16527
+      ],
+      "Aniceto Ortega": [
+        19.37109,
+        -99.16688
+      ],
+      "Hospital 20 de Noviembre": [
+        19.371975,
+        -99.17088
+      ],
+      "Adolfo Prieto": [
+        19.37232,
+        -99.17212
+      ],
+      "Moras": [
+        19.372635,
+        -99.173885
+      ],
+      "San Francisco": [
+        19.373035,
+        -99.175835
+      ],
+      "Tejocotes": [
+        19.37339,
+        -99.17735
+      ],
+      "Insurgentes Sur": [
+        19.373605,
+        -99.17852
+      ],
+      "Jerez": [
+        19.37443,
+        -99.18178
+      ],
+      "Augusto Rodín": [
+        19.37469,
+        -99.183095
+      ],
+      "Poussin": [
+        19.37535,
+        -99.18553
+      ],
+      "Patriotismo": [
+        19.375695,
+        -99.18677
+      ],
+      "Mixcoac Norte": [
+        19.37612,
+        -99.188
+      ]
+    },
+    "T4": {
+      "Metro Blvd. Puerto Aéreo": [
+        19.42097,
+        -99.09557
+      ],
+      "Norte 13": [
+        19.42562,
+        -99.09298
+      ],
+      "Norte 25": [
+        19.42978,
+        -99.09067
+      ],
+      "Terminal Aérea": [
+        19.43391,
+        -99.08821
+      ],
+      "Av. del Peñón": [
+        19.438495,
+        -99.08807
+      ],
+      "Morelos": [
+        19.43987,
+        -99.08549
+      ],
+      "Oceanía": [
+        19.444885,
+        -99.086785
+      ],
+      "Calle 549": [
+        19.44771,
+        -99.08855
+      ],
+      "Av. 535": [
+        19.45027,
+        -99.09134
+      ],
+      "Calle 525": [
+        19.45217,
+        -99.09335
+      ],
+      "Calle 509": [
+        19.454445,
+        -99.09621
+      ],
+      "Av. 506": [
+        19.45809,
+        -99.09638
+      ],
+      "3a Cda. Av. 503": [
+        19.45996,
+        -99.09568
+      ],
+      "Dtvo. Francisco Zarco": [
+        19.45961,
+        -99.09609
+      ],
+      "Norte 92": [
+        19.459425,
+        -99.0997
+      ],
+      "Norte 84-A": [
+        19.46031,
+        -99.10197
+      ],
+      "Eduardo Molina": [
+        19.461405,
+        -99.105335
+      ],
+      "Norte 72-A": [
+        19.46224,
+        -99.10738
+      ],
+      "Norte 70": [
+        19.46272,
+        -99.10874
+      ],
+      "Congreso de la Unión": [
+        19.463775,
+        -99.11205
+      ],
+      "Norte 58": [
+        19.46459,
+        -99.1141
+      ],
+      "F.C. Hidalgo": [
+        19.46587,
+        -99.11806
+      ],
+      "Graciela": [
+        19.466715,
+        -99.12048
+      ],
+      "Calz. de Guadalupe": [
+        19.46788,
+        -99.12412
+      ],
+      "Calz. de los Misterios": [
+        19.468285,
+        -99.125005
+      ],
+      "Buen Tono": [
+        19.469125,
+        -99.128445
+      ],
+      "Real del Monte": [
+        19.46999,
+        -99.131945
+      ],
+      "Norte 1-G": [
+        19.47224,
+        -99.1413
+      ],
+      "Calz. Vallejo": [
+        19.47309,
+        -99.14593
+      ],
+      "Calle 28": [
+        19.47333,
+        -99.14702
+      ],
+      "Central Sur": [
+        19.47314,
+        -99.151085
+      ],
+      "Calle 12": [
+        19.473395,
+        -99.15447
+      ],
+      "Av. Jardín": [
+        19.47365,
+        -99.158335
+      ],
+      "Ceylán": [
+        19.47305,
+        -99.161235
+      ],
+      "Cerdeña": [
+        19.47262,
+        -99.16292
+      ],
+      "Plan de San Luis": [
+        19.471505,
+        -99.166015
+      ],
+      "Av. Nueces": [
+        19.47065,
+        -99.16914
+      ],
+      "Platanales": [
+        19.46995,
+        -99.17108
+      ],
+      "Glorieta Camarones": [
+        19.468755,
+        -99.17634
+      ],
+      "Salónica": [
+        19.47076,
+        -99.17873
+      ],
+      "Norte 87": [
+        19.47163,
+        -99.17929
+      ],
+      "2a Cda. de Tula": [
+        19.47394,
+        -99.18129
+      ],
+      "22 de Febrero": [
+        19.477615,
+        -99.184685
+      ],
+      "Minerva": [
+        19.48119,
+        -99.18353
+      ],
+      "Nueva Jerusalén": [
+        19.48288,
+        -99.18308
+      ],
+      "Ahuacatitla": [
+        19.48426,
+        -99.18385
+      ],
+      "Zaragoza": [
+        19.48456,
+        -99.18642
+      ],
+      "Andalucía": [
+        19.48501,
+        -99.18868
+      ],
+      "FFCC. Nacionales": [
+        19.4858,
+        -99.18994
+      ],
+      "Santo Domingo": [
+        19.487445,
+        -99.19183
+      ],
+      "16 de Septiembre": [
+        19.48978,
+        -99.19431
+      ],
+      "Metro Aquiles Serdán": [
+        19.490555,
+        -99.19522
+      ],
+      "Sauces": [
+        19.4927,
+        -99.19665
+      ],
+      "Ahuehuetes": [
+        19.49559,
+        -99.19853
+      ],
+      "Tierra Indómita": [
+        19.49792,
+        -99.20062
+      ],
+      "C.C.H. Azcapotzalco": [
+        19.499105,
+        -99.20211
+      ],
+      "Tierra Nueva": [
+        19.50048,
+        -99.20322
+      ],
+      "Av. del Rosario": [
+        19.50182,
+        -99.20439
+      ],
+      "Hacienda el Rosario": [
+        19.50324,
+        -99.205577
+      ],
+      "Osa Mayor": [
+        19.50466,
+        -99.206763
+      ],
+      "Renacimiento": [
+        19.50608,
+        -99.20795
+      ],
+      "Alfareros": [
+        19.50832,
+        -99.20833
+      ],
+      "Cultura Náhuatl": [
+        19.50898,
+        -99.20509
+      ],
+      "Hidrógeno": [
+        19.51018,
+        -99.20215
+      ],
+      "Carbono": [
+        19.51114,
+        -99.19962
+      ],
+      "Bachilleres 1": [
+        19.51145,
+        -99.19756
+      ],
+      "Aztacalco": [
+        19.50859,
+        -99.19783
+      ],
+      "Depósito el Rosario": [
+        19.50569,
+        -99.19831
+      ],
+      "Av. de los Ángeles": [
+        19.50196,
+        -99.19778
+      ],
+      "Tierra Negra": [
+        19.50059,
+        -99.19918
+      ],
+      "El Rosario": [
+        19.50401,
+        -99.20133
+      ]
+    },
+    "T5": {
+      "San Felipe de Jesús": [
+        19.49608,
+        -99.06503
+      ],
+      "Sierra Hermosa": [
+        19.49416,
+        -99.06593
+      ],
+      "Tepatitlán": [
+        19.49251,
+        -99.06664
+      ],
+      "Calpulalpan": [
+        19.49048,
+        -99.067465
+      ],
+      "Villa de Ayala": [
+        19.488565,
+        -99.06867
+      ],
+      "Estado de Tabasco": [
+        19.4861,
+        -99.06972
+      ],
+      "Estado de Oaxaca": [
+        19.48507,
+        -99.07012
+      ],
+      "Estado de Morelos": [
+        19.4836,
+        -99.07068
+      ],
+      "Constitución de la República": [
+        19.48212,
+        -99.07365
+      ],
+      "Estado de Sinaloa": [
+        19.48213,
+        -99.07385
+      ],
+      "Camino de la Unión": [
+        19.48268,
+        -99.07619
+      ],
+      "Camino Sur": [
+        19.48172,
+        -99.07681
+      ],
+      "Deportivo Los Galeana": [
+        19.479205,
+        -99.07766
+      ],
+      "Puerto de Mazatlán": [
+        19.47773,
+        -99.07822
+      ],
+      "Puerto de Tampico": [
+        19.47579,
+        -99.07894
+      ],
+      "Camino de San Juan de Aragón": [
+        19.47369,
+        -99.07922
+      ],
+      "Puerto de Tlacotalpan": [
+        19.473605,
+        -99.08108
+      ],
+      "Puerto de Barra de Nautla": [
+        19.4739,
+        -99.08236
+      ],
+      "Puerto de Acapulco": [
+        19.47431,
+        -99.08482
+      ],
+      "Puerto de San Blas": [
+        19.47459,
+        -99.08599
+      ],
+      "Puerto de Coatzacoalcos": [
+        19.47506,
+        -99.08848
+      ],
+      "Puerto Cadíz": [
+        19.47615,
+        -99.09063
+      ],
+      "Gran Canal": [
+        19.476995,
+        -99.09273
+      ],
+      "Arcos de Aragón": [
+        19.47771,
+        -99.094675
+      ],
+      "Eduardo Molina": [
+        19.478995,
+        -99.097835
+      ],
+      "San Juan": [
+        19.480575,
+        -99.101745
+      ],
+      "FF.CC. Hidalgo": [
+        19.48223,
+        -99.10542
+      ],
+      "Martín Carrera": [
+        19.48279,
+        -99.107115
+      ],
+      "Casa del Peregrino Juan Diego": [
+        19.48342,
+        -99.10967
+      ],
+      "5 de Febrero": [
+        19.482085,
+        -99.11458
+      ],
+      "General Martín Carrera": [
+        19.48662,
+        -99.11295
+      ],
+      "General Mariano Salas": [
+        19.48777,
+        -99.1136
+      ],
+      "Zaragoza": [
+        19.48824,
+        -99.11768
+      ],
+      "Montevideo": [
+        19.48541,
+        -99.11866
+      ],
+      "Garrido": [
+        19.48357,
+        -99.11934
+      ],
+      "Ricarte": [
+        19.48204,
+        -99.11992
+      ],
+      "Fortuna": [
+        19.47996,
+        -99.1207
+      ],
+      "Euzkaro": [
+        19.47893,
+        -99.12109
+      ],
+      "Río Blanco": [
+        19.47724,
+        -99.12173
+      ],
+      "Victoria": [
+        19.47346,
+        -99.122315
+      ],
+      "Excelsior": [
+        19.4723,
+        -99.12358
+      ],
+      "Basilio Romo Anguiano": [
+        19.47054,
+        -99.12424
+      ],
+      "Robles Domínguez": [
+        19.46872,
+        -99.12493
+      ],
+      "Donizetti": [
+        19.46554,
+        -99.12613
+      ],
+      "Río Consulado": [
+        19.461305,
+        -99.126975
+      ],
+      "Beethoven": [
+        19.45977,
+        -99.12834
+      ],
+      "Juventino Rosas": [
+        19.45761,
+        -99.12916
+      ],
+      "Manuel González": [
+        19.45413,
+        -99.13061
+      ],
+      "Tlatelolco": [
+        19.45115,
+        -99.13257
+      ],
+      "Flores Magón": [
+        19.44945,
+        -99.1339
+      ],
+      "González Bocanegra": [
+        19.44662,
+        -99.13665
+      ],
+      "Garibaldi": [
+        19.444172,
+        -99.139095
+      ],
+      "Moctezuma": [
+        19.465638,
+        -99.127392
+      ],
+      "Lerdo": [
+        19.44138,
+        -99.14242
+      ],
+      "Av. Hidalgo": [
+        19.43737,
+        -99.144633
+      ]
+    },
+    "T5A": {
+      "San Felipe de Jesús": [
+        19.49608,
+        -99.06503
+      ],
+      "Sierra Hermosa": [
+        19.49416,
+        -99.06593
+      ],
+      "Tepatitlán": [
+        19.49251,
+        -99.06664
+      ],
+      "Calpulalpan": [
+        19.49048,
+        -99.067465
+      ],
+      "Villa de Ayala": [
+        19.488565,
+        -99.06867
+      ],
+      "Estado de Tabasco": [
+        19.4861,
+        -99.06972
+      ],
+      "Estado de Oaxaca": [
+        19.48507,
+        -99.07012
+      ],
+      "Estado de Morelos": [
+        19.4836,
+        -99.07068
+      ],
+      "Constitución de la República": [
+        19.48212,
+        -99.07365
+      ],
+      "Estado de Sinaloa": [
+        19.48213,
+        -99.07385
+      ],
+      "Camino de la Unión": [
+        19.48268,
+        -99.07619
+      ],
+      "Camino Sur": [
+        19.48172,
+        -99.07681
+      ],
+      "Camino de la Liga": [
+        19.480463,
+        -99.077235
+      ],
+      "Deportivo Los Galeana": [
+        19.479205,
+        -99.07766
+      ],
+      "Puerto de Tampico": [
+        19.47579,
+        -99.07894
+      ],
+      "Camino de San Juan de Aragón": [
+        19.47369,
+        -99.07922
+      ],
+      "Puerto de Tlacotalpan": [
+        19.473605,
+        -99.08108
+      ],
+      "Puerto de Barra de Nautla": [
+        19.4739,
+        -99.08236
+      ],
+      "Puerto de Acapulco": [
+        19.47431,
+        -99.08482
+      ],
+      "Puerto de San Blas": [
+        19.47459,
+        -99.08599
+      ],
+      "Puerto de Coatzacoalcos": [
+        19.47506,
+        -99.08848
+      ],
+      "Puerto Cadíz": [
+        19.47615,
+        -99.09063
+      ],
+      "Av. Gran Canal": [
+        19.476995,
+        -99.09273
+      ],
+      "Arcos de Aragón": [
+        19.47771,
+        -99.094675
+      ],
+      "Eduardo Molina": [
+        19.478995,
+        -99.097835
+      ],
+      "San Juan": [
+        19.480575,
+        -99.101745
+      ],
+      "FFCC Hidalgo": [
+        19.48223,
+        -99.10542
+      ],
+      "Martín Carrera": [
+        19.48279,
+        -99.107115
+      ],
+      "Casa del Peregrino Juan Diego": [
+        19.48342,
+        -99.10967
+      ],
+      "5 de Febrero": [
+        19.482085,
+        -99.11458
+      ],
+      "General Martín Carrera": [
+        19.48662,
+        -99.11295
+      ],
+      "General Mariano Salas": [
+        19.48777,
+        -99.1136
+      ],
+      "Garrido": [
+        19.48357,
+        -99.11934
+      ],
+      "Av. Talismán": [
+        19.47791,
+        -99.11975
+      ],
+      "Necaxa": [
+        19.47581,
+        -99.122245
+      ],
+      "Excelsior": [
+        19.4723,
+        -99.12358
+      ],
+      "Robles Domínguez": [
+        19.46872,
+        -99.12493
+      ],
+      "Clave": [
+        19.464675,
+        -99.12642
+      ],
+      "Misterios": [
+        19.46173,
+        -99.12748
+      ],
+      "Mercado Beethoven": [
+        19.45977,
+        -99.12834
+      ],
+      "Peralvillo": [
+        19.453225,
+        -99.130915
+      ],
+      "Tres Culturas": [
+        19.45099,
+        -99.1326
+      ],
+      "Glorieta Cuitláhuac I": [
+        19.44836,
+        -99.134815
+      ],
+      "Glorieta Cuitláhuac II": [
+        19.44836,
+        -99.134815
+      ],
+      "Garibaldi": [
+        19.444172,
+        -99.139095
+      ],
+      "Glorieta Violeta": [
+        19.44055,
+        -99.14322
+      ],
+      "Metro Hidalgo II": [
+        19.43737,
+        -99.144633
+      ],
+      "El Caballito": [
+        19.43555,
+        -99.149725
+      ],
+      "Glorieta Colón": [
+        19.433765,
+        -99.15337
+      ],
+      "París": [
+        19.4325,
+        -99.15606
+      ],
+      "Reforma": [
+        19.43127,
+        -99.158625
+      ],
+      "Hamburgo": [
+        19.429615,
+        -99.16216
+      ],
+      "La Palma": [
+        19.42945,
+        -99.1642
+      ],
+      "El Ángel": [
+        19.426535,
+        -99.16871
+      ],
+      "La Diana": [
+        19.42511,
+        -99.17173
+      ]
+    },
+    "T6": {
+      "El Rosario": [
+        19.50401,
+        -99.20133
+      ],
+      "Av. de las Culturas": [
+        19.51119,
+        -99.19853
+      ],
+      "Mecánicos": [
+        19.51156,
+        -99.19934
+      ],
+      "Pescadores": [
+        19.51063,
+        -99.202
+      ],
+      "Cultura Náhuatl": [
+        19.50898,
+        -99.20509
+      ],
+      "Alfareros": [
+        19.50832,
+        -99.20833
+      ],
+      "Aquiles Serdán": [
+        19.490555,
+        -99.19522
+      ],
+      "Rancho San Juan de Dios": [
+        19.496398,
+        -99.200185
+      ],
+      "Hacienda de Sotelo": [
+        19.50224,
+        -99.20515
+      ],
+      "C.C.H. Azcapotzalco": [
+        19.499105,
+        -99.20211
+      ],
+      "Puente de Guerra": [
+        19.49647,
+        -99.1997
+      ],
+      "Zempoaltecas": [
+        19.49181,
+        -99.19647
+      ],
+      "Metro Aquiles Serdán": [
+        19.490555,
+        -99.19522
+      ],
+      "Centéotl": [
+        19.48847,
+        -99.19332
+      ],
+      "Santo Domingo": [
+        19.487445,
+        -99.19183
+      ],
+      "FF.CC. Nacionales": [
+        19.4858,
+        -99.18994
+      ],
+      "Hidalgo": [
+        19.48146,
+        -99.18866
+      ],
+      "Camarones": [
+        19.47948,
+        -99.18884
+      ],
+      "Av. Azcapotzalco": [
+        19.47843,
+        -99.18715
+      ],
+      "22 de Febrero": [
+        19.477615,
+        -99.184685
+      ],
+      "Nubia": [
+        19.47444,
+        -99.1821
+      ],
+      "Salónica": [
+        19.47076,
+        -99.17873
+      ],
+      "Glorieta Camarones": [
+        19.468215,
+        -99.176835
+      ],
+      "Poniente 62": [
+        19.46686,
+        -99.17712
+      ],
+      "Clavería": [
+        19.46489,
+        -99.177455
+      ],
+      "Begonias": [
+        19.46352,
+        -99.17769
+      ],
+      "Poniente 44": [
+        19.460665,
+        -99.17786
+      ],
+      "J. Sánchez Trujillo": [
+        19.459065,
+        -99.178765
+      ],
+      "Calz. México - Tacuba": [
+        19.45647,
+        -99.180455
+      ],
+      "Mar Cantábrico": [
+        19.45325,
+        -99.181535
+      ],
+      "Felipe Carrillo Puerto": [
+        19.45117,
+        -99.18188
+      ],
+      "Av. Marina Nacional": [
+        19.44828,
+        -99.18234
+      ],
+      "Lago Bolsena": [
+        19.445515,
+        -99.182755
+      ],
+      "Laguna de Términos": [
+        19.44354,
+        -99.18305
+      ],
+      "Laguna de Mayrán": [
+        19.441615,
+        -99.183335
+      ],
+      "Lago Alberto": [
+        19.44017,
+        -99.183555
+      ],
+      "Newton": [
+        19.437125,
+        -99.183335
+      ],
+      "Homero": [
+        19.435195,
+        -99.182605
+      ],
+      "Horacio": [
+        19.43299,
+        -99.18175
+      ],
+      "Av. Presidente Mazarik": [
+        19.43132,
+        -99.18106
+      ],
+      "Campos Elíseos": [
+        19.42865,
+        -99.18001
+      ],
+      "Tolstoi": [
+        19.42518,
+        -99.1787
+      ],
+      "Chapultepec": [
+        19.42111,
+        -99.17549
+      ]
+    },
+    "T7": {
+      "CETRAM Periférico": [
+        19.317641,
+        -99.075405
+      ],
+      "Peñíscola": [
+        19.319444,
+        -99.079962
+      ],
+      "Av. 11": [
+        19.320137,
+        -99.084189
+      ],
+      "Calle 11": [
+        19.320521,
+        -99.08599
+      ],
+      "Siracusa": [
+        19.321593,
+        -99.092321
+      ],
+      "Lomas Estrella": [
+        19.322275,
+        -99.096376
+      ],
+      "Bahamas": [
+        19.322549,
+        -99.097268
+      ],
+      "Progreso": [
+        19.325195,
+        -99.098755
+      ],
+      "Emiliano Zapata": [
+        19.326312,
+        -99.100366
+      ],
+      "San Andrés Tomatlán": [
+        19.328138,
+        -99.104409
+      ],
+      "Luis Galvani": [
+        19.329335,
+        -99.106843
+      ],
+      "Samuel F. B. Morse": [
+        19.332358,
+        -99.107907
+      ],
+      "Gobernación": [
+        19.334184,
+        -99.108691
+      ],
+      "Culhuacán": [
+        19.336917,
+        -99.108946
+      ],
+      "16 de Septiembre": [
+        19.339366,
+        -99.115945
+      ],
+      "San Francisco": [
+        19.338604,
+        -99.118105
+      ],
+      "Miguel Hidalgo": [
+        19.33737,
+        -99.120121
+      ],
+      "Escuela Naval Militar": [
+        19.337587,
+        -99.122779
+      ],
+      "Sta. Isabel Tola": [
+        19.33868,
+        -99.127136
+      ],
+      "CECYT. No. 13": [
+        19.339464,
+        -99.129805
+      ],
+      "Cerro del Cubilete": [
+        19.340927,
+        -99.134495
+      ],
+      "Canal de Miramontes": [
+        19.341047,
+        -99.136609
+      ],
+      "Tasqueña": [
+        19.341717,
+        -99.140811
+      ],
+      "División del Norte": [
+        19.342659,
+        -99.148881
+      ],
+      "Ohio": [
+        19.34307,
+        -99.151844
+      ],
+      "América": [
+        19.343609,
+        -99.15495
+      ],
+      "Asia": [
+        19.344081,
+        -99.158543
+      ],
+      "Puente San Francisco": [
+        19.344388,
+        -99.161979
+      ],
+      "Cuadrante San Francisco": [
+        19.344648,
+        -99.164122
+      ],
+      "Moctezuma": [
+        19.345092,
+        -99.167774
+      ],
+      "Pino": [
+        19.345473,
+        -99.169998
+      ],
+      "Melchor Ocampo": [
+        19.345585,
+        -99.171841
+      ],
+      "Zaragoza": [
+        19.34583,
+        -99.173859
+      ],
+      "Cerro del Hombre": [
+        19.346197,
+        -99.176884
+      ],
+      "Av. Universidad": [
+        19.346929,
+        -99.179989
+      ],
+      "Miguel Ángel de Quevedo": [
+        19.346055,
+        -99.180804
+      ],
+      "Oxtopulco": [
+        19.34355,
+        -99.181316
+      ],
+      "Cerro Acasulco": [
+        19.341965,
+        -99.181639
+      ],
+      "Hermanos Vázquez": [
+        19.339332,
+        -99.182198
+      ],
+      "Av. Copilco": [
+        19.337443,
+        -99.183976
+      ],
+      "Retorno Copilco": [
+        19.337922,
+        -99.18577
+      ],
+      "Ciudad Universitaria": [
+        19.335966,
+        -99.190529
+      ]
+    },
+    "T8": {
+      "Zacatenco": [
+        19.49533,
+        -99.13626
+      ],
+      "Edif. 1 ESIME": [
+        19.497775,
+        -99.13655
+      ],
+      "Edif. 2 ESIME": [
+        19.498525,
+        -99.1364
+      ],
+      "Edif. 4 ESIME": [
+        19.4998,
+        -99.136155
+      ],
+      "Edif. 6 ESIQIE": [
+        19.501065,
+        -99.13591
+      ],
+      "Edif. 8 ESIQIE": [
+        19.502355,
+        -99.13566
+      ],
+      "Edif. 10 ESIA": [
+        19.50388,
+        -99.13577
+      ],
+      "Edif. 11 ESIA": [
+        19.5039,
+        -99.13697
+      ],
+      "Biblioteca ESIA, Luis Enrique Erro": [
+        19.50429,
+        -99.13841
+      ],
+      "Secretaría de Extensión y Difusión": [
+        19.50452,
+        -99.13973
+      ],
+      "Central de Inteligencia de Cómputo": [
+        19.5048,
+        -99.14218
+      ],
+      "Ma. Luisa Stampa Ortigoza": [
+        19.50498,
+        -99.1432
+      ],
+      "ESCOM": [
+        19.505515,
+        -99.14527
+      ],
+      "Juan de Dios Bátiz": [
+        19.506375,
+        -99.146645
+      ],
+      "M. Othón de Mendizábal": [
+        19.50472,
+        -99.15033
+      ],
+      "Politécnico Poniente": [
+        19.50054,
+        -99.14959
+      ],
+      "Montevideo": [
+        19.49365,
+        -99.14649
+      ],
+      "Otavalo": [
+        19.49536,
+        -99.14662
+      ],
+      "Wilfrido Massieu": [
+        19.499,
+        -99.14806
+      ],
+      "Politécnico Oriente": [
+        19.50056,
+        -99.14868
+      ],
+      "Av. Central": [
+        19.50586,
+        -99.14836
+      ],
+      "Cancha de Entrenamiento Pieles Rojas": [
+        19.50418,
+        -99.13949
+      ],
+      "Manuel de Anda y Barredo": [
+        19.50357,
+        -99.13597
+      ],
+      "CENLEX": [
+        19.4958,
+        -99.13932
+      ],
+      "Planetario": [
+        19.49622,
+        -99.14021
+      ],
+      "Centro de Formación e Innovación Educativa": [
+        19.49687,
+        -99.14197
+      ],
+      "Escuela Nacional de Ciencias Biológicas": [
+        19.498555,
+        -99.14587
+      ],
+      "Cerrada Manuel Stampa": [
+        19.4991,
+        -99.14681
+      ],
+      "Vía CETI": [
+        19.49762,
+        -99.14396
+      ],
+      "Centro de Formación Educativa": [
+        19.49687,
+        -99.14197
+      ],
+      "Av. 45 Mts.": [
+        19.49613,
+        -99.1407
+      ],
+      "Huacho": [
+        19.495545,
+        -99.13852
+      ],
+      "Oroya": [
+        19.49496,
+        -99.13634
+      ],
+      "El Queso": [
+        19.49495,
+        -99.135
+      ]
+    },
+    "T9": {
+      "Villa de Cortés": [
+        19.38762,
+        -99.13786
+      ],
+      "Javier Sorondo": [
+        19.38612,
+        -99.13587
+      ],
+      "José Revueltas": [
+        19.3872,
+        -99.13388
+      ],
+      "Laura": [
+        19.38507,
+        -99.129392
+      ],
+      "Playa Hornos": [
+        19.38294,
+        -99.124905
+      ],
+      "Playa Ola Verde": [
+        19.384075,
+        -99.13124
+      ],
+      "Andrés Molina Enríquez": [
+        19.38377,
+        -99.12973
+      ],
+      "Playa Miramar": [
+        19.38353,
+        -99.128205
+      ],
+      "Playa Mirador": [
+        19.38323,
+        -99.126515
+      ],
+      "Playa Cortés": [
+        19.38294,
+        -99.124905
+      ],
+      "De la Viga": [
+        19.382475,
+        -99.122315
+      ],
+      "Mártires de Río Blanco": [
+        19.3822,
+        -99.1199
+      ],
+      "Antropólogos": [
+        19.38209,
+        -99.11781
+      ],
+      "V. Gómez Farías": [
+        19.38348,
+        -99.11742
+      ],
+      "Juan Álvarez": [
+        19.38529,
+        -99.11711
+      ],
+      "Estudios Churubusco": [
+        19.38708,
+        -99.117
+      ],
+      "Canal de Tezontle": [
+        19.38839,
+        -99.1169
+      ],
+      "Estudios San Ángel Inn": [
+        19.38859,
+        -99.11541
+      ],
+      "Iztacalco": [
+        19.38827,
+        -99.11221
+      ],
+      "Corales": [
+        19.38776,
+        -99.10908
+      ],
+      "Zacate": [
+        19.38714,
+        -99.10656
+      ],
+      "Maguey": [
+        19.38651,
+        -99.10393
+      ],
+      "Río Churubusco": [
+        19.38584,
+        -99.10112
+      ],
+      "Girasol": [
+        19.3835,
+        -99.10112
+      ],
+      "Apatlaco": [
+        19.3806,
+        -99.10152
+      ],
+      "Tepalcates": [
+        19.39107,
+        -99.04647
+      ]
+    },
+    "T10": {
+      "Santa Marta": [
+        19.36031,
+        -98.99518
+      ],
+      "Acahualtepec": [
+        19.35763,
+        -99.00154
+      ],
+      "Acatitlán": [
+        19.35528,
+        -99.00813
+      ],
+      "Tecoloxtitlán": [
+        19.35206,
+        -99.01586
+      ],
+      "Iztahuatzín": [
+        19.34876,
+        -99.0185
+      ],
+      "Atzintlí": [
+        19.34516,
+        -99.02164
+      ],
+      "Aztahuacán": [
+        19.34466,
+        -99.02607
+      ],
+      "Papalotl": [
+        19.34394,
+        -99.03344
+      ],
+      "Meyehualco": [
+        19.34319,
+        -99.04125
+      ],
+      "Deportivo Sta. Cruz": [
+        19.34246,
+        -99.04888
+      ],
+      "Tulipán": [
+        19.342902,
+        -99.057158
+      ],
+      "Constitución de 1917": [
+        19.3457,
+        -99.06411
+      ]
+    },
+    "T11": {
+      "Chalco": [
+        19.2614,
+        -98.8942
+      ],
+      "Amalínalco": [
+        19.2708,
+        -98.9022
+      ],
+      "José María Martínez": [
+        19.2775,
+        -98.911
+      ],
+      "Ejidal": [
+        19.282,
+        -98.9212
+      ],
+      "La Covadonga": [
+        19.2848,
+        -98.9325
+      ],
+      "Unión de Guadalupe": [
+        19.2878,
+        -98.9438
+      ],
+      "Parque Tejones": [
+        19.2905,
+        -98.9532
+      ],
+      "Puente Blanco": [
+        19.2944,
+        -98.9631
+      ],
+      "Puente Rojo": [
+        19.3025,
+        -98.9698
+      ],
+      "Cuauhtémoc": [
+        19.3106,
+        -98.9762
+      ],
+      "Parque de la Mujer": [
+        19.3188,
+        -98.9818
+      ],
+      "Xico": [
+        19.327,
+        -98.9866
+      ],
+      "La Virgen": [
+        19.3365,
+        -98.9905
+      ],
+      "Teotongo": [
+        19.3468,
+        -98.9922
+      ],
+      "Santa Marta": [
+        19.35971,
+        -98.99399
+      ]
+    },
+    "T12": {
+      "Tasqueña": [
+        19.342846,
+        -99.139594
+      ],
+      "División del Norte": [
+        19.34219,
+        -99.148832
+      ],
+      "Los Pinos": [
+        19.340028,
+        -99.147911
+      ],
+      "Pacífico": [
+        19.336467,
+        -99.149165
+      ],
+      "Eje 10": [
+        19.333824,
+        -99.151286
+      ],
+      "Cantil": [
+        19.329631,
+        -99.154336
+      ],
+      "Moctezuma": [
+        19.328177,
+        -99.155627
+      ],
+      "Nezahualcóyotl": [
+        19.326735,
+        -99.156894
+      ],
+      "Ixtlixochitl": [
+        19.325294,
+        -99.158161
+      ],
+      "Topiltzin": [
+        19.323493,
+        -99.159716
+      ],
+      "Tepalcatzin": [
+        19.3205,
+        -99.162418
+      ],
+      "Moctecuzoma": [
+        19.317276,
+        -99.16523
+      ],
+      "Nezahualpilli": [
+        19.31596,
+        -99.16641
+      ],
+      "Papatzin": [
+        19.314231,
+        -99.167893
+      ],
+      "Cantera": [
+        19.311932,
+        -99.170873
+      ],
+      "Tita Avendaño": [
+        19.310097,
+        -99.174339
+      ],
+      "Céfiro": [
+        19.307713,
+        -99.18028
+      ],
+      "Perisur": [
+        19.304892,
+        -99.185954
+      ]
+    },
+    "T13": {
+      "Constitución de 1917": [
+        19.34597,
+        -99.0638
+      ],
+      "Matías Rodríguez": [
+        19.347667,
+        -99.067473
+      ],
+      "San Felipe de Jesús": [
+        19.349364,
+        -99.071146
+      ],
+      "UAM-I": [
+        19.35106,
+        -99.07482
+      ],
+      "Fundición": [
+        19.352723,
+        -99.07842
+      ],
+      "Mina": [
+        19.354387,
+        -99.08202
+      ],
+      "Cerro de la Estrella": [
+        19.35605,
+        -99.08562
+      ],
+      "Sala Quetzalcóatl": [
+        19.35694,
+        -99.089535
+      ],
+      "Iztapalapa": [
+        19.35783,
+        -99.09345
+      ],
+      "Puente Titla": [
+        19.356955,
+        -99.09738
+      ],
+      "Atlalilco": [
+        19.35608,
+        -99.10131
+      ],
+      "Toltecas": [
+        19.356355,
+        -99.106325
+      ],
+      "Ermita Iztapalapa": [
+        19.35663,
+        -99.11134
+      ],
+      "Maíz": [
+        19.357007,
+        -99.115273
+      ],
+      "Avena": [
+        19.357383,
+        -99.119207
+      ],
+      "Mexicaltzingo": [
+        19.35776,
+        -99.12314
+      ],
+      "J. A. Rivas": [
+        19.358814,
+        -99.12537
+      ],
+      "Cruz del Sur": [
+        19.359868,
+        -99.1276
+      ],
+      "Andrés Molina Enríquez": [
+        19.360922,
+        -99.12983
+      ],
+      "Sur 75-A": [
+        19.361976,
+        -99.13206
+      ],
+      "Sur 73": [
+        19.36303,
+        -99.13429
+      ],
+      "Plutarco Elías Calles": [
+        19.365415,
+        -99.13805
+      ],
+      "Ermita": [
+        19.35982,
+        -99.14163
+      ],
+      "Alhambra": [
+        19.36244,
+        -99.144685
+      ],
+      "Canarias": [
+        19.36506,
+        -99.14774
+      ],
+      "Eje Central": [
+        19.36134,
+        -99.15142
+      ],
+      "Tokio": [
+        19.367825,
+        -99.15292
+      ],
+      "Pirineos": [
+        19.367657,
+        -99.156215
+      ],
+      "Uxmal": [
+        19.36749,
+        -99.15951
+      ],
+      "Av. Cuauhtémoc": [
+        19.368519,
+        -99.162385
+      ],
+      "Av. Universidad": [
+        19.369548,
+        -99.16526
+      ],
+      "Av. Gabriel Mancera": [
+        19.370577,
+        -99.168135
+      ],
+      "Av. Coyoacán": [
+        19.371606,
+        -99.17101
+      ],
+      "Moras": [
+        19.372635,
+        -99.173885
+      ],
+      "San Francisco": [
+        19.373035,
+        -99.175835
+      ],
+      "Las Huertas": [
+        19.370908,
+        -99.178202
+      ],
+      "Río Churubusco": [
+        19.36878,
+        -99.18057
+      ],
+      "Galicia": [
+        19.369933,
+        -99.181597
+      ],
+      "Félix Parra": [
+        19.371086,
+        -99.182624
+      ],
+      "Goya": [
+        19.372239,
+        -99.18365
+      ],
+      "Revolución": [
+        19.373393,
+        -99.184677
+      ],
+      "Benvenuto Cellini": [
+        19.374547,
+        -99.185703
+      ],
+      "Mixcoac": [
+        19.3757,
+        -99.18673
+      ]
+    },
+    "CB1": {
+      "Indios Verdes": [
+        19.49631,
+        -99.12257
+      ],
+      "Santa María Ticomán": [
+        19.51146,
+        -99.13368
+      ],
+      "La Pastora": [
+        19.52765,
+        -99.14039
+      ],
+      "Campos Revolución": [
+        19.54077,
+        -99.14177
+      ],
+      "Cuautepec": [
+        19.55783,
+        -99.13398
+      ]
+    },
+    "CB1_Tlalpexco": {
+      "Campos Revolución": [
+        19.54077,
+        -99.14177
+      ],
+      "Tlalpexco": [
+        19.54479,
+        -99.12619
+      ]
+    },
+    "CB2": {
+      "Constitución de 1917": [
+        19.34503,
+        -99.06265
+      ],
+      "Quetzalcóatl": [
+        19.32806,
+        -99.04355
+      ],
+      "Las Torres Buenavista": [
+        19.33183,
+        -99.03079
+      ],
+      "Xalpa": [
+        19.33613,
+        -99.0192
+      ],
+      "Lomas de la Estancia": [
+        19.34078,
+        -99.00857
+      ],
+      "San Miguel Teotongo": [
+        19.34357,
+        -98.98944
+      ],
+      "Santa Marta": [
+        19.35971,
+        -98.99399
+      ]
+    },
+    "CB3": {
+      "Los Pinos / Constituyentes": [
+        19.41304,
+        -99.19146
+      ],
+      "Panteón Dolores": [
+        19.4073,
+        -99.20097
+      ],
+      "Charrería": [
+        19.39969,
+        -99.21301
+      ],
+      "PARCUR / Colegio de Arquitectos": [
+        19.39678,
+        -99.22217
+      ],
+      "Cineteca Nacional / Bodega de Arte": [
+        19.39121,
+        -99.22905
+      ],
+      "Vasco de Quiroga": [
+        19.38422,
+        -99.2318
+      ]
+    }
+  }
+}
