@@ -20,6 +20,7 @@ from datos_red_transporte import (
     obtener_coordenada,
     obtener_color_linea,
 )
+from iconos_transporte import dibujar_vehiculo_canvas
 
 # Latitud media de la CDMX para corregir proporción Mercator (cos(lat))
 CDMX_COS_LAT = math.cos(math.radians(19.43))
@@ -43,8 +44,9 @@ MI_CABLE_TURQUESA = "#4EC3E0"
 class MapaRedCDMX(ctk.CTkFrame):
     """Panel interactivo que dibuja la red CDMX y anima la ruta óptima estación por estación."""
 
-    def __init__(self, master, **kwargs):
+    def __init__(self, master, on_seleccionar_estacion=None, **kwargs):
         super().__init__(master, **kwargs)
+        self.on_seleccionar_estacion = on_seleccionar_estacion
 
         # Estado de cámara
         self.zoom = 1.0
@@ -53,6 +55,7 @@ class MapaRedCDMX(ctk.CTkFrame):
         self._vista_inicializada = False
         self._arrastrando = False
         self._drag_start = (0, 0)
+        self._drag_origin = (0, 0)
 
         # Capas visibles
         self.var_metro = ctk.BooleanVar(value=True)
@@ -242,7 +245,7 @@ class MapaRedCDMX(ctk.CTkFrame):
             ctk.CTkLabel(parent, text=texto, font=("Arial", 11), text_color=("gray35", "gray70")).pack(side="left", padx=(0, 10))
         ctk.CTkLabel(
             parent,
-            text="|  Rueda: Zoom · Arrastrar: Mover",
+            text="|  Clic en estación: Elegir A/B · Rueda: Zoom · Arrastrar: Mover",
             font=("Arial", 11),
             text_color=("gray45", "gray60"),
         ).pack(side="left")
@@ -479,6 +482,7 @@ class MapaRedCDMX(ctk.CTkFrame):
     def _on_drag_start(self, event):
         self._arrastrando = True
         self._drag_start = (event.x, event.y)
+        self._drag_origin = (event.x, event.y)
 
     def _on_drag_move(self, event):
         if not self._arrastrando:
@@ -490,8 +494,47 @@ class MapaRedCDMX(ctk.CTkFrame):
         self.offset_y += dy
         self.redibujar()
 
-    def _on_drag_end(self, _event):
+    def _on_drag_end(self, event):
         self._arrastrando = False
+        # Si fue un clic limpio (sin arrastrar), ofrecer seleccionar la estación cercana
+        dist_click = math.hypot(event.x - self._drag_origin[0], event.y - self._drag_origin[1])
+        if dist_click < 5.0 and self.on_seleccionar_estacion is not None:
+            estacion_hit = self._buscar_estacion_cercana(event.x, event.y)
+            if estacion_hit:
+                est, sis, lin = estacion_hit
+                self._mostrar_menu_estacion(event, est, sis, lin)
+
+    def _buscar_estacion_cercana(self, mx: float, my: float):
+        mejor_d2 = 169.0  # radio de 13 px
+        elegida = None
+        for sx, sy, est, sis, lin in self._nodos_pantalla:
+            d2 = (sx - mx) ** 2 + (sy - my) ** 2
+            if d2 <= mejor_d2:
+                mejor_d2 = d2
+                elegida = (est, sis, lin)
+        return elegida
+
+    def _mostrar_menu_estacion(self, event, est: str, sis: str, lin: str):
+        menu = tk.Menu(self.canvas, tearoff=0)
+        menu.add_command(label=f"{est} ({sis} {lin})", state="disabled")
+        menu.add_separator()
+        menu.add_command(
+            label="Fijar como Origen (A)",
+            command=lambda: self.on_seleccionar_estacion("origen", est, sis, lin),
+        )
+        menu.add_command(
+            label="Fijar como Destino (B)",
+            command=lambda: self.on_seleccionar_estacion("destino", est, sis, lin),
+        )
+        menu.add_separator()
+        menu.add_command(
+            label="Bloquear esta estación",
+            command=lambda: self.on_seleccionar_estacion("bloquear", est, sis, lin),
+        )
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            menu.grab_release()
 
     def _limpiar_tooltip(self, _event=None):
         for tid in self._tooltip_ids:
@@ -764,13 +807,15 @@ class MapaRedCDMX(ctk.CTkFrame):
 
         # C) Tramo en progreso parcial entre idx_actual y idx_actual + 1
         cabeza_x, cabeza_y = pts[idx_actual][0], pts[idx_actual][1]
-        color_cabeza = pts[idx_actual][2]["color"]
+        paso_vehiculo = pts[idx_actual][2]
+        vehiculo_en_transbordo = False
         if frac > 0.0 and idx_actual < total - 1:
             x1, y1, p1 = pts[idx_actual]
             x2, y2, p2 = pts[idx_actual + 1]
             cabeza_x = x1 + (x2 - x1) * frac
             cabeza_y = y1 + (y2 - y1) * frac
-            color_cabeza = "#fbbf24" if p2["es_transbordo"] else p2["color"]
+            paso_vehiculo = p2
+            vehiculo_en_transbordo = p2["es_transbordo"]
             self._dibujar_tramo_iluminado(x1, y1, cabeza_x, cabeza_y, p2, grosor_ruta, grosor_halo, halo_color)
 
         # D) Estaciones YA ALCANZADAS (círculo iluminado una por una!)
@@ -809,39 +854,19 @@ class MapaRedCDMX(ctk.CTkFrame):
                     font=("Arial", 8),
                 )
 
-        # E) Anillo de pulso expansivo en la estación recién iluminada + punto viajero
-        if self._anim_activa:
-            if self._anim_pulso > 0.05:
-                px, py, p_cur = pts[idx_actual]
-                r_pulso = radio_est + 4.0 + (1.0 - self._anim_pulso) * 16.0
-                col_pulso = self._mezclar_color(p_cur["color"], halo_color, 0.4)
-                self.canvas.create_oval(
-                    px - r_pulso,
-                    py - r_pulso,
-                    px + r_pulso,
-                    py + r_pulso,
-                    fill="",
-                    outline=col_pulso,
-                    width=2.6,
-                )
-            # Indicador luminoso que recorre el tramo
-            r_head = radio_est + 2.5
+        # E) Anillo de pulso expansivo en la estación recién iluminada
+        if self._anim_activa and self._anim_pulso > 0.05:
+            px, py, p_cur = pts[idx_actual]
+            r_pulso = radio_est + 5.0 + (1.0 - self._anim_pulso) * 18.0
+            col_pulso = self._mezclar_color(p_cur["color"], halo_color, 0.4)
             self.canvas.create_oval(
-                cabeza_x - r_head - 3,
-                cabeza_y - r_head - 3,
-                cabeza_x + r_head + 3,
-                cabeza_y + r_head + 3,
-                fill=self._mezclar_color(color_cabeza, halo_color, 0.5),
-                outline="",
-            )
-            self.canvas.create_oval(
-                cabeza_x - r_head,
-                cabeza_y - r_head,
-                cabeza_x + r_head,
-                cabeza_y + r_head,
-                fill="#ffffff",
-                outline=color_cabeza,
-                width=3.0,
+                px - r_pulso,
+                py - r_pulso,
+                px + r_pulso,
+                py + r_pulso,
+                fill="",
+                outline=col_pulso,
+                width=2.8,
             )
 
         # F) Pines destacados de Transbordos ya alcanzados, Origen (A) y Destino (B)
@@ -879,6 +904,17 @@ class MapaRedCDMX(ctk.CTkFrame):
         self.canvas.create_text(dx, dy, text="B", fill="#ffffff" if llegado else borde_b, font=("Arial", 10, "bold"))
         if llegado or not self._anim_activa:
             self._dibujar_etiqueta_pill(dx, dy, f"Destino: {p_dest['estacion']} ({p_dest['linea']})", "#ef4444", fondo_pill, texto_pill, dy=-25)
+
+        # F2) Vehículo animado tipo Waze siempre al frente de los pines
+        if self._anim_activa:
+            dibujar_vehiculo_canvas(
+                self.canvas,
+                cabeza_x,
+                cabeza_y,
+                sistema=paso_vehiculo["sistema"],
+                color_linea=paso_vehiculo["color"],
+                es_transbordo=vehiculo_en_transbordo,
+            )
 
         # G) Etiqueta HUD en la parte superior central mostrando la estación actual
         p_now = pts[idx_actual][2]
