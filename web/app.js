@@ -1,6 +1,7 @@
 /* MI Router CDMX v3.0 — Cliente Web + Mapa Leaflet + Animación tipo Waze */
 
 const FAV_STORAGE_KEY = "mi_router_cdmx_favoritos_v3";
+const GUIDE_STORAGE_KEY = "mi_router_cdmx_guia_oculta_v3";
 
 const state = {
   red: null,
@@ -1069,10 +1070,29 @@ function configurarGuiaUso() {
   const modal = document.getElementById("modal-guia");
   const btnAbrir = document.getElementById("btn-guia");
   const btnCerrar = document.getElementById("btn-cerrar-guia");
+  const chkNoMostrar = document.getElementById("chk-no-mostrar-guia");
+  const logosBox = document.getElementById("guide-logos");
   if (!modal || !btnAbrir || !btnCerrar) return;
 
+  if (logosBox && state.red?.sistemas) {
+    logosBox.innerHTML = state.red.sistemas
+      .map((s) => `<span title="${s.nombre}">${svgLogoSistema(s.codigo, 22)}</span>`)
+      .join("");
+  }
+
   const abrir = () => modal.classList.remove("hidden");
-  const cerrar = () => modal.classList.add("hidden");
+  const cerrar = () => {
+    modal.classList.add("hidden");
+    try {
+      if (chkNoMostrar?.checked) {
+        localStorage.setItem(GUIDE_STORAGE_KEY, "1");
+      } else {
+        localStorage.removeItem(GUIDE_STORAGE_KEY);
+      }
+    } catch {
+      // Ignorar si el navegador bloquea almacenamiento local
+    }
+  };
 
   btnAbrir.addEventListener("click", abrir);
   btnCerrar.addEventListener("click", cerrar);
@@ -1080,6 +1100,17 @@ function configurarGuiaUso() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !modal.classList.contains("hidden")) cerrar();
   });
+
+  // Mostrar automáticamente al ingresar la primera vez
+  let oculta = false;
+  try {
+    oculta = localStorage.getItem(GUIDE_STORAGE_KEY) === "1";
+  } catch {
+    oculta = false;
+  }
+  if (!oculta) {
+    abrir();
+  }
 }
 
 // Arranque de la aplicación web
