@@ -987,14 +987,6 @@ function configurarContacto() {
   const lnkGh = document.getElementById("link-github");
   if (c.github) lnkGh.href = c.github; else lnkGh.classList.add("hidden");
 
-  const lnkEm = document.getElementById("link-email");
-  if (c.email) {
-    lnkEm.href = `mailto:${c.email}`;
-    document.getElementById("texto-email").textContent = c.email;
-  } else {
-    lnkEm.classList.add("hidden");
-  }
-
   const modal = document.getElementById("modal-contacto");
   const abrir = () => modal.classList.remove("hidden");
   const cerrar = () => modal.classList.add("hidden");
