@@ -1,5 +1,12 @@
 # MI Router CDMX — Mexico City Transit Optimizer
 
+[![Demo en Vivo](https://img.shields.io/badge/Demo%20en%20Vivo-MI%20Router%20CDMX-E4007C?style=for-the-badge&logo=render&logoColor=white)](https://mi-router-cdmx.onrender.com)
+[![API Docs](https://img.shields.io/badge/API%20REST-Swagger%20UI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://mi-router-cdmx.onrender.com/docs)
+[![CI Tests](https://github.com/Fernandohj/Mexico-City-Transit-Optimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/Fernandohj/Mexico-City-Transit-Optimizer/actions/workflows/ci.yml)
+
+> **Pruébala ahora en vivo:** [https://mi-router-cdmx.onrender.com](https://mi-router-cdmx.onrender.com) · **Documentación API (Swagger):** [https://mi-router-cdmx.onrender.com/docs](https://mi-router-cdmx.onrender.com/docs)  
+> *(Hospedada en el plan gratuito de Render: si lleva inactiva >15 min, la primera carga puede tardar ~25–30 s mientras despierta el contenedor Docker).*
+
 Optimizador multimodal de rutas para la red de transporte público de la **Ciudad de México y Zona Metropolitana del Valle de México**, disponible en **Aplicación Web + API REST (FastAPI + Leaflet + Docker)** y **Aplicación de Escritorio (CustomTkinter + PyInstaller)**, con datos geográficos reales del **GTFS oficial de SEMOVI**.
 
 ---
@@ -122,7 +129,7 @@ python -m unittest discover -s tests -v
 
 ## Flujo de control de versiones (Git)
 
-- **`main`**: contiene siempre la **versión estable más reciente** (`v2.0.0` → `v2.4.0` → `v3.0.0`).
+- **`main`**: contiene siempre la **versión estable más reciente** (`v2.0.0` → `v2.4.0` → `v3.0.3`) con despliegue continuo automático en Render.com.
 - **`Desarrollo`**: rama activa de integración donde se desarrollan y prueban nuevas funciones antes de integrarlas a `main`.
 
 ---
