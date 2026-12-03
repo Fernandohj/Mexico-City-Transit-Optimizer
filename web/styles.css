@@ -811,6 +811,35 @@ a.btn-outline {
   background: #0c111d;
 }
 
+[data-theme="light"] #map {
+  background: #e5e7eb;
+}
+
+/* Tema oscuro elegante sobre OpenStreetMap (sin API key requerida) */
+:root:not([data-theme="light"]) #map .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(94%) saturate(60%);
+}
+
+:root:not([data-theme="light"]) .leaflet-control-zoom a {
+  background: #141c2e;
+  color: #f1f5f9;
+  border-color: #23304a;
+}
+
+:root:not([data-theme="light"]) .leaflet-control-zoom a:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+:root:not([data-theme="light"]) .leaflet-control-attribution {
+  background: rgba(16, 23, 38, 0.82);
+  color: #94a3b8;
+}
+
+:root:not([data-theme="light"]) .leaflet-control-attribution a {
+  color: #7dd3fc;
+}
+
 /* HUD flotante de animación */
 .route-hud {
   position: absolute;
