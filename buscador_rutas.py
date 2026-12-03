@@ -39,6 +39,7 @@ from datos_red_transporte import (
     FARE_CABLEBUS,
     FARE_TREN_LIGERO,
     FARE_SUBURBANO,
+    SUBURBANO_TARIFAS_KM,
     FARE_INTERURBANO,
     FARE_PUMABUS,
     WALK_SPEED_KMH,
@@ -164,11 +165,51 @@ def calcular_tiempo_tramo(nodo_a, nodo_b, sistema: str, tiempo_respaldo: float):
     return tiempo, dist_km
 
 
+def calcular_tarifa_suburbano_por_km(dist_km: float):
+    """
+    Devuelve (tarifa_mxn, etiqueta) oficial del Tren Suburbano según distancia recorrida:
+    - Viaje corto (0 - 12.89 km): $11.50
+    - Viaje medio (12.90 - 25.59 km): $26.50
+    - Viaje largo (> 25.59 km): $40.00
+    """
+    if not SUBURBANO_TARIFAS_KM:
+        return float(FARE_SUBURBANO), "Tarifa base"
+    for tramo in SUBURBANO_TARIFAS_KM:
+        if dist_km <= tramo["max_km"]:
+            return float(tramo["tarifa"]), tramo.get("etiqueta", "")
+    ultimo = SUBURBANO_TARIFAS_KM[-1]
+    return float(ultimo["tarifa"]), ultimo.get("etiqueta", "")
+
+
+def _distancia_suburbano_entre(linea: str, est_a: str, est_b: str) -> float:
+    """Distancia acumulada sobre la vía del Tren Suburbano entre dos estaciones."""
+    if est_a == est_b:
+        return 0.0
+    estaciones = suburbano_lines.get(linea, [])
+    if est_a not in estaciones or est_b not in estaciones:
+        return distancia_haversine_km(
+            obtener_coordenada(linea, est_a),
+            obtener_coordenada(linea, est_b),
+        )
+    i, j = estaciones.index(est_a), estaciones.index(est_b)
+    if i > j:
+        i, j = j, i
+    total = 0.0
+    for k in range(i, j):
+        total += distancia_haversine_km(
+            obtener_coordenada(linea, estaciones[k]),
+            obtener_coordenada(linea, estaciones[k + 1]),
+        )
+    return total
+
+
 def obtener_tarifa_nodo(nodo) -> float:
     """Devuelve la tarifa de entrada en MXN para un nodo (estacion, sistema, linea)."""
     _, sistema, linea = nodo
     if linea in TARIFAS_LINEA:
         return TARIFAS_LINEA[linea]
+    if sistema == "SUBURBANO":
+        return calcular_tarifa_suburbano_por_km(0.0)[0]
     tarifas_sistema = {
         "METRO": FARE_METRO,
         "METROBUS": FARE_METROBUS,
@@ -503,59 +544,74 @@ def encontrar_ruta_mas_rapida(
             "prioridad_usada": prioridad,
         }
 
-    # Heap guarda: (clave_prioridad, tiempo_acumulado, costo_acumulado, nodo)
+    # Heap guarda: (clave_prioridad, tiempo_acumulado, costo_acumulado, estado)
+    # donde estado = (nodo, sub_origen) para tarificar por distancia real el Tren Suburbano
     heap = []
     dist = {}
     prev = {}
 
     for nodo_inicio in nodos_origen:
         costo_inicial = obtener_tarifa_nodo(nodo_inicio)
+        sub_origen_ini = nodo_inicio[0] if nodo_inicio[1] == "SUBURBANO" else None
+        estado_inicial = (nodo_inicio, sub_origen_ini)
         clave_inicial = _clave_prioridad(prioridad, 0.0, costo_inicial)
 
-        if clave_inicial < dist.get(nodo_inicio, (float("inf"),)):
-            dist[nodo_inicio] = clave_inicial
-            prev[nodo_inicio] = None
-            heapq.heappush(heap, (clave_inicial, 0.0, costo_inicial, nodo_inicio))
+        if clave_inicial < dist.get(estado_inicial, (float("inf"),)):
+            dist[estado_inicial] = clave_inicial
+            prev[estado_inicial] = None
+            heapq.heappush(heap, (clave_inicial, 0.0, costo_inicial, estado_inicial))
 
-    mejor_nodo_final = None
+    mejor_estado_final = None
     mejor_tiempo = float("inf")
     mejor_costo = float("inf")
 
     while heap:
-        clave_actual, tiempo_actual, costo_actual, nodo_actual = heapq.heappop(heap)
+        clave_actual, tiempo_actual, costo_actual, estado_actual = heapq.heappop(heap)
+        nodo_actual, sub_origen = estado_actual
 
-        if clave_actual > dist.get(nodo_actual, (float("inf"),)):
+        if clave_actual > dist.get(estado_actual, (float("inf"),)):
             continue
 
         if nodo_actual in nodos_destino:
-            mejor_nodo_final = nodo_actual
+            mejor_estado_final = estado_actual
             mejor_tiempo = tiempo_actual
             mejor_costo = costo_actual
             break
 
         for vecino, tiempo_tramo, etiqueta in grafo[nodo_actual]:
-            costo_tramo = (
-                _calcular_costo_transbordo(nodo_actual, vecino)
-                if etiqueta == "TRANSFER"
-                else 0
-            )
+            if etiqueta == "TRANSFER":
+                costo_tramo = _calcular_costo_transbordo(nodo_actual, vecino)
+                nuevo_sub_origen = vecino[0] if vecino[1] == "SUBURBANO" else None
+            elif etiqueta == "SUBURBANO":
+                origen_sub = sub_origen or nodo_actual[0]
+                d_prev = _distancia_suburbano_entre(nodo_actual[2], origen_sub, nodo_actual[0])
+                d_new = _distancia_suburbano_entre(vecino[2], origen_sub, vecino[0])
+                t_prev, _ = calcular_tarifa_suburbano_por_km(d_prev)
+                t_new, _ = calcular_tarifa_suburbano_por_km(d_new)
+                costo_tramo = max(0.0, t_new - t_prev)
+                nuevo_sub_origen = origen_sub
+            else:
+                costo_tramo = 0
+                nuevo_sub_origen = None
+
             nuevo_tiempo = tiempo_actual + tiempo_tramo
             nuevo_costo = costo_actual + costo_tramo
             nueva_clave = _clave_prioridad(prioridad, nuevo_tiempo, nuevo_costo)
+            nuevo_estado = (vecino, nuevo_sub_origen)
 
-            if nueva_clave < dist.get(vecino, (float("inf"),)):
-                dist[vecino] = nueva_clave
-                prev[vecino] = nodo_actual
-                heapq.heappush(heap, (nueva_clave, nuevo_tiempo, nuevo_costo, vecino))
+            if nueva_clave < dist.get(nuevo_estado, (float("inf"),)):
+                dist[nuevo_estado] = nueva_clave
+                prev[nuevo_estado] = estado_actual
+                heapq.heappush(heap, (nueva_clave, nuevo_tiempo, nuevo_costo, nuevo_estado))
 
-    if mejor_nodo_final is None:
+    if mejor_estado_final is None:
         return None
 
     # --- Reconstruir la ruta ---
     ruta_reversa = []
-    cur = mejor_nodo_final
+    cur = mejor_estado_final
     while cur is not None:
-        ruta_reversa.append(cur)
+        ruta_reversa.append(cur[0])
         cur = prev.get(cur)
 
     ruta_simple = list(reversed(ruta_reversa))
@@ -594,15 +650,17 @@ def encontrar_ruta_mas_rapida(
                 dist_seg_km += d_km
                 distancia_total_km += d_km
             else:
-                segmentos.append(
-                    {
-                        "sistema": cur_sys,
-                        "linea": cur_line,
-                        "estaciones": estaciones_segmento,
-                        "tiempo_min": round(tiempo_seg, 1),
-                        "distancia_km": round(dist_seg_km, 2),
-                    }
-                )
+                seg_dict = {
+                    "sistema": cur_sys,
+                    "linea": cur_line,
+                    "estaciones": estaciones_segmento,
+                    "tiempo_min": round(tiempo_seg, 1),
+                    "distancia_km": round(dist_seg_km, 2),
+                }
+                if cur_sys == "SUBURBANO":
+                    tar_sub, etiq_sub = calcular_tarifa_suburbano_por_km(dist_seg_km)
+                    seg_dict["detalle_tarifa"] = f"{etiq_sub} (${tar_sub:.2f})"
+                segmentos.append(seg_dict)
                 t_transb = _tiempo_arista(nodo_prev, nodo_cur, esperar_transbordo=True)
                 _, metros_cam = calcular_tiempo_transbordo(nodo_prev, nodo_cur)
                 if metros_cam is not None:
@@ -623,15 +681,17 @@ def encontrar_ruta_mas_rapida(
                 tiempo_seg = 0.0
                 dist_seg_km = 0.0
 
-        segmentos.append(
-            {
-                "sistema": cur_sys,
-                "linea": cur_line,
-                "estaciones": estaciones_segmento,
-                "tiempo_min": round(tiempo_seg, 1),
-                "distancia_km": round(dist_seg_km, 2),
-            }
-        )
+        seg_final = {
+            "sistema": cur_sys,
+            "linea": cur_line,
+            "estaciones": estaciones_segmento,
+            "tiempo_min": round(tiempo_seg, 1),
+            "distancia_km": round(dist_seg_km, 2),
+        }
+        if cur_sys == "SUBURBANO":
+            tar_sub, etiq_sub = calcular_tarifa_suburbano_por_km(dist_seg_km)
+            seg_final["detalle_tarifa"] = f"{etiq_sub} (${tar_sub:.2f})"
+        segmentos.append(seg_final)
 
     return {
         "tiempo_min": round(mejor_tiempo, 1),
@@ -639,7 +699,7 @@ def encontrar_ruta_mas_rapida(
         "segmentos": segmentos,
         "transbordos": transbordos,
         "camino_completo": ruta_simple,
-        "costo_mxn": mejor_costo,
+        "costo_mxn": round(mejor_costo, 2),
         "prioridad_usada": prioridad,
     }
 
