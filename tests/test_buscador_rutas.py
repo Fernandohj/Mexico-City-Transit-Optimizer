@@ -536,6 +536,37 @@ class TestBuscadorRutas(unittest.TestCase):
             lista3 = fav.eliminar_favorito("Casa → Escuela", ruta_archivo=ruta_tmp)
             self.assertEqual(lista3, [])
 
+    def test_preferencias_excluir_sistemas_y_caminata_maxima(self):
+        # Excluir Trolebús y Metrobús deja el grafo sin nodos de esos sistemas
+        g_metro, _ = br.construir_grafo(sistemas_excluidos={"TROLEBUS", "METROBUS", "CABLEBUS"})
+        for _, sis, _ in g_metro:
+            self.assertNotIn(sis, ("TROLEBUS", "METROBUS", "CABLEBUS"))
+
+        # Limitar caminata de transbordo a 350 m debe omitir La Raza L3 <-> L5 (~407 m)
+        # pero mantener transbordos cortos como Balderas L1 <-> L3
+        g_corto, _ = br.construir_grafo(max_caminata_transbordo_m=350)
+        vecinos_laraza = [v for v, _, et in g_corto[("La Raza", "METRO", "L3")] if et == "TRANSFER"]
+        self.assertNotIn(("La Raza", "METRO", "L5"), vecinos_laraza)
+
+        vecinos_balderas = [v for v, _, et in g_corto[("Balderas", "METRO", "L1")] if et == "TRANSFER"]
+        self.assertIn(("Balderas", "METRO", "L3"), vecinos_balderas)
+
+    def test_lugares_interes_y_formato_whatsapp(self):
+        self.assertGreaterEqual(len(drt.lugares_interes), 30)
+        for poi in drt.lugares_interes:
+            nodo = (poi["estacion"], poi["sistema"], poi["linea"])
+            self.assertIn(nodo, self.grafo, f"POI apunta a estación inexistente: {poi}")
+
+        ruta = br.encontrar_ruta_mas_rapida(
+            self.grafo, self.indice, "Observatorio", "Universidad", prioridad="rapida"
+        )
+        texto = br.formatear_ruta_whatsapp(ruta, "Observatorio", "Universidad")
+        self.assertIn("*Ruta CDMX*", texto)
+        self.assertIn("Observatorio", texto)
+        self.assertIn("Universidad", texto)
+        self.assertIn("MXN", texto)
+        self.assertIn("MI Router CDMX", texto)
+
 
 if __name__ == "__main__":
     unittest.main()

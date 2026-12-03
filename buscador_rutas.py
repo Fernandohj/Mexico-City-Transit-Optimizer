@@ -281,7 +281,13 @@ def obtener_tramos_en_rango(sistema: str, linea: str, estacion_inicio: str, esta
 # ---------------------------
 # CONSTRUCCIÓN DEL GRAFO
 # ---------------------------
-def construir_grafo(estaciones_cerradas=None, tramos_cerrados=None, rangos_cerrados=None):
+def construir_grafo(
+    estaciones_cerradas=None,
+    tramos_cerrados=None,
+    rangos_cerrados=None,
+    sistemas_excluidos=None,
+    max_caminata_transbordo_m=None,
+):
     """
     Construye el grafo multimodal de transporte con tiempos dinámicos basados en GPS.
 
@@ -291,7 +297,10 @@ def construir_grafo(estaciones_cerradas=None, tramos_cerrados=None, rangos_cerra
     - `rangos_cerrados`: tuplas `(sistema, linea, est_inicio, est_fin)` o
       `(sistema, linea, est_inicio, est_fin, incluir_extremos)` o dicts con llaves
       `sistema`, `linea`, `inicio`, `fin`, `incluir_extremos` (por defecto True).
+    - `sistemas_excluidos`: iterable de códigos de sistema a omitir (ej. `{"TROLEBUS", "CABLEBUS"}`).
+    - `max_caminata_transbordo_m`: límite máximo en metros de caminata permitida por transbordo.
     """
+    excluidos = {s.strip().upper() for s in (sistemas_excluidos or []) if s and str(s).strip()}
     nombres_cerrados = set()
     nodos_cerrados = set()
 
@@ -365,6 +374,8 @@ def construir_grafo(estaciones_cerradas=None, tramos_cerrados=None, rangos_cerra
         grafo[nodo_a].append((nodo_b, tiempo, etiqueta))
 
     def agregar_sistema(lineas_dict, nombre_sistema, tiempo_respaldo):
+        if nombre_sistema in excluidos:
+            return
         for id_linea, estaciones in lineas_dict.items():
             for est in estaciones:
                 if not esta_cerrada(est, nombre_sistema, id_linea):
@@ -419,7 +430,13 @@ def construir_grafo(estaciones_cerradas=None, tramos_cerrados=None, rangos_cerra
             for j in range(i + 1, len(lista_nodos)):
                 a = lista_nodos[i]
                 b = lista_nodos[j]
-                tiempo_transbordo, _ = calcular_tiempo_transbordo(a, b)
+                tiempo_transbordo, metros_cam = calcular_tiempo_transbordo(a, b)
+                if (
+                    max_caminata_transbordo_m is not None
+                    and metros_cam is not None
+                    and metros_cam > max_caminata_transbordo_m
+                ):
+                    continue
                 anadir_arista(a, b, tiempo_transbordo, "TRANSFER")
                 anadir_arista(b, a, tiempo_transbordo, "TRANSFER")
 
@@ -702,6 +719,83 @@ def encontrar_ruta_mas_rapida(
         "costo_mxn": round(mejor_costo, 2),
         "prioridad_usada": prioridad,
     }
+
+
+# ---------------------------
+# FORMATO COMPARTIBLE (WHATSAPP / PORTAPAPELES)
+# ---------------------------
+EMOJIS_SISTEMA = {
+    "METRO": "🚇",
+    "METROBUS": "🚌",
+    "TROLEBUS": "🚎",
+    "CABLEBUS": "🚡",
+    "TREN_LIGERO": "🚋",
+    "SUBURBANO": "🚆",
+    "INTERURBANO": "🚄",
+    "PUMABUS": "🐾",
+}
+
+NOMBRES_SISTEMA_BONITO = {
+    "METRO": "Metro",
+    "METROBUS": "Metrobús",
+    "TROLEBUS": "Trolebús",
+    "CABLEBUS": "Cablebús",
+    "TREN_LIGERO": "Tren Ligero",
+    "SUBURBANO": "Tren Suburbano",
+    "INTERURBANO": "El Insurgente",
+    "PUMABUS": "Pumabús",
+}
+
+
+def formatear_ruta_whatsapp(route_info, origen_texto: str = "", destino_texto: str = "") -> str:
+    """Genera un resumen limpio con emojis listo para pegar en WhatsApp."""
+    if not route_info:
+        return ""
+
+    segmentos = route_info.get("segmentos", [])
+    transbordos = route_info.get("transbordos", [])
+    if not segmentos:
+        return ""
+
+    origen_lbl = origen_texto or segmentos[0]["estaciones"][0]
+    destino_lbl = destino_texto or segmentos[-1]["estaciones"][-1]
+    costo = route_info.get("costo_mxn", 0)
+    costo_txt = f"${int(round(costo))}" if abs(costo - round(costo)) < 0.005 else f"${costo:.2f}"
+
+    lineas = [
+        f"🗺️ *Ruta CDMX* ({route_info.get('prioridad_usada', 'rapida').capitalize()})",
+        f"📍 *{origen_lbl}* → 🏁 *{destino_lbl}*",
+        f"⏱️ {route_info['tiempo_min']} min  |  📏 {route_info.get('distancia_total_km', 0)} km  |  💵 {costo_txt} MXN",
+        "",
+    ]
+
+    for i, seg in enumerate(segmentos, start=1):
+        sis = seg["sistema"]
+        emoji = EMOJIS_SISTEMA.get(sis, "🚉")
+        nom_sis = NOMBRES_SISTEMA_BONITO.get(sis, sis)
+        paradas = max(0, len(seg["estaciones"]) - 1)
+        extra_tarifa = f" · {seg['detalle_tarifa']}" if seg.get("detalle_tarifa") else ""
+        lineas.append(
+            f"{i}. {emoji} *{nom_sis} ({seg['linea']})*: "
+            f"{seg['estaciones'][0]} → {seg['estaciones'][-1]} "
+            f"({paradas} est., ~{seg.get('tiempo_min', 0)} min{extra_tarifa})"
+        )
+        if i <= len(transbordos):
+            tb = transbordos[i - 1]
+            lugar = (
+                tb["desde"]
+                if normalizar(tb["desde"]) == normalizar(tb["hacia"])
+                else f"{tb['desde']} → {tb['hacia']}"
+            )
+            cam = f"~{tb['distancia_m']} m a pie, " if tb.get("distancia_m") is not None else ""
+            costo_extra = f", +${tb['costo_mxn']:.2f}" if tb.get("costo_mxn", 0) % 1 else (
+                f", +${int(tb['costo_mxn'])}" if tb.get("costo_mxn", 0) > 0 else ""
+            )
+            lineas.append(f"   🚶 Transbordo en _{lugar}_ ({cam}~{tb['tiempo_min']} min{costo_extra})")
+
+    lineas.append("")
+    lineas.append("_Generado con MI Router CDMX_")
+    return "\n".join(lineas)
 
 
 # ---------------------------
