@@ -13,7 +13,7 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
-  <link rel="stylesheet" href="/static/styles.css?v=3.0.4" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.1.0" />
 </head>
 <body>
   <!-- Franja superior oficial Movilidad Integrada CDMX -->
@@ -37,11 +37,12 @@
       <div id="header-logos" class="header-logos" title="8 sistemas de transporte integrados"></div>
     </div>
     <div class="header-actions">
+      <button id="btn-guia" class="btn-outline btn-sm" title="Ver guía rápida paso a paso">¿Cómo usar?</button>
       <a href="/docs" target="_blank" rel="noopener" class="btn-outline btn-sm" title="Documentación interactiva Swagger de la API REST">
         API / Docs
       </a>
       <button id="btn-contacto" class="btn-magenta-outline btn-sm">Contacto / Redes</button>
-      <button id="btn-tema" class="btn-outline btn-sm" title="Cambiar entre modo oscuro y claro">☀ Claro</button>
+      <button id="btn-tema" class="btn-outline btn-sm" title="Cambiar entre modo oscuro y claro">Tema Claro</button>
     </div>
   </header>
 
@@ -54,8 +55,8 @@
         <div class="card-header">
           <h2>Planificar Viaje</h2>
           <div class="card-header-btns">
-            <button id="btn-intercambiar" class="btn-magenta-outline btn-xs" title="Intercambiar origen y destino">⇄ Intercambiar</button>
-            <button id="btn-guardar-fav" class="btn-amber-outline btn-xs" title="Guardar ruta en favoritos">★ Guardar</button>
+            <button id="btn-intercambiar" class="btn-magenta-outline btn-xs" title="Intercambiar origen y destino">Intercambiar</button>
+            <button id="btn-guardar-fav" class="btn-amber-outline btn-xs" title="Guardar ruta en favoritos">Guardar</button>
           </div>
         </div>
 
@@ -73,7 +74,7 @@
         <!-- Mini-menú desplegable de Lugares Populares curados -->
         <div class="poi-menu-wrap">
           <button id="btn-toggle-pois" type="button" class="btn-poi-trigger" aria-expanded="false">
-            <span>★ Lugares populares CDMX <small id="poi-count">(39)</small></span>
+            <span>Lugares populares CDMX <small id="poi-count">(39)</small></span>
             <span id="poi-chevron" class="poi-chevron">▾</span>
           </button>
           <div id="panel-pois" class="poi-drawer hidden">
@@ -199,10 +200,10 @@
       <!-- 5. Rutas Favoritas -->
       <section class="card">
         <div class="card-header">
-          <h2 class="amber-title">★ Rutas Favoritas</h2>
+          <h2 class="amber-title">Rutas Favoritas</h2>
         </div>
         <div id="lista-favoritos" class="fav-list">
-          <span class="muted-italic">Aún no tienes rutas guardadas. Usa '★ Guardar' arriba.</span>
+          <span class="muted-italic">Aún no tienes rutas guardadas. Usa 'Guardar' arriba.</span>
         </div>
       </section>
 
@@ -219,7 +220,7 @@
       <div class="map-toolbar">
         <div id="map-layer-toggles" class="layer-toggles"></div>
         <div class="map-controls">
-          <button id="btn-animar" class="btn-primary btn-xs">▶ Animar</button>
+          <button id="btn-animar" class="btn-primary btn-xs">Animar</button>
           <button id="btn-enfocar" class="btn-outline btn-xs">Enfocar</button>
           <button id="btn-centrar" class="btn-outline btn-xs">Red CDMX</button>
         </div>
@@ -241,6 +242,62 @@
       </div>
     </section>
   </main>
+
+  <!-- Modal de Guía Rápida de Uso -->
+  <div id="modal-guia" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titulo-guia">
+    <div class="modal-card modal-card-wide">
+      <div class="mi-stripe" aria-hidden="true">
+        <span style="background:#E4007C"></span>
+        <span style="background:#F26522"></span>
+        <span style="background:#D40D0D"></span>
+        <span style="background:#AD9B0C"></span>
+        <span style="background:#0077C8"></span>
+        <span style="background:#4EC3E0"></span>
+      </div>
+      <div class="modal-body modal-guide-body">
+        <div class="guide-header">
+          <h3 id="titulo-guia">Guía rápida de uso</h3>
+          <p class="creator-desc">Cómo planear cualquier viaje en la red de la CDMX en 4 pasos</p>
+        </div>
+        <ol class="guide-steps">
+          <li class="guide-step">
+            <span class="guide-num" style="background:#16a34a">1</span>
+            <div>
+              <strong>Elige Origen (A) y Destino (B)</strong>
+              <p>Usa los selectores de la izquierda, abre <em>Lugares populares CDMX</em>, busca por nombre o haz clic directo en cualquier estación del mapa.</p>
+            </div>
+          </li>
+          <li class="guide-step">
+            <span class="guide-num" style="background:#E4007C">2</span>
+            <div>
+              <strong>Calcula y visualiza tu ruta</strong>
+              <p>Elige <em>Rápida</em>, <em>Equilibrada</em> o <em>Barata</em> y presiona <strong>Encontrar Ruta</strong>. Verás tiempo, distancia, costo y el recorrido animado estación por estación.</p>
+            </div>
+          </li>
+          <li class="guide-step">
+            <span class="guide-num" style="background:#dc2626">3</span>
+            <div>
+              <strong>Evita cierres o sistemas que no quieras usar</strong>
+              <p>En <em>Cierres</em> bloquea <strong>Una estación</strong> o un <strong>Tramo / Rango</strong> completo. En <em>Preferencias</em> puedes filtrar transportes o limitar caminatas largas.</p>
+            </div>
+          </li>
+          <li class="guide-step">
+            <span class="guide-num" style="background:#0077C8">4</span>
+            <div>
+              <strong>Guarda favoritos y comparte</strong>
+              <p>Presiona <strong>Guardar</strong> para tener tus rutas frecuentes a un clic y usa <strong>Copiar WhatsApp</strong> o <strong>Enviar</strong> para compartir el itinerario.</p>
+            </div>
+          </li>
+        </ol>
+        <div class="guide-tip">
+          <strong>Atajos del mapa:</strong> usa la rueda del mouse para hacer zoom, las casillas superiores para mostrar u ocultar cada sistema y el botón <strong>Animar</strong> para repetir el recorrido.
+        </div>
+        <div class="guide-footer">
+          <button id="btn-cerrar-guia" class="btn-primary btn-sm">Entendido</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal de Contacto / Redes del Creador -->
   <div id="modal-contacto" class="modal-backdrop hidden" role="dialog" aria-modal="true">
@@ -276,6 +333,6 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="/static/app.js?v=3.0.4"></script>
+  <script src="/static/app.js?v=3.1.0"></script>
 </body>
 </html>
