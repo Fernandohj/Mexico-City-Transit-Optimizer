@@ -15,7 +15,7 @@ Todos los sistemas cuentan con coordenadas GPS reales, tarifas diferenciadas, lo
 | **Trolebús** | T1–T13 incl. T5A, T10 Elevado (\$7) y T11 Chalco (\$13) | \$4 MXN | Ejes viales, Iztapalapa y Chalco |
 | **Cablebús** | CB1 (+ ramal Tlalpexco), CB2 y CB3 (4 tramos) | \$7 MXN | Indios Verdes, Constitución de 1917, Santa Marta y Constituyentes |
 | **Tren Ligero** | TL1: Tasqueña ↔ Xochimilco (18 estaciones) | \$3 MXN | Tasqueña (Metro L2 y Trolebús T1/T7/T12) |
-| **Tren Suburbano** | SUB1: Buenavista ↔ Cuautitlán (7 estaciones) | \$11 MXN | Buenavista (Metro LB, MB1/MB3/MB4) y Fortuna (Metro L6 Ferrería) |
+| **Tren Suburbano** | SUB1: Buenavista ↔ Cuautitlán (7 estaciones) | \$11.50 / \$26.50 / \$40 MXN (por km) | Buenavista (Metro LB, MB1/MB3/MB4) y Fortuna (Metro L6 Ferrería) |
 | **Tren Interurbano "El Insurgente"** | INS1: Santa Fe ↔ Lerma ↔ Metepec ↔ Toluca ↔ Zinacantepec | \$60 MXN | Corredor ferroviario poniente CDMX–Toluca |
 | **Pumabús (UNAM)** | PB1–PB11 y PB13 (12 rutas internas en Ciudad Universitaria) | Gratis (\$0) | Metro L3 Universidad, MB1 CU/CCU y Trolebús T7 |
 
@@ -37,7 +37,9 @@ Todos los sistemas cuentan con coordenadas GPS reales, tarifas diferenciadas, lo
   - **Mapa interactivo 100 % offline** con zoom, arrastre, filtros independientes para los 8 sistemas y **selección directa haciendo clic en cualquier estación**.
   - **Animación estación por estación con vehículo tipo Waze:** un ícono dinámico (tren del Metro, Metrobús, Trolebús con astas, cabina de Cablebús, Tren Ligero, Suburbano, tren bala El Insurgente, Pumabús UNAM o peatón en transbordo) recorre la ruta e ilumina cada estación al llegar a ella.
   - **Buscador rápido universal** para elegir Origen (`A`) o Destino (`B`) escribiendo el nombre de cualquier estación sin necesidad de saberse su línea.
-  - **Tarjetas visuales de itinerario** con logos de transporte, escudos oficiales de color y selector de tema (`Oscuro / Claro / Sistema`).
+  - **Rutas Favoritas persistentes (`★`):** guarda tus trayectos frecuentes (ej. *Casa → Trabajo*) y ejecútalos con un clic.
+  - **Tarifas reales por distancia en Tren Suburbano:** calcula automáticamente viaje corto (`0–12.89 km`: \$11.50), viaje medio (`12.90–25.59 km`: \$26.50) y viaje largo (`> 25.59 km`: \$40.00).
+  - **Tarjetas visuales de itinerario** con logos de transporte, escudos oficiales de color, selector de tema (`Oscuro / Claro / Sistema`) y ventana de **Contacto / Redes del creador**.
 
 ---
 
@@ -45,11 +47,12 @@ Todos los sistemas cuentan con coordenadas GPS reales, tarifas diferenciadas, lo
 
 ```text
 Mexico-City-Transit-Optimizer/
-├── interfaz.py              # Aplicación de escritorio (CustomTkinter + tarjetas + buscador)
+├── interfaz.py              # Aplicación de escritorio (CustomTkinter + favoritos + contacto)
 ├── mapa_canvas.py           # Mapa georreferenciado offline, capas y animación paso a paso
-├── iconos_transporte.py     # Logos de los 8 sistemas, escudos de línea y vehículos tipo Waze
-├── buscador_rutas.py        # Grafo multimodal, tiempos GPS, cierres por rango y Dijkstra
-├── datos_red_transporte.py  # Cargador de parámetros, colores y coordenadas desde JSON
+├── iconos_transporte.py     # Logos de los 8 sistemas (incl. Puma UNAM), escudos y vehículos Waze
+├── favoritos.py             # Persistencia local de rutas favoritas (%APPDATA%)
+├── buscador_rutas.py        # Grafo multimodal, tiempos GPS, tarifas Suburbano y Dijkstra
+├── datos_red_transporte.py  # Cargador de parámetros, colores, coordenadas y metadatos desde JSON
 ├── red_transporte.json      # Base de datos unificada (53 líneas, GPS, colores, homónimos, alias)
 ├── interfaz.spec            # Configuración de empaquetado PyInstaller (.exe)
 ├── requirements.txt         # Dependencias de Python (customtkinter, Pillow)

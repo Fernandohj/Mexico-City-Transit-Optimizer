@@ -1,4 +1,5 @@
 import sys
+import webbrowser
 from tkinter import messagebox
 import customtkinter as ctk
 
@@ -14,6 +15,7 @@ from datos_red_transporte import (
     suburbano_lines,
     interurbano_lines,
     pumabus_lines,
+    info_creador,
     obtener_color_linea,
 )
 from buscador_rutas import (
@@ -23,6 +25,7 @@ from buscador_rutas import (
     obtener_estaciones_en_rango,
     obtener_tramos_en_rango,
 )
+from favoritos import cargar_favoritos, agregar_favorito, eliminar_favorito
 from iconos_transporte import obtener_logo_sistema, obtener_escudo_linea
 from mapa_canvas import MapaRedCDMX
 
@@ -178,10 +181,13 @@ def _renderizar_tarjetas_itinerario(info_ruta, prioridad_etiqueta: str):
             justify="left",
         ).pack(anchor="w", pady=(4, 1))
 
-        # Detalle de paradas y km
+        # Detalle de paradas, km y tarifa por distancia (ej. Tren Suburbano)
+        texto_detalle = f"{paradas} {'estación' if paradas == 1 else 'estaciones'}  ·  {seg.get('distancia_km', 0)} km"
+        if seg.get("detalle_tarifa"):
+            texto_detalle += f"  ·  {seg['detalle_tarifa']}"
         ctk.CTkLabel(
             cuerpo,
-            text=f"{paradas} {'estación' if paradas == 1 else 'estaciones'}  ·  {seg.get('distancia_km', 0)} km",
+            text=texto_detalle,
             font=("Arial", 11),
             text_color=("gray40", "#94a3b8"),
         ).pack(anchor="w")
@@ -481,6 +487,202 @@ def reiniciar_todo():
 
 # --- FUNCION PRINCIPAL DE BUSQUEDA ---
 
+def _formatear_mxn(valor: float) -> str:
+    if abs(valor - round(valor)) < 0.005:
+        return f"${int(round(valor))} MXN"
+    return f"${valor:.2f} MXN"
+
+
+def _renderizar_favoritos():
+    for w in frame_lista_favoritos.winfo_children():
+        w.destroy()
+    favs = cargar_favoritos()
+    if not favs:
+        ctk.CTkLabel(
+            frame_lista_favoritos,
+            text="Aún no tienes rutas guardadas. Usa '★ Guardar' arriba.",
+            font=("Arial", 11, "italic"),
+            text_color=("gray45", "#94a3b8"),
+        ).pack(anchor="w", padx=4, pady=4)
+        return
+
+    for fav in favs[:8]:
+        fila = ctk.CTkFrame(frame_lista_favoritos, fg_color=STEP_BG, corner_radius=8)
+        fila.pack(fill="x", pady=2, padx=2)
+
+        nombre = fav.get("nombre", "Favorito")
+        subtxt = f"{fav.get('origen_estacion', '')} → {fav.get('destino_estacion', '')} ({fav.get('prioridad', 'Rápida')})"
+
+        btn_cargar = ctk.CTkButton(
+            fila,
+            text=f"★  {nombre}",
+            anchor="w",
+            height=28,
+            font=("Arial", 11, "bold"),
+            fg_color="transparent",
+            hover_color=("#e2e8f0", "#1e293b"),
+            text_color=MENU_TEXT,
+            command=lambda f=fav: _cargar_y_buscar_favorito(f),
+        )
+        btn_cargar.pack(side="left", fill="x", expand=True, padx=(4, 2), pady=2)
+
+        ctk.CTkButton(
+            fila,
+            text="✕",
+            width=26,
+            height=24,
+            font=("Arial", 10, "bold"),
+            fg_color="transparent",
+            hover_color=("#fee2e2", "#3b151a"),
+            text_color=("#b91c1c", "#f87171"),
+            command=lambda n=nombre: _borrar_favorito(n),
+        ).pack(side="right", padx=(2, 4), pady=2)
+
+        ctk.CTkLabel(
+            frame_lista_favoritos,
+            text=f"    {subtxt}",
+            font=("Arial", 10),
+            text_color=("gray45", "#64748b"),
+        ).pack(anchor="w", padx=6, pady=(0, 3))
+
+
+def _guardar_ruta_actual_como_favorito():
+    orig_est = menu_estacion_origen.get()
+    dest_est = menu_estacion_destino.get()
+    if not orig_est or not dest_est:
+        return
+    dialogo = ctk.CTkInputDialog(
+        text=f"Nombre para esta ruta favorita:\n({orig_est} → {dest_est})",
+        title="Guardar ruta favorita",
+    )
+    nombre = dialogo.get_input()
+    if nombre is None:
+        return
+    agregar_favorito(
+        nombre=nombre.strip() or f"{orig_est} → {dest_est}",
+        origen_sistema=SISTEMA_A_CODIGO[menu_sistema_origen.get()],
+        origen_linea=menu_linea_origen.get(),
+        origen_estacion=orig_est,
+        destino_sistema=SISTEMA_A_CODIGO[menu_sistema_destino.get()],
+        destino_linea=menu_linea_destino.get(),
+        destino_estacion=dest_est,
+        prioridad=seg_prioridad.get(),
+    )
+    _renderizar_favoritos()
+
+
+def _cargar_y_buscar_favorito(fav: dict):
+    seleccionar_en_panel("origen", fav["origen_estacion"], fav["origen_sistema"], fav["origen_linea"])
+    seleccionar_en_panel("destino", fav["destino_estacion"], fav["destino_sistema"], fav["destino_linea"])
+    if fav.get("prioridad") in ("Rápida", "Equilibrada", "Barata"):
+        seg_prioridad.set(fav["prioridad"])
+    buscar_ruta_gui()
+
+
+def _borrar_favorito(nombre: str):
+    eliminar_favorito(nombre)
+    _renderizar_favoritos()
+
+
+def abrir_ventana_contacto():
+    """Muestra la tarjeta de información del proyecto y redes de contacto del creador."""
+    modal = ctk.CTkToplevel(ventana)
+    modal.title("Acerca de — MI Router CDMX")
+    modal.geometry("430x360")
+    modal.resizable(False, False)
+    modal.configure(fg_color=APP_BG)
+    modal.transient(ventana)
+    modal.grab_set()
+
+    # Franja MI superior
+    franja = ctk.CTkFrame(modal, height=5, corner_radius=0, fg_color="transparent")
+    franja.pack(fill="x")
+    for idx_c, col_hex in enumerate([MI_MAGENTA, MI_METRO_NARANJA, MI_METROBUS_ROJO, MI_OLIVO, MI_TROLE_AZUL, MI_CABLE_TURQUESA]):
+        franja.grid_columnconfigure(idx_c, weight=1)
+        ctk.CTkFrame(franja, height=5, corner_radius=0, fg_color=col_hex).grid(row=0, column=idx_c, sticky="ew")
+
+    card = ctk.CTkFrame(modal, fg_color=CARD_BG, border_width=1, border_color=CARD_BORDER, corner_radius=14)
+    card.pack(fill="both", expand=True, padx=16, pady=16)
+
+    nombre_creador = info_creador.get("nombre", "Fernando Hernández Juárez")
+    rol_creador = info_creador.get("rol", "Creador y Desarrollador")
+    url_linkedin = info_creador.get("linkedin", "")
+    url_github = info_creador.get("github", "https://github.com/Fernandohj/Mexico-City-Transit-Optimizer")
+    correo = info_creador.get("email", "")
+
+    ctk.CTkLabel(
+        card,
+        text="MI Router CDMX · v2.3",
+        font=("Arial", 18, "bold"),
+        text_color=(MI_MAGENTA, "#ff5ca8"),
+    ).pack(pady=(16, 2))
+
+    ctk.CTkLabel(
+        card,
+        text=f"Desarrollado por {nombre_creador}",
+        font=("Arial", 13, "bold"),
+    ).pack(pady=(2, 0))
+
+    ctk.CTkLabel(
+        card,
+        text=f"{rol_creador}\nOptimizador multimodal CDMX con datos abiertos GTFS.",
+        font=("Arial", 11),
+        text_color=("gray40", "#94a3b8"),
+        justify="center",
+    ).pack(pady=(2, 14))
+
+    if url_linkedin:
+        ctk.CTkButton(
+            card,
+            text="in   Conectar en LinkedIn",
+            height=36,
+            font=("Arial", 13, "bold"),
+            fg_color="#0A66C2",
+            hover_color="#004182",
+            text_color="#ffffff",
+            command=lambda: webbrowser.open(url_linkedin),
+        ).pack(fill="x", padx=24, pady=4)
+
+    if url_github:
+        ctk.CTkButton(
+            card,
+            text="</>  Ver repositorio en GitHub",
+            height=36,
+            font=("Arial", 13, "bold"),
+            fg_color=("#24292F", "#2d3748"),
+            hover_color=("#1b1f23", "#3b485e"),
+            text_color="#ffffff",
+            command=lambda: webbrowser.open(url_github),
+        ).pack(fill="x", padx=24, pady=4)
+
+    if correo:
+        ctk.CTkButton(
+            card,
+            text=f"✉   {correo}",
+            height=34,
+            font=("Arial", 12, "bold"),
+            fg_color="transparent",
+            border_width=1,
+            border_color=(MI_MAGENTA, "#ff5ca8"),
+            text_color=(MI_MAGENTA, "#ff77b7"),
+            hover_color=("#fce7f3", "#2b1224"),
+            command=lambda: webbrowser.open(f"mailto:{correo}"),
+        ).pack(fill="x", padx=24, pady=4)
+
+    ctk.CTkButton(
+        card,
+        text="Cerrar",
+        width=96,
+        height=28,
+        font=("Arial", 11),
+        fg_color="transparent",
+        border_width=1,
+        border_color=CARD_BORDER,
+        text_color=("gray20", "#cbd5e1"),
+        command=modal.destroy,
+    ).pack(pady=(12, 10))
+
+
 def buscar_ruta_gui():
     sistema_origen = SISTEMA_A_CODIGO[menu_sistema_origen.get()]
     linea_origen = menu_linea_origen.get()
@@ -544,7 +746,7 @@ def buscar_ruta_gui():
         _actualizar_tarjetas_kpi(
             tiempo=f"{info_ruta['tiempo_min']} min",
             distancia=f"{info_ruta.get('distancia_total_km', 0.0)} km",
-            costo=f"${costo:.0f} MXN",
+            costo=_formatear_mxn(costo),
             color_costo=color_kpi_costo,
         )
 
@@ -623,10 +825,24 @@ menu_tema = ctk.CTkSegmentedButton(
     command=cambiar_tema,
     selected_color=MI_MAGENTA,
     selected_hover_color=MI_MAGENTA_HOVER,
-    width=210,
+    width=200,
 )
 menu_tema.set("Oscuro")
-menu_tema.pack(side="right", padx=16, pady=10)
+menu_tema.pack(side="right", padx=(6, 16), pady=10)
+
+ctk.CTkButton(
+    header,
+    text="Contacto / Redes",
+    command=abrir_ventana_contacto,
+    width=128,
+    height=30,
+    font=("Arial", 11, "bold"),
+    fg_color="transparent",
+    border_width=1,
+    border_color=(MI_MAGENTA, "#ff5ca8"),
+    text_color=(MI_MAGENTA, "#ff77b7"),
+    hover_color=("#fce7f3", "#2b1224"),
+).pack(side="right", padx=6, pady=10)
 
 # --- PANEL IZQUIERDO (CONTROLES Y TARJETAS DE ITINERARIO) ---
 panel_izq = ctk.CTkScrollableFrame(ventana, width=465, corner_radius=0, fg_color="transparent")
@@ -642,9 +858,22 @@ hdr_viaje.pack(fill="x", padx=12, pady=(10, 6))
 ctk.CTkLabel(hdr_viaje, text="Planificar Viaje", font=("Arial", 14, "bold")).pack(side="left")
 ctk.CTkButton(
     hdr_viaje,
+    text="★ Guardar",
+    command=_guardar_ruta_actual_como_favorito,
+    width=82,
+    height=26,
+    font=("Arial", 11, "bold"),
+    fg_color="transparent",
+    border_width=1,
+    border_color=("#d97706", "#f59e0b"),
+    text_color=("#b45309", "#fbbf24"),
+    hover_color=("#fef3c7", "#33260b"),
+).pack(side="right", padx=(6, 0))
+ctk.CTkButton(
+    hdr_viaje,
     text="⇄ Intercambiar",
     command=intercambiar_origen_destino,
-    width=108,
+    width=104,
     height=26,
     font=("Arial", 11, "bold"),
     fg_color="transparent",
@@ -877,6 +1106,42 @@ lbl_lista_bloqueadas = ctk.CTkLabel(
     justify="left",
 )
 lbl_lista_bloqueadas.pack(anchor="w", padx=12, pady=(0, 10))
+
+# 4) Tarjeta Rutas Favoritas (guardadas localmente)
+card_favs = ctk.CTkFrame(panel_izq, fg_color=CARD_BG, border_width=1, border_color=CARD_BORDER, corner_radius=12)
+card_favs.pack(fill="x", padx=4, pady=(0, 8))
+
+ctk.CTkLabel(
+    card_favs,
+    text="★ Rutas Favoritas",
+    font=("Arial", 13, "bold"),
+    text_color=("#b45309", "#fbbf24"),
+).pack(anchor="w", padx=12, pady=(10, 4))
+
+frame_lista_favoritos = ctk.CTkFrame(card_favs, fg_color="transparent")
+frame_lista_favoritos.pack(fill="x", padx=10, pady=(0, 10))
+_renderizar_favoritos()
+
+# Pie de crédito discreto con acceso rápido a redes del creador
+footer_creador = ctk.CTkFrame(panel_izq, fg_color="transparent")
+footer_creador.pack(fill="x", padx=8, pady=(2, 8))
+ctk.CTkLabel(
+    footer_creador,
+    text=f"Creado por {info_creador.get('nombre', 'Fernando Hernández Juárez')}",
+    font=("Arial", 10),
+    text_color=("gray45", "#64748b"),
+).pack(side="left")
+ctk.CTkButton(
+    footer_creador,
+    text="LinkedIn / GitHub",
+    command=abrir_ventana_contacto,
+    width=105,
+    height=22,
+    font=("Arial", 10, "bold"),
+    fg_color="transparent",
+    hover_color=("#e2e8f0", "#1e293b"),
+    text_color=(MI_MAGENTA, "#ff69b4"),
+).pack(side="right")
 
 # --- PANEL DERECHO (MAPA INTERACTIVO CDMX CON VEHICULO ANIMADO) ---
 mapa_red = MapaRedCDMX(

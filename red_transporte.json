@@ -40,7 +40,7 @@
     "TIME_INTERURBANO": 8.0,
     "TIME_PUMABUS": 1.5,
     "FARE_TREN_LIGERO": 3,
-    "FARE_SUBURBANO": 11,
+    "FARE_SUBURBANO": 11.5,
     "FARE_INTERURBANO": 60,
     "FARE_PUMABUS": 0,
     "SPEED_TREN_LIGERO_KMH": 26.0,
@@ -50,7 +50,24 @@
     "DWELL_TREN_LIGERO_MIN": 0.5,
     "DWELL_SUBURBANO_MIN": 0.8,
     "DWELL_INTERURBANO_MIN": 1.0,
-    "DWELL_PUMABUS_MIN": 0.35
+    "DWELL_PUMABUS_MIN": 0.35,
+    "SUBURBANO_TARIFAS_KM": [
+      {
+        "max_km": 12.89,
+        "tarifa": 11.5,
+        "etiqueta": "Viaje corto"
+      },
+      {
+        "max_km": 25.59,
+        "tarifa": 26.5,
+        "etiqueta": "Viaje medio"
+      },
+      {
+        "max_km": 999.0,
+        "tarifa": 40.0,
+        "etiqueta": "Viaje largo"
+      }
+    ]
   },
   "homonimos_por_zona": {
     "16 de septiembre": [
@@ -7509,5 +7526,12 @@
         -99.10804
       ]
     }
+  },
+  "creador": {
+    "nombre": "Fernando Hernández Juárez",
+    "rol": "Creador y Desarrollador",
+    "github": "https://github.com/Fernandohj/Mexico-City-Transit-Optimizer",
+    "linkedin": "https://www.linkedin.com/in/fernando-hernandez-juarez",
+    "email": "hernandezj.fernando.p8@gmail.com"
   }
 }

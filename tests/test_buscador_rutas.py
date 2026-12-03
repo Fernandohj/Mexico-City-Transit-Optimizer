@@ -1,9 +1,12 @@
 import math
+import os
 import re
+import tempfile
 import unittest
 
 import buscador_rutas as br
 import datos_red_transporte as drt
+import favoritos as fav
 
 
 class TestBuscadorRutas(unittest.TestCase):
@@ -408,14 +411,26 @@ class TestBuscadorRutas(unittest.TestCase):
         self.assertIsNotNone(ruta_tl)
         self.assertEqual(ruta_tl["costo_mxn"], 8)
 
-        # 2) Tren Suburbano: Cuautitlán -> Metro L6 Ferrería (transbordo en Fortuna)
+        # 2) Tren Suburbano: tarifa oficial por distancia (corto <=12.89 km: $11.50, medio <=25.59 km: $26.50)
         self.assertTrue(
             self._tiene_transbordo_directo(
                 ("Fortuna", "SUBURBANO", "SUB1"),
                 ("Ferrería/Arena Ciudad de México", "METRO", "L6"),
             )
         )
-        ruta_sub = br.encontrar_ruta_mas_rapida(
+        ruta_sub_corto = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Buenavista",
+            "Tlalnepantla",
+            prioridad="rapida",
+            nodo_origen_especifico=("Buenavista", "SUBURBANO", "SUB1"),
+            nodo_destino_especifico=("Tlalnepantla", "SUBURBANO", "SUB1"),
+        )
+        self.assertIsNotNone(ruta_sub_corto)
+        self.assertEqual(ruta_sub_corto["costo_mxn"], 11.5)
+
+        ruta_sub_medio = br.encontrar_ruta_mas_rapida(
             self.grafo,
             self.indice,
             "Cuautitlán",
@@ -424,8 +439,21 @@ class TestBuscadorRutas(unittest.TestCase):
             nodo_origen_especifico=("Cuautitlán", "SUBURBANO", "SUB1"),
             nodo_destino_especifico=("Buenavista", "SUBURBANO", "SUB1"),
         )
-        self.assertIsNotNone(ruta_sub)
-        self.assertEqual(ruta_sub["costo_mxn"], 11)
+        self.assertIsNotNone(ruta_sub_medio)
+        self.assertEqual(ruta_sub_medio["costo_mxn"], 26.5)
+
+        ruta_sub_norte_corto = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            "Lechería",
+            "Cuautitlán",
+            prioridad="rapida",
+            nodo_origen_especifico=("Lechería", "SUBURBANO", "SUB1"),
+            nodo_destino_especifico=("Cuautitlán", "SUBURBANO", "SUB1"),
+        )
+        self.assertIsNotNone(ruta_sub_norte_corto)
+        self.assertEqual(ruta_sub_norte_corto["costo_mxn"], 11.5)
+        self.assertEqual(br.calcular_tarifa_suburbano_por_km(30.0)[0], 40.0)
 
         # 3) Tren Interurbano "El Insurgente": Santa Fe -> Zinacantepec ($60)
         ruta_ins = br.encontrar_ruta_mas_rapida(
@@ -478,6 +506,35 @@ class TestBuscadorRutas(unittest.TestCase):
                 ("Fortuna", "TROLEBUS", "T5"),
             )
         )
+
+    def test_favoritos_crud_persistente(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta_tmp = os.path.join(tmp, "favoritos.json")
+            self.assertEqual(fav.cargar_favoritos(ruta_tmp), [])
+
+            lista = fav.agregar_favorito(
+                "Casa → Escuela",
+                "METRO", "L1", "Observatorio",
+                "METRO", "L3", "Universidad",
+                "Rápida",
+                ruta_archivo=ruta_tmp,
+            )
+            self.assertEqual(len(lista), 1)
+            self.assertEqual(fav.cargar_favoritos(ruta_tmp)[0]["nombre"], "Casa → Escuela")
+
+            # Actualizar mismo nombre no duplica
+            lista2 = fav.agregar_favorito(
+                "Casa → Escuela",
+                "METRO", "L1", "Observatorio",
+                "METRO", "L3", "Copilco",
+                "Barata",
+                ruta_archivo=ruta_tmp,
+            )
+            self.assertEqual(len(lista2), 1)
+            self.assertEqual(lista2[0]["destino_estacion"], "Copilco")
+
+            lista3 = fav.eliminar_favorito("Casa → Escuela", ruta_archivo=ruta_tmp)
+            self.assertEqual(lista3, [])
 
 
 if __name__ == "__main__":

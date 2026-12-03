@@ -63,7 +63,15 @@ if _datos:
     FARE_TROLEBUS = params.get("FARE_TROLEBUS", 4)
     FARE_CABLEBUS = params.get("FARE_CABLEBUS", 7)
     FARE_TREN_LIGERO = params.get("FARE_TREN_LIGERO", 3)
-    FARE_SUBURBANO = params.get("FARE_SUBURBANO", 11)
+    FARE_SUBURBANO = params.get("FARE_SUBURBANO", 11.5)
+    SUBURBANO_TARIFAS_KM = params.get(
+        "SUBURBANO_TARIFAS_KM",
+        [
+            {"max_km": 12.89, "tarifa": 11.5, "etiqueta": "Viaje corto"},
+            {"max_km": 25.59, "tarifa": 26.5, "etiqueta": "Viaje medio"},
+            {"max_km": 999.0, "tarifa": 40.0, "etiqueta": "Viaje largo"},
+        ],
+    )
     FARE_INTERURBANO = params.get("FARE_INTERURBANO", 60)
     FARE_PUMABUS = params.get("FARE_PUMABUS", 0)
     MAX_DISPLAY = params.get("MAX_DISPLAY", 600)
@@ -102,6 +110,7 @@ if _datos:
     transbordos_alias = _datos.get("transbordos_alias", [])
     colores_lineas = _datos.get("colores_lineas", {})
     coordenadas_estaciones = _datos.get("coordenadas", {})
+    info_creador = _datos.get("creador", {})
 
     lineas = _datos.get("lineas", {})
     metro_lines = lineas.get("metro_lines", {})
@@ -117,6 +126,7 @@ else:
     TIME_TREN_LIGERO = TIME_SUBURBANO = TIME_INTERURBANO = TIME_PUMABUS = TRANSFER_PENALTY = 0
     FARE_METRO = FARE_METROBUS = FARE_TROLEBUS = FARE_CABLEBUS = 0
     FARE_TREN_LIGERO = FARE_SUBURBANO = FARE_INTERURBANO = FARE_PUMABUS = MAX_DISPLAY = 0
+    SUBURBANO_TARIFAS_KM = []
     WALK_SPEED_KMH = 4.5
     WALK_DETOUR_FACTOR = 1.25
     TRANSFER_BASE_SAME_SYSTEM = 2.5
@@ -143,6 +153,7 @@ else:
     transbordos_alias = []
     colores_lineas = {}
     coordenadas_estaciones = {}
+    info_creador = {}
     metro_lines = {}
     metrobus_lines = {}
     trolebus_lines = {}
