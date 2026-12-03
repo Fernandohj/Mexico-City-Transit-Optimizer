@@ -4,10 +4,10 @@ from PyInstaller.utils.hooks import collect_data_files
 ctk_datas = collect_data_files('customtkinter')
 
 a = Analysis(
-    ['interfaz.py'],
-    pathex=[],
+    ['src/desktop/interfaz.py'],
+    pathex=['.'],
     binaries=[],
-    datas=[('red_transporte.json', '.')] + ctk_datas,
+    datas=[('data/red_transporte.json', 'data')] + ctk_datas,
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

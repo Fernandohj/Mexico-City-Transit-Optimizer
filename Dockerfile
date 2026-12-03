@@ -12,8 +12,11 @@ WORKDIR /app
 COPY requirements-web.txt .
 RUN pip install --no-cache-dir -r requirements-web.txt
 
-# Copiar motor, datos, API y frontend web
-COPY red_transporte.json datos_red_transporte.py buscador_rutas.py api.py ./
+# Copiar base de datos, motor, API y frontend web
+COPY data ./data
+COPY src/__init__.py ./src/__init__.py
+COPY src/core ./src/core
+COPY src/api ./src/api
 COPY web ./web
 
 # Ejecutar como usuario sin privilegios (buena práctica de seguridad en producción)
@@ -23,4 +26,4 @@ USER appuser
 EXPOSE 8000
 
 # Respeta la variable PORT inyectada por Render / Railway / Fly.io
-CMD ["sh", "-c", "uvicorn api:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "uvicorn src.api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

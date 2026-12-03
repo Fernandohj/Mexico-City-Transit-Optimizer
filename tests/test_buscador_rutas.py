@@ -4,9 +4,9 @@ import re
 import tempfile
 import unittest
 
-import buscador_rutas as br
-import datos_red_transporte as drt
-import favoritos as fav
+from src.core import buscador_rutas as br
+from src.core import datos_red_transporte as drt
+from src.desktop import favoritos as fav
 
 
 class TestBuscadorRutas(unittest.TestCase):

@@ -13,15 +13,19 @@ import os
 import sys
 
 
-def _obtener_ruta_base() -> str:
-    """Devuelve la carpeta base del proyecto o el directorio temporal de PyInstaller."""
+def _obtener_ruta_json() -> str:
+    """Resuelve la ruta de data/red_transporte.json en entorno normal o PyInstaller."""
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-        return sys._MEIPASS
-    return os.path.dirname(os.path.abspath(__file__))
+        candidato = os.path.join(sys._MEIPASS, "data", "red_transporte.json")
+        if os.path.exists(candidato):
+            return candidato
+        return os.path.join(sys._MEIPASS, "red_transporte.json")
+    raiz_proyecto = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return os.path.join(raiz_proyecto, "data", "red_transporte.json")
 
 
-RUTA_ACTUAL = _obtener_ruta_base()
-RUTA_JSON = os.path.join(RUTA_ACTUAL, "red_transporte.json")
+RUTA_JSON = _obtener_ruta_json()
+RUTA_ACTUAL = os.path.dirname(RUTA_JSON)
 ERROR_CARGA = None
 
 

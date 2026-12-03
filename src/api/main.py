@@ -21,13 +21,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-import buscador_rutas as br
-import datos_red_transporte as drt
+from src.core import buscador_rutas as br
+from src.core import datos_red_transporte as drt
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WEB_DIR = os.path.join(BASE_DIR, "web")
 
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.2.0"
 
 app = FastAPI(
     title="MI Router CDMX API",
