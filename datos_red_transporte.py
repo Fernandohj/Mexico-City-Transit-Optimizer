@@ -111,6 +111,7 @@ if _datos:
     colores_lineas = _datos.get("colores_lineas", {})
     coordenadas_estaciones = _datos.get("coordenadas", {})
     info_creador = _datos.get("creador", {})
+    lugares_interes = _datos.get("lugares_interes", [])
 
     lineas = _datos.get("lineas", {})
     metro_lines = lineas.get("metro_lines", {})
@@ -154,6 +155,7 @@ else:
     colores_lineas = {}
     coordenadas_estaciones = {}
     info_creador = {}
+    lugares_interes = []
     metro_lines = {}
     metrobus_lines = {}
     trolebus_lines = {}

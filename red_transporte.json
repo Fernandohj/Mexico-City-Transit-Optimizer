@@ -7533,5 +7533,280 @@
     "github": "https://github.com/Fernandohj/Mexico-City-Transit-Optimizer",
     "linkedin": "https://www.linkedin.com/in/fernando-hernandez-juarez",
     "email": "hernandezj.fernando.p8@gmail.com"
-  }
+  },
+  "lugares_interes": [
+    {
+      "nombre": "Aeropuerto AICM (Terminal 1)",
+      "aliases": "aeropuerto terminal 1 vuelos aicm",
+      "sistema": "METRO",
+      "linea": "L5",
+      "estacion": "Terminal Aérea"
+    },
+    {
+      "nombre": "Aeropuerto AICM (Terminal 2 / acceso)",
+      "aliases": "aeropuerto terminal 2 t2 vuelos aicm",
+      "sistema": "METRO",
+      "linea": "L5",
+      "estacion": "Pantitlán"
+    },
+    {
+      "nombre": "Ángel de la Independencia",
+      "aliases": "angel independencia reforma monumento",
+      "sistema": "METROBUS",
+      "linea": "MB7",
+      "estacion": "El Ángel"
+    },
+    {
+      "nombre": "Zócalo / Palacio Nacional / Catedral",
+      "aliases": "zocalo centro historico palacio nacional catedral templo mayor",
+      "sistema": "METRO",
+      "linea": "L2",
+      "estacion": "Zócalo/Tenochtitlan"
+    },
+    {
+      "nombre": "Palacio de Bellas Artes / Alameda",
+      "aliases": "bellas artes alameda central torre latinoamericana",
+      "sistema": "METRO",
+      "linea": "L2",
+      "estacion": "Bellas Artes"
+    },
+    {
+      "nombre": "Torre Latinoamericana / Barrio Chino",
+      "aliases": "torre latino barrio chino madero",
+      "sistema": "METRO",
+      "linea": "L8",
+      "estacion": "San Juan de Letrán"
+    },
+    {
+      "nombre": "Basílica de Guadalupe (La Villa)",
+      "aliases": "basilica guadalupe virgen villa tepeyac",
+      "sistema": "METRO",
+      "linea": "L6",
+      "estacion": "La Villa-Basílica"
+    },
+    {
+      "nombre": "Estadio Azteca (Estadio Banorte)",
+      "aliases": "estadio azteca banorte futbol america",
+      "sistema": "TREN_LIGERO",
+      "linea": "TL1",
+      "estacion": "Estadio Azteca"
+    },
+    {
+      "nombre": "Estadio GNP / Foro Sol / Autódromo",
+      "aliases": "foro sol estadio gnp autodromo hermanos rodriguez conciertos",
+      "sistema": "METRO",
+      "linea": "L9",
+      "estacion": "Ciudad Deportiva"
+    },
+    {
+      "nombre": "Palacio de los Deportes",
+      "aliases": "palacio deportes conciertos eventos",
+      "sistema": "METRO",
+      "linea": "L9",
+      "estacion": "Velódromo"
+    },
+    {
+      "nombre": "Arena Ciudad de México",
+      "aliases": "arena cdmx conciertos eventos azcapotzalco",
+      "sistema": "METRO",
+      "linea": "L6",
+      "estacion": "Ferrería/Arena Ciudad de México"
+    },
+    {
+      "nombre": "Auditorio Nacional",
+      "aliases": "auditorio nacional conciertos reforma polanco",
+      "sistema": "METRO",
+      "linea": "L7",
+      "estacion": "Auditorio"
+    },
+    {
+      "nombre": "Museo Nacional de Antropología",
+      "aliases": "museo antropologia chapultepec reforma",
+      "sistema": "METROBUS",
+      "linea": "MB7",
+      "estacion": "Antropología"
+    },
+    {
+      "nombre": "Bosque y Castillo de Chapultepec / Zoológico",
+      "aliases": "castillo chapultepec bosque zoologico lago",
+      "sistema": "METRO",
+      "linea": "L1",
+      "estacion": "Chapultepec"
+    },
+    {
+      "nombre": "Complejo Cultural Los Pinos",
+      "aliases": "los pinos chapultepec cultura",
+      "sistema": "CABLEBUS",
+      "linea": "CB3",
+      "estacion": "Los Pinos / Constituyentes"
+    },
+    {
+      "nombre": "UNAM / Ciudad Universitaria (Metro)",
+      "aliases": "unam cu universidad rectoria facultades",
+      "sistema": "METRO",
+      "linea": "L3",
+      "estacion": "Universidad"
+    },
+    {
+      "nombre": "Estadio Olímpico Universitario (UNAM)",
+      "aliases": "estadio olimpico universitario pumas unam cu",
+      "sistema": "METROBUS",
+      "linea": "MB1",
+      "estacion": "Ciudad Universitaria"
+    },
+    {
+      "nombre": "MUAC / Universum / Zona Cultural UNAM",
+      "aliases": "muac universum sala nezahualcoyotl ccu unam",
+      "sistema": "METROBUS",
+      "linea": "MB1",
+      "estacion": "Centro Cultural Universitario"
+    },
+    {
+      "nombre": "IPN Zacatenco / ESCOM / Planetario",
+      "aliases": "ipn politecnico zacatenco escom esime planetario",
+      "sistema": "METRO",
+      "linea": "L5",
+      "estacion": "Politécnico"
+    },
+    {
+      "nombre": "Cineteca Nacional (Xoco)",
+      "aliases": "cineteca nacional cine xoco coyoacan",
+      "sistema": "METRO",
+      "linea": "L3",
+      "estacion": "Coyoacán"
+    },
+    {
+      "nombre": "Cineteca Nacional Chapultepec",
+      "aliases": "cineteca chapultepec bodega arte",
+      "sistema": "CABLEBUS",
+      "linea": "CB3",
+      "estacion": "Cineteca Nacional / Bodega de Arte"
+    },
+    {
+      "nombre": "Centro de Coyoacán / Museo Frida Kahlo",
+      "aliases": "coyoacan centro frida kahlo casa azul viveros",
+      "sistema": "METRO",
+      "linea": "L3",
+      "estacion": "Viveros"
+    },
+    {
+      "nombre": "Xochimilco / Embarcaderos y Trajineras",
+      "aliases": "xochimilco trajineras embarcaderos canales",
+      "sistema": "TREN_LIGERO",
+      "linea": "TL1",
+      "estacion": "Xochimilco"
+    },
+    {
+      "nombre": "Monumento a la Revolución",
+      "aliases": "monumento revolucion tabacalera plaza republica",
+      "sistema": "METRO",
+      "linea": "L2",
+      "estacion": "Revolución"
+    },
+    {
+      "nombre": "World Trade Center (WTC) / Pepsi Center",
+      "aliases": "wtc world trade center pepsi center napoles",
+      "sistema": "METROBUS",
+      "linea": "MB1",
+      "estacion": "Poliforum"
+    },
+    {
+      "nombre": "Centro Santa Fe / Zona Corporativa",
+      "aliases": "santa fe centro comercial parque mexicana ibero",
+      "sistema": "INTERURBANO",
+      "linea": "INS1",
+      "estacion": "Santa Fe"
+    },
+    {
+      "nombre": "Central de Autobuses del Norte",
+      "aliases": "central norte camiones autobuses terminal",
+      "sistema": "METRO",
+      "linea": "L5",
+      "estacion": "Autobuses del Norte"
+    },
+    {
+      "nombre": "Central de Autobuses TAPO (Oriente)",
+      "aliases": "tapo central oriente camiones autobuses",
+      "sistema": "METRO",
+      "linea": "L1",
+      "estacion": "San Lázaro"
+    },
+    {
+      "nombre": "Central de Autobuses del Sur (Tasqueña)",
+      "aliases": "central sur tasquena camiones autobuses",
+      "sistema": "METRO",
+      "linea": "L2",
+      "estacion": "Tasqueña"
+    },
+    {
+      "nombre": "Central de Autobuses Poniente (Observatorio)",
+      "aliases": "central poniente observatorio camiones autobuses",
+      "sistema": "METRO",
+      "linea": "L1",
+      "estacion": "Observatorio"
+    },
+    {
+      "nombre": "Plaza Garibaldi (Mariachis)",
+      "aliases": "garibaldi mariachis plaza lagunilla",
+      "sistema": "METRO",
+      "linea": "L8",
+      "estacion": "Garibaldi / Lagunilla"
+    },
+    {
+      "nombre": "Parque Bicentenario",
+      "aliases": "parque bicentenario azcapotzalco refineria",
+      "sistema": "METRO",
+      "linea": "L7",
+      "estacion": "Refinería"
+    },
+    {
+      "nombre": "Centro Comercial Perisur",
+      "aliases": "perisur plaza compras sur",
+      "sistema": "METROBUS",
+      "linea": "MB1",
+      "estacion": "Perisur"
+    },
+    {
+      "nombre": "Polanco / Museo Soumaya / Acuario Inbursa",
+      "aliases": "polanco soumaya jumex acuario inbursa antara masaryk",
+      "sistema": "METRO",
+      "linea": "L7",
+      "estacion": "Polanco"
+    },
+    {
+      "nombre": "Roma Norte / Fuente de Cibeles",
+      "aliases": "roma norte cibeles insurgentes glorieta",
+      "sistema": "METRO",
+      "linea": "L1",
+      "estacion": "Insurgentes"
+    },
+    {
+      "nombre": "Condesa / Parque México",
+      "aliases": "condesa parque mexico hipodromo chilpancingo",
+      "sistema": "METRO",
+      "linea": "L9",
+      "estacion": "Chilpancingo"
+    },
+    {
+      "nombre": "Hospital Siglo XXI (IMSS)",
+      "aliases": "hospital siglo xxi imss centro medico",
+      "sistema": "METRO",
+      "linea": "L3",
+      "estacion": "Centro Médico"
+    },
+    {
+      "nombre": "UAM Iztapalapa",
+      "aliases": "uam iztapalapa universidad",
+      "sistema": "METRO",
+      "linea": "L8",
+      "estacion": "UAM-I"
+    },
+    {
+      "nombre": "UAM Azcapotzalco",
+      "aliases": "uam azcapotzalco universidad",
+      "sistema": "METRO",
+      "linea": "L6",
+      "estacion": "UAM-Azcapotzalco"
+    }
+  ]
 }
