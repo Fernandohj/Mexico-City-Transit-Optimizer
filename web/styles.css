@@ -594,11 +594,25 @@ a.btn-outline {
 }
 
 /* Rangos y bloqueos */
+.segmented-2 {
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 8px;
+}
+
+.segmented-danger .seg-btn.active {
+  background: #dc2626;
+  color: #ffffff;
+}
+
 .range-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
   margin: 6px 0;
+}
+
+.range-grid.single {
+  grid-template-columns: 1fr;
 }
 
 .range-grid label {

@@ -13,7 +13,7 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
-  <link rel="stylesheet" href="/static/styles.css?v=3.0.1" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.0.3" />
 </head>
 <body>
   <!-- Franja superior oficial Movilidad Integrada CDMX -->
@@ -140,23 +140,27 @@
       <!-- 3. Cierres (Estación o Rango) -->
       <section class="card">
         <div class="card-header">
-          <h2>Cierres (Estación o Rango)</h2>
+          <h2>Cierres (Estación o Tramo)</h2>
           <div class="endpoint-badges" id="badges-bloqueo"></div>
+        </div>
+        <div class="segmented segmented-2 segmented-danger" id="seg-modo-bloq">
+          <button class="seg-btn active" data-modo="estacion" type="button">Una estación</button>
+          <button class="seg-btn" data-modo="tramo" type="button">Tramo / Rango</button>
         </div>
         <div class="select-row-2">
           <select id="sel-sis-bloq"></select>
           <select id="sel-lin-bloq"></select>
         </div>
-        <div class="range-grid">
-          <label><span>Desde:</span><select id="sel-est-bloq-ini"></select></label>
-          <label><span>Hasta:</span><select id="sel-est-bloq-fin"></select></label>
+        <div class="range-grid single" id="grid-bloq-estaciones">
+          <label><span id="lbl-bloq-ini">Estación:</span><select id="sel-est-bloq-ini"></select></label>
+          <label id="wrap-bloq-fin" class="hidden"><span>Hasta:</span><select id="sel-est-bloq-fin"></select></label>
         </div>
-        <label class="check-inline">
+        <label class="check-inline hidden" id="wrap-chk-extremos">
           <input type="checkbox" id="chk-extremos" checked />
-          <span>Cerrar también estaciones extremas del rango</span>
+          <span>Cerrar también estaciones extremas del tramo</span>
         </label>
         <div class="action-row">
-          <button id="btn-aplicar-bloq" class="btn-danger">Aplicar bloqueo</button>
+          <button id="btn-aplicar-bloq" class="btn-danger">Bloquear Estación</button>
           <button id="btn-limpiar-bloq" class="btn-outline">Limpiar</button>
         </div>
         <div id="lista-bloqueos" class="chips-list">
@@ -249,9 +253,6 @@
           <a id="link-github" href="#" target="_blank" rel="noopener" class="social-btn btn-github">
             <span>&lt;/&gt;</span> Ver repositorio en GitHub
           </a>
-          <a id="link-email" href="#" class="social-btn btn-email">
-            <span>✉</span> <span id="texto-email">Enviar correo</span>
-          </a>
         </div>
         <button id="btn-cerrar-modal" class="btn-outline btn-sm modal-close">Cerrar</button>
       </div>
@@ -263,6 +264,6 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="/static/app.js?v=3.0.1"></script>
+  <script src="/static/app.js?v=3.0.3"></script>
 </body>
 </html>
