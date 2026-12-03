@@ -51,9 +51,7 @@ def _cargar_fuente(size_px: int):
     return ImageFont.load_default()
 
 
-# ------------------------------------------------------------
-# 1) LOGOS DE SISTEMAS Y ESCUDOS DE LÍNEA (CTkImage con Pillow)
-# ------------------------------------------------------------
+# Logos de sistemas y escudos de línea (CTkImage con Pillow)
 @lru_cache(maxsize=64)
 def _crear_pil_logo_sistema(sistema: str, size: int = 26) -> Image.Image:
     sis = (sistema or "METRO").upper()
@@ -90,7 +88,7 @@ def _crear_pil_logo_sistema(sistema: str, size: int = 26) -> Image.Image:
             d.ellipse((s * wx - rr, s * 0.70 - rr, s * wx + rr, s * 0.70 + rr), fill="#ffffff", outline=bg, width=max(1, int(s * 0.025)))
 
     elif sis == "TROLEBUS":
-        # Trolebús con astas en diagonal + rayo eléctrico ⚡
+        # Trolebús con astas en diagonal y rayo eléctrico
         lw = max(2, int(s * 0.05))
         d.line([(s * 0.18, s * 0.15), (s * 0.82, s * 0.15)], fill="#bae6fd", width=max(2, int(s * 0.04)))
         d.line([(s * 0.44, s * 0.35), (s * 0.28, s * 0.15)], fill="#ffffff", width=lw)
@@ -282,9 +280,7 @@ def obtener_escudo_linea(linea: str, sistema: str = "", width: int = 44, height:
     return _cache_ctk_escudos[clave]
 
 
-# ------------------------------------------------------------
-# 2) VEHÍCULOS ANIMADOS TIPO WAZE (SILUETA ÚNICA POR TRANSPORTE)
-# ------------------------------------------------------------
+# Vehículos animados sobre el mapa (silueta única por transporte)
 def dibujar_vehiculo_canvas(canvas, cx: float, cy: float, sistema: str, color_linea: str, es_transbordo: bool = False):
     """
     Dibuja un ícono tipo Waze único y reconocible para cada uno de los 8 transportes
@@ -333,7 +329,7 @@ def dibujar_vehiculo_canvas(canvas, cx: float, cy: float, sistema: str, color_li
             canvas.create_oval(cx + wx - 2.4, cy + 3.0, cx + wx + 2.4, cy + 7.8, fill="#0f172a", outline="#e2e8f0", width=1.1)
 
     elif sis == "TROLEBUS":
-        # Trolebús eléctrico azul con 2 astas a catenaria + rayo ⚡
+        # Trolebús eléctrico azul con astas a catenaria y rayo eléctrico
         canvas.create_line(cx - 9.5, cy - 11.2, cx + 9.5, cy - 11.2, fill="#bae6fd", width=1.2)
         canvas.create_line(cx - 2.0, cy - 5.5, cx - 6.8, cy - 11.2, fill="#ffffff", width=1.7)
         canvas.create_line(cx + 3.0, cy - 5.5, cx - 1.8, cy - 11.2, fill="#ffffff", width=1.7)

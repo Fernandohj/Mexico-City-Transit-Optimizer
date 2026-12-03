@@ -292,9 +292,7 @@ class MapaRedCDMX(ctk.CTkFrame):
             text_color=("gray45", "gray60"),
         ).pack(side="left")
 
-    # ---------------------------
-    # PROYECCIÓN Y GEOMETRÍA
-    # ---------------------------
+    # Proyección y geometría
     @staticmethod
     def _proyectar(lat: float, lon: float):
         return lon * CDMX_COS_LAT, -lat
@@ -347,9 +345,7 @@ class MapaRedCDMX(ctk.CTkFrame):
         self.offset_y = (h / 2.0) - cy_world * self.zoom
         self.redibujar()
 
-    # ---------------------------
-    # ANIMACIÓN PASO A PASO
-    # ---------------------------
+    # Animación paso a paso
     def detener_animacion(self):
         if self._anim_job is not None:
             try:
@@ -449,9 +445,7 @@ class MapaRedCDMX(ctk.CTkFrame):
         pausa = 95 if (self._anim_frac == 0.0 and self._anim_pasos[self._anim_idx]["es_transbordo"]) else self._anim_delay_ms
         self._anim_job = self.after(pausa, self._avanzar_animacion)
 
-    # ---------------------------
-    # API PÚBLICA PARA LA INTERFAZ
-    # ---------------------------
+    # API pública para la interfaz
     def centrar_red(self):
         self._encuadrar_bbox(self._min_x, self._max_x, self._min_y, self._max_y, margen_px=34)
 
@@ -497,9 +491,7 @@ class MapaRedCDMX(ctk.CTkFrame):
         self._anim_pasos = []
         self.centrar_red()
 
-    # ---------------------------
-    # CONTROLES DE CÁMARA Y EVENTOS
-    # ---------------------------
+    # Controles de cámara y eventos
     def aplicar_zoom(self, factor: float, pivot_x=None, pivot_y=None):
         w = max(self.canvas.winfo_width(), 200)
         h = max(self.canvas.winfo_height(), 200)
@@ -642,9 +634,7 @@ class MapaRedCDMX(ctk.CTkFrame):
         else:
             self._tooltip_ids.append(txt_id)
 
-    # ---------------------------
-    # RENDERIZADO DEL MAPA
-    # ---------------------------
+    # Renderizado del mapa
     @staticmethod
     def _mezclar_color(hex_color: str, fondo_hex: str, alfa: float) -> str:
         c1 = tuple(int(hex_color[i : i + 2], 16) for i in (1, 3, 5))

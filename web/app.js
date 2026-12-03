@@ -23,9 +23,7 @@ const state = {
   animActiva: false,
 };
 
-// ------------------------------------------------------------
-// 1) SVGs DE LOGOS (8 SISTEMAS + PUMA UNAM + PEATÓN) Y ESCUDOS
-// ------------------------------------------------------------
+// Logos SVG de sistemas de transporte y escudos de línea
 function svgLogoSistema(sistema, size = 22) {
   const s = (sistema || "METRO").toUpperCase();
   const colors = {
@@ -144,9 +142,7 @@ function nombreSistemaBonito(cod) {
   return found ? found.nombre : cod;
 }
 
-// ------------------------------------------------------------
-// 2) INICIALIZACIÓN DEL MAPA LEAFLET
-// ------------------------------------------------------------
+// Inicialización y renderizado del mapa Leaflet
 function initMap() {
   state.map = L.map("map", {
     center: [19.405, -99.145],
@@ -315,9 +311,7 @@ function enfocarRutaActual() {
   }
 }
 
-// ------------------------------------------------------------
-// 3) ANIMACIÓN TIPO WAZE ESTACIÓN POR ESTACIÓN SOBRE LEAFLET
-// ------------------------------------------------------------
+// Animación de recorrido estación por estación sobre Leaflet
 function detenerAnimacion() {
   if (state.animRaf) {
     cancelAnimationFrame(state.animRaf);
@@ -479,7 +473,7 @@ function mostrarRutaEnMapa(infoRuta, animar = true) {
   function actualizarHud(pasoActual, numeroPaso) {
     hud.classList.remove("hidden");
     if (pasoActual.es_transbordo) {
-      hud.textContent = `🚶 Transbordo (${numeroPaso}/${pasos.length}) · ${pasoActual.estacion} → ${nombreSistemaBonito(pasoActual.sistema)} ${pasoActual.linea}`;
+      hud.textContent = `Transbordo (${numeroPaso}/${pasos.length}) · ${pasoActual.estacion} → ${nombreSistemaBonito(pasoActual.sistema)} ${pasoActual.linea}`;
       hud.style.borderColor = "#fbbf24";
     } else {
       hud.textContent = `● Estación ${numeroPaso}/${pasos.length} · ${pasoActual.estacion} (${nombreSistemaBonito(pasoActual.sistema)} ${pasoActual.linea})`;
@@ -544,9 +538,7 @@ function mostrarRutaEnMapa(infoRuta, animar = true) {
   state.animRaf = requestAnimationFrame(frame);
 }
 
-// ------------------------------------------------------------
-// 4) SELECTORES EN CASCADA, BUSCADOR DE POIs Y CONTROLES
-// ------------------------------------------------------------
+// Selectores en cascada, buscador de estaciones y controles
 function poblarSistemas(selectEl) {
   selectEl.innerHTML = state.red.sistemas
     .map((s) => `<option value="${s.codigo}">${s.nombre}</option>`)
@@ -622,7 +614,7 @@ async function buscarSugerencias() {
       el.innerHTML = `
         ${svgLogoSistema(poi.sistema, 20)}
         ${htmlEscudoLinea(poi.linea, poi.color)}
-        <div class="suggestion-text">📍 ${poi.nombre}<span class="suggestion-sub">→ ${poi.estacion}</span></div>
+        <div class="suggestion-text">${poi.nombre}<span class="suggestion-sub">→ ${poi.estacion}</span></div>
         <div class="mini-ab">
           <button class="btn-ab a" title="Fijar Origen">A</button>
           <button class="btn-ab b" title="Fijar Destino">B</button>
@@ -660,9 +652,7 @@ function aplicarSugerencia(rol, sis, lin, est) {
   document.getElementById("lista-sugerencias").classList.add("hidden");
 }
 
-// ------------------------------------------------------------
-// 5) CÁLCULO DE RUTA VÍA API REST (POST /api/ruta)
-// ------------------------------------------------------------
+// Cálculo de ruta vía API REST (POST /api/ruta)
 async function calcularRutaWeb() {
   const origen = {
     sistema: document.getElementById("sel-sis-origen").value,
@@ -802,9 +792,7 @@ function renderizarItinerario(data) {
   });
 }
 
-// ------------------------------------------------------------
-// 6) BLOQUEOS, FAVORITOS (localStorage), PREFERENCIAS Y CONTACTO
-// ------------------------------------------------------------
+// Bloqueos, favoritos (localStorage), preferencias y contacto
 function agregarBloqueoIndividual(estacion, sistema, linea) {
   const existe = state.estacionesCerradas.some((e) => e.estacion === estacion && e.sistema === sistema && e.linea === linea);
   if (!existe) {
@@ -901,7 +889,7 @@ function renderizarFavoritos() {
   const box = document.getElementById("lista-favoritos");
   const favs = cargarFavoritos();
   if (!favs.length) {
-    box.innerHTML = `<span class="muted-italic">Aún no tienes rutas guardadas. Usa '★ Guardar' arriba.</span>`;
+    box.innerHTML = `<span class="muted-italic">Aún no tienes rutas guardadas. Usa 'Guardar' arriba.</span>`;
     return;
   }
   box.innerHTML = "";
@@ -910,7 +898,7 @@ function renderizarFavoritos() {
     item.className = "fav-item";
     item.innerHTML = `
       <button class="fav-main">
-        <span class="fav-name">★ ${fav.nombre}</span>
+        <span class="fav-name">${fav.nombre}</span>
         <span class="fav-sub">${fav.origen.estacion} → ${fav.destino.estacion} (${fav.prioridad})</span>
       </button>
       <button class="fav-del" title="Eliminar favorito">✕</button>`;
@@ -1077,9 +1065,24 @@ function inicializarMenuPois() {
   });
 }
 
-// ------------------------------------------------------------
-// 7) ARRANQUE DE LA APLICACIÓN WEB
-// ------------------------------------------------------------
+function configurarGuiaUso() {
+  const modal = document.getElementById("modal-guia");
+  const btnAbrir = document.getElementById("btn-guia");
+  const btnCerrar = document.getElementById("btn-cerrar-guia");
+  if (!modal || !btnAbrir || !btnCerrar) return;
+
+  const abrir = () => modal.classList.remove("hidden");
+  const cerrar = () => modal.classList.add("hidden");
+
+  btnAbrir.addEventListener("click", abrir);
+  btnCerrar.addEventListener("click", cerrar);
+  modal.addEventListener("click", (e) => { if (e.target === modal) cerrar(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.classList.contains("hidden")) cerrar();
+  });
+}
+
+// Arranque de la aplicación web
 async function bootstrap() {
   initMap();
 
@@ -1088,6 +1091,7 @@ async function bootstrap() {
 
   construirControlesCapasYPreferencias();
   configurarContacto();
+  configurarGuiaUso();
   inicializarMenuPois();
   dibujarRedBase();
 
@@ -1207,7 +1211,7 @@ async function bootstrap() {
   document.getElementById("btn-tema").addEventListener("click", (ev) => {
     state.tema = state.tema === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", state.tema);
-    ev.target.textContent = state.tema === "dark" ? "☀ Claro" : "☾ Oscuro";
+    ev.target.textContent = state.tema === "dark" ? "Tema Claro" : "Tema Oscuro";
     aplicarTileMapa();
     dibujarRedBase();
     if (state.ultimaRuta) mostrarRutaEnMapa(state.ultimaRuta, false);
