@@ -24,7 +24,7 @@ Todos los sistemas cuentan con coordenadas GPS reales, tarifas oficiales, logos 
 ## Características principales
 
 - **Versión Web + API REST (`FastAPI` + `Leaflet` + `Docker`):**
-  - Mapa real de calles de la CDMX (**OpenStreetMap / CARTO** en modo oscuro y claro) con las 53 líneas, clic directo en estaciones y **animación tipo Waze** estación por estación.
+  - Mapa real de calles de la CDMX (**OpenStreetMap** sin API key, con modo oscuro y claro) con las 53 líneas, clic directo en estaciones y **animación tipo Waze** estación por estación.
   - API REST documentada automáticamente con **Swagger UI (`/docs`)** y **ReDoc (`/redoc`)**:
     - `GET /health` — Estado del servicio.
     - `GET /api/red` — Red completa (líneas, GPS, colores, 39 POIs, metadatos).
@@ -77,7 +77,7 @@ Mexico-City-Transit-Optimizer/
 
 ```bash
 pip install -r requirements-web.txt
-uvicorn api:app --reload
+python -m uvicorn api:app --reload
 ```
 
 Abre en tu navegador:
