@@ -13,7 +13,7 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
-  <link rel="stylesheet" href="/static/styles.css?v=3.1.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.1.1" />
 </head>
 <body>
   <!-- Franja superior oficial Movilidad Integrada CDMX -->
@@ -256,44 +256,54 @@
       </div>
       <div class="modal-body modal-guide-body">
         <div class="guide-header">
-          <h3 id="titulo-guia">Guía rápida de uso</h3>
-          <p class="creator-desc">Cómo planear cualquier viaje en la red de la CDMX en 4 pasos</p>
+          <h3 id="titulo-guia">Bienvenido a MI Router CDMX</h3>
+          <p class="creator-desc">8 sistemas integrados · Planea tu viaje en segundos</p>
+          <div id="guide-logos" class="guide-logos"></div>
         </div>
         <ol class="guide-steps">
           <li class="guide-step">
-            <span class="guide-num" style="background:#16a34a">1</span>
+            <span class="guide-icon" style="background:#16a34a" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+            </span>
             <div>
-              <strong>Elige Origen (A) y Destino (B)</strong>
-              <p>Usa los selectores de la izquierda, abre <em>Lugares populares CDMX</em>, busca por nombre o haz clic directo en cualquier estación del mapa.</p>
+              <strong>1. Elige Origen (A) y Destino (B)</strong>
+              <p>Desde los menús, <em>Lugares populares</em> o haciendo clic en cualquier estación del mapa.</p>
             </div>
           </li>
           <li class="guide-step">
-            <span class="guide-num" style="background:#E4007C">2</span>
+            <span class="guide-icon" style="background:#E4007C" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </span>
             <div>
-              <strong>Calcula y visualiza tu ruta</strong>
-              <p>Elige <em>Rápida</em>, <em>Equilibrada</em> o <em>Barata</em> y presiona <strong>Encontrar Ruta</strong>. Verás tiempo, distancia, costo y el recorrido animado estación por estación.</p>
+              <strong>2. Calcula y ve el recorrido animado</strong>
+              <p>Elige <em>Rápida</em>, <em>Equilibrada</em> o <em>Barata</em> y presiona <strong>Encontrar Ruta</strong>.</p>
             </div>
           </li>
           <li class="guide-step">
-            <span class="guide-num" style="background:#dc2626">3</span>
+            <span class="guide-icon" style="background:#dc2626" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>
+            </span>
             <div>
-              <strong>Evita cierres o sistemas que no quieras usar</strong>
-              <p>En <em>Cierres</em> bloquea <strong>Una estación</strong> o un <strong>Tramo / Rango</strong> completo. En <em>Preferencias</em> puedes filtrar transportes o limitar caminatas largas.</p>
+              <strong>3. Simula cierres o filtra transportes</strong>
+              <p>Bloquea <em>Una estación</em> o un <em>Tramo</em> cerrado y ajusta tus <em>Preferencias</em>.</p>
             </div>
           </li>
           <li class="guide-step">
-            <span class="guide-num" style="background:#0077C8">4</span>
+            <span class="guide-icon" style="background:#0077C8" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+            </span>
             <div>
-              <strong>Guarda favoritos y comparte</strong>
-              <p>Presiona <strong>Guardar</strong> para tener tus rutas frecuentes a un clic y usa <strong>Copiar WhatsApp</strong> o <strong>Enviar</strong> para compartir el itinerario.</p>
+              <strong>4. Guarda y comparte</strong>
+              <p>Usa <strong>Guardar</strong> para tus rutas frecuentes o copia el itinerario para WhatsApp.</p>
             </div>
           </li>
         </ol>
-        <div class="guide-tip">
-          <strong>Atajos del mapa:</strong> usa la rueda del mouse para hacer zoom, las casillas superiores para mostrar u ocultar cada sistema y el botón <strong>Animar</strong> para repetir el recorrido.
-        </div>
         <div class="guide-footer">
-          <button id="btn-cerrar-guia" class="btn-primary btn-sm">Entendido</button>
+          <label class="guide-noshow">
+            <input type="checkbox" id="chk-no-mostrar-guia" checked />
+            <span>No mostrar al iniciar</span>
+          </label>
+          <button id="btn-cerrar-guia" class="btn-primary btn-sm">Comenzar</button>
         </div>
       </div>
     </div>
@@ -333,6 +343,6 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="/static/app.js?v=3.1.0"></script>
+  <script src="/static/app.js?v=3.1.1"></script>
 </body>
 </html>
