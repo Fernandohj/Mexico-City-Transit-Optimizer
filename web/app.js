@@ -996,6 +996,87 @@ function configurarContacto() {
   modal.addEventListener("click", (e) => { if (e.target === modal) cerrar(); });
 }
 
+function clasificarPoi(poi) {
+  const txt = `${poi.nombre || ""} ${poi.aliases || ""}`.toLowerCase();
+  if (/aeropuerto|aicm|central de autobuses|tapo/.test(txt)) return "Terminales";
+  if (/estadio|arena |palacio de los deportes|auditorio|wtc|foro sol/.test(txt)) return "Estadios";
+  if (/unam \/|ipn |uam /.test(txt)) return "Universidades";
+  if (/hospital|santa fe|perisur/.test(txt)) return "Plazas y Salud";
+  return "Turismo";
+}
+
+function inicializarMenuPois() {
+  const pois = state.red.lugares_interes || [];
+  const btnToggle = document.getElementById("btn-toggle-pois");
+  const drawer = document.getElementById("panel-pois");
+  const catsBox = document.getElementById("poi-cats");
+  const listBox = document.getElementById("poi-lista");
+  const countEl = document.getElementById("poi-count");
+  if (!btnToggle || !drawer || !catsBox || !listBox) return;
+
+  if (countEl) countEl.textContent = `(${pois.length})`;
+
+  const categorias = ["Todos", "Turismo", "Estadios", "Universidades", "Terminales", "Plazas y Salud"];
+  let catActiva = "Todos";
+
+  function cerrarDrawer() {
+    drawer.classList.add("hidden");
+    btnToggle.setAttribute("aria-expanded", "false");
+  }
+
+  function renderLista() {
+    listBox.innerHTML = "";
+    const filtrados = catActiva === "Todos" ? pois : pois.filter((p) => clasificarPoi(p) === catActiva);
+    filtrados.forEach((p) => {
+      const color = state.red.colores_lineas[p.linea] || "#888";
+      const item = document.createElement("div");
+      item.className = "suggestion-item poi";
+      item.innerHTML = `
+        ${svgLogoSistema(p.sistema, 20)}
+        ${htmlEscudoLinea(p.linea, color)}
+        <div class="suggestion-text">
+          ${p.nombre}
+          <span class="suggestion-sub">${p.estacion} · ${nombreSistemaBonito(p.sistema)}</span>
+        </div>
+        <div class="mini-ab">
+          <button class="btn-ab a" type="button" title="Fijar como Origen (A)">A</button>
+          <button class="btn-ab b" type="button" title="Fijar como Destino (B)">B</button>
+        </div>`;
+
+      item.querySelector(".a").addEventListener("click", () => {
+        seleccionarEstacion("origen", p.sistema, p.linea, p.estacion);
+        cerrarDrawer();
+      });
+      item.querySelector(".b").addEventListener("click", () => {
+        seleccionarEstacion("destino", p.sistema, p.linea, p.estacion);
+        cerrarDrawer();
+      });
+      listBox.appendChild(item);
+    });
+  }
+
+  catsBox.innerHTML = "";
+  categorias.forEach((cat) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `poi-cat-btn${cat === catActiva ? " active" : ""}`;
+    btn.textContent = cat;
+    btn.addEventListener("click", () => {
+      catActiva = cat;
+      catsBox.querySelectorAll(".poi-cat-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderLista();
+    });
+    catsBox.appendChild(btn);
+  });
+
+  btnToggle.addEventListener("click", () => {
+    const abrir = drawer.classList.contains("hidden");
+    drawer.classList.toggle("hidden", !abrir);
+    btnToggle.setAttribute("aria-expanded", abrir ? "true" : "false");
+    if (abrir && !listBox.children.length) renderLista();
+  });
+}
+
 // ------------------------------------------------------------
 // 7) ARRANQUE DE LA APLICACIÓN WEB
 // ------------------------------------------------------------
@@ -1007,6 +1088,7 @@ async function bootstrap() {
 
   construirControlesCapasYPreferencias();
   configurarContacto();
+  inicializarMenuPois();
   dibujarRedBase();
 
   // Selectores
