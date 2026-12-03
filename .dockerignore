@@ -1,0 +1,16 @@
+.git/
+.github/
+__pycache__/
+*.py[cod]
+build/
+dist/
+tests/
+*.spec
+*.exe
+*_V1.py
+interfaz.py
+mapa_canvas.py
+iconos_transporte.py
+favoritos.py
+.venv/
+venv/
