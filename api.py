@@ -83,9 +83,7 @@ _CATALOGO_POIS = [
 ]
 
 
-# ---------------------------
-# MODELOS PYDANTIC (REQUEST)
-# ---------------------------
+# Modelos de petición (Pydantic)
 class NodoEstacion(BaseModel):
     estacion: str = Field(..., examples=["Observatorio"])
     sistema: str = Field(..., examples=["METRO"])
@@ -110,9 +108,7 @@ class RutaRequest(BaseModel):
     max_caminata_transbordo_m: Optional[int] = Field(default=None, ge=50, le=2000)
 
 
-# ---------------------------
-# ENDPOINTS DE LA API REST
-# ---------------------------
+# Endpoints de la API REST
 @app.get("/health", tags=["Sistema"])
 def health_check():
     """Verifica el estado del servicio (usado por Docker y Render)."""
@@ -312,9 +308,7 @@ def calcular_ruta(req: RutaRequest):
     }
 
 
-# ---------------------------
-# ARCHIVOS ESTÁTICOS DE LA WEB
-# ---------------------------
+# Archivos estáticos del cliente web
 if os.path.isdir(WEB_DIR):
     app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 

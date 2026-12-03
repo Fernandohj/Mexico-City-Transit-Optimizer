@@ -385,7 +385,7 @@ def _actualizar_sugerencias_busqueda(_event=None):
         ctk.CTkLabel(fila, text="", image=obtener_escudo_linea(lin, cod_sis, width=36, height=18)).pack(side="left", padx=(0, 5), pady=3)
         ctk.CTkLabel(
             fila,
-            text=f"📍 {poi['nombre']}\n    → {est}",
+            text=f"{poi['nombre']}\n    -> {est}",
             font=("Arial", 10, "bold"),
             anchor="w",
             justify="left",
@@ -597,7 +597,7 @@ def _renderizar_favoritos():
     if not favs:
         ctk.CTkLabel(
             frame_lista_favoritos,
-            text="Aún no tienes rutas guardadas. Usa '★ Guardar' arriba.",
+            text="Aún no tienes rutas guardadas. Usa 'Guardar' arriba.",
             font=("Arial", 11, "italic"),
             text_color=("gray45", "#94a3b8"),
         ).pack(anchor="w", padx=4, pady=4)
@@ -612,7 +612,7 @@ def _renderizar_favoritos():
 
         btn_cargar = ctk.CTkButton(
             fila,
-            text=f"★  {nombre}",
+            text=nombre,
             anchor="w",
             height=28,
             font=("Arial", 11, "bold"),
@@ -750,20 +750,6 @@ def abrir_ventana_contacto():
             hover_color=("#1b1f23", "#3b485e"),
             text_color="#ffffff",
             command=lambda: webbrowser.open(url_github),
-        ).pack(fill="x", padx=24, pady=4)
-
-    if correo:
-        ctk.CTkButton(
-            card,
-            text=f"✉   {correo}",
-            height=34,
-            font=("Arial", 12, "bold"),
-            fg_color="transparent",
-            border_width=1,
-            border_color=(MI_MAGENTA, "#ff5ca8"),
-            text_color=(MI_MAGENTA, "#ff77b7"),
-            hover_color=("#fce7f3", "#2b1224"),
-            command=lambda: webbrowser.open(f"mailto:{correo}"),
         ).pack(fill="x", padx=24, pady=4)
 
     ctk.CTkButton(
@@ -974,7 +960,7 @@ hdr_viaje.pack(fill="x", padx=12, pady=(10, 6))
 ctk.CTkLabel(hdr_viaje, text="Planificar Viaje", font=("Arial", 14, "bold")).pack(side="left")
 ctk.CTkButton(
     hdr_viaje,
-    text="★ Guardar",
+    text="Guardar",
     command=_guardar_ruta_actual_como_favorito,
     width=82,
     height=26,
@@ -1280,7 +1266,7 @@ card_favs.pack(fill="x", padx=4, pady=(0, 8))
 
 ctk.CTkLabel(
     card_favs,
-    text="★ Rutas Favoritas",
+    text="Rutas Favoritas",
     font=("Arial", 13, "bold"),
     text_color=("#b45309", "#fbbf24"),
 ).pack(anchor="w", padx=12, pady=(10, 4))

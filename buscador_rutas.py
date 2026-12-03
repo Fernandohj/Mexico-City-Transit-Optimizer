@@ -81,9 +81,7 @@ SISTEMAS_LINEAS = {
 }
 
 
-# ---------------------------
-# UTILIDADES GEOGRÁFICAS Y DE TEXTO
-# ---------------------------
+# Utilidades geográficas y de texto
 def normalizar(texto: str) -> str:
     """Normaliza un nombre de estación: minúsculas, sin acentos ni signos separadores."""
     if texto is None:
@@ -223,9 +221,7 @@ def obtener_tarifa_nodo(nodo) -> float:
     return tarifas_sistema.get(sistema, 0)
 
 
-# ---------------------------
-# BLOQUEO POR RANGOS DE ESTACIONES
-# ---------------------------
+# Bloqueo por rangos de estaciones
 def _resolver_indices_rango(sistema: str, linea: str, estacion_inicio: str, estacion_fin: str):
     sis = sistema.strip().upper()
     lineas_dict = SISTEMAS_LINEAS.get(sis)
@@ -278,9 +274,7 @@ def obtener_tramos_en_rango(sistema: str, linea: str, estacion_inicio: str, esta
     return [(estaciones[k], estaciones[k + 1]) for k in range(i, j)]
 
 
-# ---------------------------
-# CONSTRUCCIÓN DEL GRAFO
-# ---------------------------
+# Construcción del grafo multimodal
 def construir_grafo(
     estaciones_cerradas=None,
     tramos_cerrados=None,
@@ -488,9 +482,7 @@ def _calcular_costo_transbordo(nodo_a, nodo_b) -> float:
     return 0 if transbordo_gratis else obtener_tarifa_nodo(nodo_b)
 
 
-# ---------------------------
-# ALGORITMO DE BÚSQUEDA (MULTIOBJETIVO)
-# ---------------------------
+# Algoritmo de búsqueda multiobjetivo (Dijkstra)
 def _clave_prioridad(prioridad: str, tiempo: float, costo: float):
     """
     Devuelve una tupla comparable y monótona para ordenar estados en Dijkstra.
@@ -721,20 +713,7 @@ def encontrar_ruta_mas_rapida(
     }
 
 
-# ---------------------------
-# FORMATO COMPARTIBLE (WHATSAPP / PORTAPAPELES)
-# ---------------------------
-EMOJIS_SISTEMA = {
-    "METRO": "🚇",
-    "METROBUS": "🚌",
-    "TROLEBUS": "🚎",
-    "CABLEBUS": "🚡",
-    "TREN_LIGERO": "🚋",
-    "SUBURBANO": "🚆",
-    "INTERURBANO": "🚄",
-    "PUMABUS": "🐾",
-}
-
+# Formato compartible (WhatsApp / portapapeles)
 NOMBRES_SISTEMA_BONITO = {
     "METRO": "Metro",
     "METROBUS": "Metrobús",
@@ -748,7 +727,7 @@ NOMBRES_SISTEMA_BONITO = {
 
 
 def formatear_ruta_whatsapp(route_info, origen_texto: str = "", destino_texto: str = "") -> str:
-    """Genera un resumen limpio con emojis listo para pegar en WhatsApp."""
+    """Genera un resumen limpio listo para copiar y compartir en WhatsApp."""
     if not route_info:
         return ""
 
@@ -763,21 +742,20 @@ def formatear_ruta_whatsapp(route_info, origen_texto: str = "", destino_texto: s
     costo_txt = f"${int(round(costo))}" if abs(costo - round(costo)) < 0.005 else f"${costo:.2f}"
 
     lineas = [
-        f"🗺️ *Ruta CDMX* ({route_info.get('prioridad_usada', 'rapida').capitalize()})",
-        f"📍 *{origen_lbl}* → 🏁 *{destino_lbl}*",
-        f"⏱️ {route_info['tiempo_min']} min  |  📏 {route_info.get('distancia_total_km', 0)} km  |  💵 {costo_txt} MXN",
+        f"*Ruta CDMX* ({route_info.get('prioridad_usada', 'rapida').capitalize()})",
+        f"*{origen_lbl}* -> *{destino_lbl}*",
+        f"Tiempo: {route_info['tiempo_min']} min | Distancia: {route_info.get('distancia_total_km', 0)} km | Costo: {costo_txt} MXN",
         "",
     ]
 
     for i, seg in enumerate(segmentos, start=1):
         sis = seg["sistema"]
-        emoji = EMOJIS_SISTEMA.get(sis, "🚉")
         nom_sis = NOMBRES_SISTEMA_BONITO.get(sis, sis)
         paradas = max(0, len(seg["estaciones"]) - 1)
         extra_tarifa = f" · {seg['detalle_tarifa']}" if seg.get("detalle_tarifa") else ""
         lineas.append(
-            f"{i}. {emoji} *{nom_sis} ({seg['linea']})*: "
-            f"{seg['estaciones'][0]} → {seg['estaciones'][-1]} "
+            f"{i}. *{nom_sis} ({seg['linea']})*: "
+            f"{seg['estaciones'][0]} -> {seg['estaciones'][-1]} "
             f"({paradas} est., ~{seg.get('tiempo_min', 0)} min{extra_tarifa})"
         )
         if i <= len(transbordos):
@@ -785,22 +763,20 @@ def formatear_ruta_whatsapp(route_info, origen_texto: str = "", destino_texto: s
             lugar = (
                 tb["desde"]
                 if normalizar(tb["desde"]) == normalizar(tb["hacia"])
-                else f"{tb['desde']} → {tb['hacia']}"
+                else f"{tb['desde']} -> {tb['hacia']}"
             )
             cam = f"~{tb['distancia_m']} m a pie, " if tb.get("distancia_m") is not None else ""
             costo_extra = f", +${tb['costo_mxn']:.2f}" if tb.get("costo_mxn", 0) % 1 else (
                 f", +${int(tb['costo_mxn'])}" if tb.get("costo_mxn", 0) > 0 else ""
             )
-            lineas.append(f"   🚶 Transbordo en _{lugar}_ ({cam}~{tb['tiempo_min']} min{costo_extra})")
+            lineas.append(f"   Transbordo en _{lugar}_ ({cam}~{tb['tiempo_min']} min{costo_extra})")
 
     lineas.append("")
     lineas.append("_Generado con MI Router CDMX_")
     return "\n".join(lineas)
 
 
-# ---------------------------
-# INTERFAZ DE CONSOLA (PRUEBAS)
-# ---------------------------
+# Interfaz de consola para pruebas rápidas
 def imprimir_ruta(route_info, origen, destino):
     if route_info is None:
         print("\nNo se encontró ninguna ruta disponible.")
