@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MI Router CDMX — Optimizador Multimodal Web</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Franja superior oficial Movilidad Integrada CDMX -->
+  <div class="mi-stripe" aria-hidden="true">
+    <span style="background:#E4007C"></span>
+    <span style="background:#F26522"></span>
+    <span style="background:#D40D0D"></span>
+    <span style="background:#AD9B0C"></span>
+    <span style="background:#0077C8"></span>
+    <span style="background:#4EC3E0"></span>
+  </div>
+
+  <!-- Encabezado principal -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="mi-badge">MI</div>
+      <div>
+        <h1>Router CDMX</h1>
+        <p class="subtitle">Movilidad Integrada · 8 Sistemas · GTFS Oficial</p>
+      </div>
+      <div id="header-logos" class="header-logos" title="8 sistemas de transporte integrados"></div>
+    </div>
+    <div class="header-actions">
+      <a href="/docs" target="_blank" rel="noopener" class="btn-outline btn-sm" title="Documentación interactiva Swagger de la API REST">
+        API / Docs
+      </a>
+      <button id="btn-contacto" class="btn-magenta-outline btn-sm">Contacto / Redes</button>
+      <button id="btn-tema" class="btn-outline btn-sm" title="Cambiar entre modo oscuro y claro">☀ Claro</button>
+    </div>
+  </header>
+
+  <!-- Layout principal dividido -->
+  <main class="app-layout">
+    <!-- Panel izquierdo: Controles e Itinerario -->
+    <aside class="sidebar">
+      <!-- 1. Planificar Viaje -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Planificar Viaje</h2>
+          <div class="card-header-btns">
+            <button id="btn-intercambiar" class="btn-magenta-outline btn-xs" title="Intercambiar origen y destino">⇄ Intercambiar</button>
+            <button id="btn-guardar-fav" class="btn-amber-outline btn-xs" title="Guardar ruta en favoritos">★ Guardar</button>
+          </div>
+        </div>
+
+        <!-- Buscador rápido universal (estaciones y 39 lugares famosos) -->
+        <div class="search-wrap">
+          <input
+            id="input-busqueda"
+            type="text"
+            autocomplete="off"
+            placeholder="Buscar estación o lugar (ej. Aeropuerto, Ángel, UNAM, Azteca)..."
+          />
+          <div id="lista-sugerencias" class="suggestions hidden"></div>
+        </div>
+
+        <!-- Origen (A) -->
+        <div class="endpoint-block">
+          <div class="endpoint-label-row">
+            <span class="dot-label origen">● Origen (A)</span>
+            <div class="endpoint-badges" id="badges-origen"></div>
+          </div>
+          <div class="select-row-2">
+            <select id="sel-sis-origen"></select>
+            <select id="sel-lin-origen"></select>
+          </div>
+          <select id="sel-est-origen" class="select-full"></select>
+        </div>
+
+        <!-- Destino (B) -->
+        <div class="endpoint-block">
+          <div class="endpoint-label-row">
+            <span class="dot-label destino">● Destino (B)</span>
+            <div class="endpoint-badges" id="badges-destino"></div>
+          </div>
+          <div class="select-row-2">
+            <select id="sel-sis-destino"></select>
+            <select id="sel-lin-destino"></select>
+          </div>
+          <select id="sel-est-destino" class="select-full"></select>
+        </div>
+
+        <!-- Prioridad -->
+        <label class="field-title">Prioridad de optimización:</label>
+        <div class="segmented" id="seg-prioridad">
+          <button type="button" data-prio="rapida" class="seg-btn active">Rápida</button>
+          <button type="button" data-prio="equilibrada" class="seg-btn">Equilibrada</button>
+          <button type="button" data-prio="barata" class="seg-btn">Barata</button>
+        </div>
+
+        <div class="action-row">
+          <button id="btn-buscar" class="btn-primary">Encontrar Ruta</button>
+          <button id="btn-reiniciar" class="btn-outline">Reiniciar</button>
+        </div>
+      </section>
+
+      <!-- 2. Resumen KPI + Itinerario -->
+      <section class="card">
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-bar" style="background:#F26522"></div>
+            <span class="kpi-label">TIEMPO</span>
+            <strong id="kpi-tiempo" class="kpi-value">-- min</strong>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-bar" style="background:#4EC3E0"></div>
+            <span class="kpi-label">DISTANCIA</span>
+            <strong id="kpi-distancia" class="kpi-value">-- km</strong>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-bar" style="background:#E4007C"></div>
+            <span class="kpi-label">COSTO</span>
+            <strong id="kpi-costo" class="kpi-value">$--</strong>
+          </div>
+        </div>
+
+        <div id="itinerario-contenedor" class="itinerary-box">
+          <p class="empty-msg">
+            Elige tu origen y destino (en los menús, buscando un lugar famoso o haciendo clic en el mapa) y presiona <strong>Encontrar Ruta</strong>.
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. Cierres (Estación o Rango) -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Cierres (Estación o Rango)</h2>
+          <div class="endpoint-badges" id="badges-bloqueo"></div>
+        </div>
+        <div class="select-row-2">
+          <select id="sel-sis-bloq"></select>
+          <select id="sel-lin-bloq"></select>
+        </div>
+        <div class="range-grid">
+          <label><span>Desde:</span><select id="sel-est-bloq-ini"></select></label>
+          <label><span>Hasta:</span><select id="sel-est-bloq-fin"></select></label>
+        </div>
+        <label class="check-inline">
+          <input type="checkbox" id="chk-extremos" checked />
+          <span>Cerrar también estaciones extremas del rango</span>
+        </label>
+        <div class="action-row">
+          <button id="btn-aplicar-bloq" class="btn-danger">Aplicar bloqueo</button>
+          <button id="btn-limpiar-bloq" class="btn-outline">Limpiar</button>
+        </div>
+        <div id="lista-bloqueos" class="chips-list">
+          <span class="muted-italic">Sin bloqueos activos</span>
+        </div>
+      </section>
+
+      <!-- 4. Preferencias y Accesibilidad -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Preferencias y Accesibilidad</h2>
+          <div class="card-header-btns">
+            <button id="btn-pref-todos" class="btn-outline btn-xs">Todos</button>
+            <button id="btn-pref-metro" class="btn-orange-outline btn-xs">Solo Metro</button>
+          </div>
+        </div>
+        <div id="grid-preferencias" class="pref-grid"></div>
+        <label class="check-inline bold-check">
+          <input type="checkbox" id="chk-caminatas-cortas" />
+          <span>Evitar caminatas largas en transbordos (≤ 350 m)</span>
+        </label>
+      </section>
+
+      <!-- 5. Rutas Favoritas -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="amber-title">★ Rutas Favoritas</h2>
+        </div>
+        <div id="lista-favoritos" class="fav-list">
+          <span class="muted-italic">Aún no tienes rutas guardadas. Usa '★ Guardar' arriba.</span>
+        </div>
+      </section>
+
+      <!-- Pie del creador -->
+      <footer class="sidebar-footer">
+        <span id="footer-creador-nombre">Creado por Fernando Hernández Juárez</span>
+        <button id="btn-footer-contacto" class="link-btn">LinkedIn / GitHub</button>
+      </footer>
+    </aside>
+
+    <!-- Panel derecho: Mapa Interactivo Leaflet -->
+    <section class="map-section">
+      <!-- Barra superior de capas y controles -->
+      <div class="map-toolbar">
+        <div id="map-layer-toggles" class="layer-toggles"></div>
+        <div class="map-controls">
+          <button id="btn-animar" class="btn-primary btn-xs">▶ Animar</button>
+          <button id="btn-enfocar" class="btn-outline btn-xs">Enfocar</button>
+          <button id="btn-centrar" class="btn-outline btn-xs">Red CDMX</button>
+        </div>
+      </div>
+
+      <!-- Contenedor del mapa Leaflet -->
+      <div class="map-wrapper">
+        <div id="map"></div>
+        <!-- HUD flotante durante animación / ruta activa -->
+        <div id="route-hud" class="route-hud hidden"></div>
+      </div>
+
+      <div class="map-footer">
+        <span><b style="color:#22c55e">●</b> Origen</span>
+        <span><b style="color:#fbbf24">●</b> Transbordo</span>
+        <span><b style="color:#ef4444">●</b> Destino / Cierre</span>
+        <span class="sep">|</span>
+        <span>Clic en estación del mapa para fijar Origen (A), Destino (B) o Bloquear</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de Contacto / Redes del Creador -->
+  <div id="modal-contacto" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="mi-stripe" aria-hidden="true">
+        <span style="background:#E4007C"></span>
+        <span style="background:#F26522"></span>
+        <span style="background:#D40D0D"></span>
+        <span style="background:#AD9B0C"></span>
+        <span style="background:#0077C8"></span>
+        <span style="background:#4EC3E0"></span>
+      </div>
+      <div class="modal-body">
+        <div class="mi-badge modal-badge">MI</div>
+        <h3>MI Router CDMX · v3.0 Web</h3>
+        <p id="modal-creador-nombre" class="creator-name">Desarrollado por Fernando Hernández Juárez</p>
+        <p class="creator-desc">Optimizador multimodal de la CDMX · FastAPI + Docker + Leaflet + GTFS oficial</p>
+        <div class="social-stack">
+          <a id="link-linkedin" href="#" target="_blank" rel="noopener" class="social-btn btn-linkedin">
+            <span>in</span> Conectar en LinkedIn
+          </a>
+          <a id="link-github" href="#" target="_blank" rel="noopener" class="social-btn btn-github">
+            <span>&lt;/&gt;</span> Ver repositorio en GitHub
+          </a>
+          <a id="link-email" href="#" class="social-btn btn-email">
+            <span>✉</span> <span id="texto-email">Enviar correo</span>
+          </a>
+        </div>
+        <button id="btn-cerrar-modal" class="btn-outline btn-sm modal-close">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
