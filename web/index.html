@@ -13,7 +13,7 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
-  <link rel="stylesheet" href="/static/styles.css?v=3.0.3" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.0.4" />
 </head>
 <body>
   <!-- Franja superior oficial Movilidad Integrada CDMX -->
@@ -59,15 +59,27 @@
           </div>
         </div>
 
-        <!-- Buscador rápido universal (estaciones y 39 lugares famosos) -->
+        <!-- Buscador rápido universal (estaciones y lugares) -->
         <div class="search-wrap">
           <input
             id="input-busqueda"
             type="text"
             autocomplete="off"
-            placeholder="Buscar estación o lugar (ej. Aeropuerto, Ángel, UNAM, Azteca)..."
+            placeholder="Buscar cualquier estación (ej. Pantitlán, Insurgentes, CU)..."
           />
           <div id="lista-sugerencias" class="suggestions hidden"></div>
+        </div>
+
+        <!-- Mini-menú desplegable de Lugares Populares curados -->
+        <div class="poi-menu-wrap">
+          <button id="btn-toggle-pois" type="button" class="btn-poi-trigger" aria-expanded="false">
+            <span>★ Lugares populares CDMX <small id="poi-count">(39)</small></span>
+            <span id="poi-chevron" class="poi-chevron">▾</span>
+          </button>
+          <div id="panel-pois" class="poi-drawer hidden">
+            <div id="poi-cats" class="poi-cats"></div>
+            <div id="poi-lista" class="poi-list"></div>
+          </div>
         </div>
 
         <!-- Origen (A) -->
@@ -264,6 +276,6 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="/static/app.js?v=3.0.3"></script>
+  <script src="/static/app.js?v=3.0.4"></script>
 </body>
 </html>

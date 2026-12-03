@@ -188,7 +188,112 @@ select:focus {
 
 .search-wrap {
   position: relative;
+  margin-bottom: 7px;
+}
+
+/* Mini-menú desplegable de Lugares Populares */
+.poi-menu-wrap {
   margin-bottom: 10px;
+}
+
+.btn-poi-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.08);
+  color: #fbbf24;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn-poi-trigger:hover {
+  background: rgba(245, 158, 11, 0.16);
+}
+
+[data-theme="light"] .btn-poi-trigger {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(180, 83, 9, 0.35);
+}
+
+.btn-poi-trigger small {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.poi-chevron {
+  transition: transform 0.18s ease;
+  font-size: 13px;
+}
+
+.btn-poi-trigger[aria-expanded="true"] .poi-chevron {
+  transform: rotate(180deg);
+}
+
+.poi-drawer {
+  margin-top: 6px;
+  background: var(--bg-step);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.poi-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.poi-cat-btn {
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.poi-cat-btn:hover {
+  color: var(--text-main);
+  border-color: #f59e0b;
+}
+
+.poi-cat-btn.active {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #111827;
+}
+
+.poi-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 215px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.poi-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.poi-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
 }
 
 .suggestions {
