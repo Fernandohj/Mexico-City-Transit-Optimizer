@@ -1,10 +1,14 @@
+import os
 import sys
 import webbrowser
 from tkinter import messagebox
 import customtkinter as ctk
 
-# 1. IMPORTACIONES
-from datos_red_transporte import (
+_RAIZ_PROYECTO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if _RAIZ_PROYECTO not in sys.path:
+    sys.path.insert(0, _RAIZ_PROYECTO)
+
+from src.core.datos_red_transporte import (
     DATOS_CARGADOS,
     ERROR_CARGA,
     metro_lines,
@@ -19,7 +23,7 @@ from datos_red_transporte import (
     lugares_interes,
     obtener_color_linea,
 )
-from buscador_rutas import (
+from src.core.buscador_rutas import (
     construir_grafo,
     encontrar_ruta_mas_rapida,
     formatear_ruta_whatsapp,
@@ -27,9 +31,9 @@ from buscador_rutas import (
     obtener_estaciones_en_rango,
     obtener_tramos_en_rango,
 )
-from favoritos import cargar_favoritos, agregar_favorito, eliminar_favorito
-from iconos_transporte import obtener_logo_sistema, obtener_escudo_linea
-from mapa_canvas import MapaRedCDMX
+from src.desktop.favoritos import cargar_favoritos, agregar_favorito, eliminar_favorito
+from src.desktop.iconos_transporte import obtener_logo_sistema, obtener_escudo_linea
+from src.desktop.mapa_canvas import MapaRedCDMX
 
 # --- PALETA MOVILIDAD INTEGRADA CDMX ---
 MI_MAGENTA = "#E4007C"

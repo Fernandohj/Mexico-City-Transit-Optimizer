@@ -2,7 +2,7 @@ import unittest
 
 from fastapi import HTTPException
 
-import api
+from src.api import main as api
 
 
 class TestApiREST(unittest.TestCase):

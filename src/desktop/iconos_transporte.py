@@ -16,7 +16,7 @@ from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 import customtkinter as ctk
 
-from datos_red_transporte import obtener_color_linea
+from src.core.datos_red_transporte import obtener_color_linea
 
 COLOR_SISTEMA = {
     "METRO": "#F26522",

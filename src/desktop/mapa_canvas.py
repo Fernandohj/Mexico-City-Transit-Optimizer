@@ -12,7 +12,7 @@ import math
 import tkinter as tk
 import customtkinter as ctk
 
-from datos_red_transporte import (
+from src.core.datos_red_transporte import (
     metro_lines,
     metrobus_lines,
     trolebus_lines,
@@ -24,7 +24,7 @@ from datos_red_transporte import (
     obtener_coordenada,
     obtener_color_linea,
 )
-from iconos_transporte import dibujar_vehiculo_canvas
+from src.desktop.iconos_transporte import dibujar_vehiculo_canvas
 
 # Latitud media de la CDMX para corregir proporción Mercator (cos(lat))
 CDMX_COS_LAT = math.cos(math.radians(19.43))

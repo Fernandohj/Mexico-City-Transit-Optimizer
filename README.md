@@ -53,27 +53,33 @@ Todos los sistemas cuentan con coordenadas GPS reales, tarifas oficiales, logos 
 
 ```text
 Mexico-City-Transit-Optimizer/
-├── api.py                   # Backend API REST (FastAPI) + servidor Web
-├── web/
-│   ├── index.html           # Interfaz Web moderna (MI CDMX + Leaflet)
-│   ├── styles.css           # Sistema de diseño oscuro/claro responsivo
-│   └── app.js               # Mapa Leaflet, vehículos SVG tipo Waze, POIs y favoritos
-├── Dockerfile               # Contenedor ligero Python 3.11-slim listo para producción
-├── docker-compose.yml       # Arranque en un comando (`docker compose up --build`)
-├── render.yaml              # Despliegue gratuito 1-clic en Render.com
-├── .github/workflows/ci.yml # CI en GitHub Actions (pruebas automáticas en cada push)
-├── interfaz.py              # Aplicación de escritorio (CustomTkinter)
-├── mapa_canvas.py           # Mapa offline en escritorio con animación paso a paso
-├── iconos_transporte.py     # Logos de los 8 sistemas (incl. Puma UNAM) y vehículos Waze
-├── favoritos.py             # Persistencia local de favoritos (escritorio)
-├── buscador_rutas.py        # Motor compartido (grafo, GPS, Suburbano, Dijkstra, WhatsApp)
-├── datos_red_transporte.py  # Cargador de red y parámetros desde JSON
-├── red_transporte.json      # Base de datos unificada (53 líneas, GPS, colores, 39 POIs)
-├── requirements-web.txt     # Dependencias del servidor web / API
-├── requirements.txt         # Dependencias de la app de escritorio
-└── tests/
-    ├── test_buscador_rutas.py  # Pruebas del motor de grafos, GPS, tarifas y POIs
-    └── test_api.py             # Pruebas de endpoints de la API REST FastAPI
+├── data/
+│   └── red_transporte.json          # Base de datos unificada (53 líneas, GPS, tarifas, 39 POIs)
+├── src/
+│   ├── core/                        # Motor algorítmico compartido (grafos, GPS, Dijkstra)
+│   │   ├── datos_red_transporte.py  # Cargador de red y parámetros desde JSON
+│   │   └── buscador_rutas.py        # Grafo multimodal, Haversine, Suburbano y WhatsApp
+│   ├── api/                         # Backend API REST (FastAPI + Pydantic)
+│   │   └── main.py                  # Endpoints REST, Swagger UI y servidor Web
+│   └── desktop/                     # Cliente de escritorio Windows (CustomTkinter)
+│       ├── interfaz.py              # Ventana principal de escritorio
+│       ├── mapa_canvas.py           # Mapa offline con animación paso a paso
+│       ├── iconos_transporte.py     # Logos de los 8 sistemas y vehículos vectoriales
+│       └── favoritos.py             # Persistencia local de favoritos (%APPDATA%)
+├── web/                             # Frontend Web (Leaflet + HTML/CSS/JS)
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
+├── tests/                           # Pruebas automatizadas (unittest)
+│   ├── test_buscador_rutas.py
+│   └── test_api.py
+├── .github/workflows/ci.yml         # CI en GitHub Actions (pruebas en cada push)
+├── Dockerfile                       # Contenedor Python 3.11-slim (usuario no-root)
+├── docker-compose.yml               # Arranque local en un comando
+├── render.yaml                      # Despliegue continuo (CD) en Render.com
+├── interfaz.spec                    # Configuración de empaquetado PyInstaller (.exe)
+├── requirements-web.txt             # Dependencias del servidor Web / API
+└── requirements.txt                 # Dependencias de la app de escritorio
 ```
 
 ---
@@ -84,7 +90,7 @@ Mexico-City-Transit-Optimizer/
 
 ```bash
 pip install -r requirements-web.txt
-python -m uvicorn api:app --reload
+python -m uvicorn src.api.main:app --reload
 ```
 
 Abre en tu navegador:
@@ -109,7 +115,7 @@ Disponible en `http://localhost:8000`.
 
 ```bash
 pip install -r requirements.txt
-python interfaz.py
+python -m src.desktop.interfaz
 ```
 
 Para generar el ejecutable `.exe`:
