@@ -16,11 +16,13 @@ from datos_red_transporte import (
     interurbano_lines,
     pumabus_lines,
     info_creador,
+    lugares_interes,
     obtener_color_linea,
 )
 from buscador_rutas import (
     construir_grafo,
     encontrar_ruta_mas_rapida,
+    formatear_ruta_whatsapp,
     normalizar,
     obtener_estaciones_en_rango,
     obtener_tramos_en_rango,
@@ -83,6 +85,13 @@ for sis_ui, lineas_dict in red_completa.items():
 
 estaciones_bloqueadas_lista = []
 rangos_bloqueados_lista = []
+ultima_ruta_info = None
+
+# Índice plano para lugares famosos (POIs de CDMX): [(texto_busqueda_norm, poi_dict)]
+catalogo_pois = [
+    (normalizar(f"{p['nombre']} {p.get('aliases', '')} {p['estacion']}"), p)
+    for p in lugares_interes
+]
 
 
 # --- UTILIDADES DE UI ---
@@ -118,18 +127,52 @@ def _mostrar_mensaje_itinerario(texto: str, tipo: str = "info"):
     ).pack(anchor="w", padx=10, pady=12)
 
 
+def _copiar_ruta_whatsapp():
+    if not ultima_ruta_info:
+        return
+    texto = formatear_ruta_whatsapp(
+        ultima_ruta_info,
+        origen_texto=menu_estacion_origen.get(),
+        destino_texto=menu_estacion_destino.get(),
+    )
+    if not texto:
+        return
+    ventana.clipboard_clear()
+    ventana.clipboard_append(texto)
+    ventana.update_idletasks()
+    btn_copiar_wsp.configure(text="✓ ¡Copiado!")
+    ventana.after(2000, lambda: btn_copiar_wsp.configure(text="Copiar para WhatsApp"))
+
+
 def _renderizar_tarjetas_itinerario(info_ruta, prioridad_etiqueta: str):
     """Dibuja el itinerario paso a paso como tarjetas visuales con logos y escudos."""
     _limpiar_itinerario()
     segmentos = info_ruta["segmentos"]
     transbordos = info_ruta.get("transbordos", [])
 
+    hdr_it = ctk.CTkFrame(frame_itinerario, fg_color="transparent")
+    hdr_it.pack(fill="x", padx=4, pady=(2, 6))
+
     ctk.CTkLabel(
-        frame_itinerario,
+        hdr_it,
         text=f"Ruta {prioridad_etiqueta} · {len(segmentos)} {'tramo' if len(segmentos) == 1 else 'tramos'}",
         font=("Arial", 11, "bold"),
         text_color=(MI_MAGENTA, "#ff69b4"),
-    ).pack(anchor="w", padx=6, pady=(2, 6))
+    ).pack(side="left", padx=2)
+
+    global btn_copiar_wsp
+    btn_copiar_wsp = ctk.CTkButton(
+        hdr_it,
+        text="Copiar para WhatsApp",
+        command=_copiar_ruta_whatsapp,
+        width=142,
+        height=24,
+        font=("Arial", 10, "bold"),
+        fg_color="#16a34a",
+        hover_color="#15803d",
+        text_color="#ffffff",
+    )
+    btn_copiar_wsp.pack(side="right")
 
     for i, seg in enumerate(segmentos):
         sis = seg["sistema"]
@@ -287,7 +330,7 @@ def seleccionar_en_panel(rol: str, estacion: str, codigo_sistema: str, linea: st
             _sincronizar_bloqueos_ui()
 
 
-# --- BUSCADOR RAPIDO UNIVERSAL DE ESTACIONES ---
+# --- BUSCADOR RAPIDO UNIVERSAL DE ESTACIONES Y LUGARES FAMOSOS (POIs) ---
 
 def _actualizar_sugerencias_busqueda(_event=None):
     for w in frame_sugerencias.winfo_children():
@@ -298,16 +341,29 @@ def _actualizar_sugerencias_busqueda(_event=None):
         frame_sugerencias.pack_forget()
         return
 
+    palabras = consulta.split()
+
+    # 1) Buscar en Puntos de Interés famosos de la CDMX (Aeropuerto, Ángel, Estadio Azteca, etc.)
+    pois_hit = []
+    for texto_poi, poi in catalogo_pois:
+        if all(pal in texto_poi for pal in palabras):
+            prio = 0 if normalizar(poi["nombre"]).startswith(consulta) else 1
+            pois_hit.append((prio, poi))
+    pois_hit.sort(key=lambda x: (x[0], x[1]["nombre"]))
+    top_pois = [p for _, p in pois_hit[:4]]
+
+    # 2) Buscar en estaciones de los 8 sistemas
     coincidencias = []
     for norm_est, est, sis_ui, cod_sis, lin in catalogo_estaciones:
-        if consulta in norm_est:
+        if all(pal in norm_est for pal in palabras):
             prioridad_match = 0 if norm_est.startswith(consulta) else 1
             coincidencias.append((prioridad_match, len(norm_est), est, sis_ui, cod_sis, lin))
 
     coincidencias.sort(key=lambda x: (x[0], x[1], x[2]))
-    top = coincidencias[:6]
+    cupo_est = max(2, 6 - len(top_pois))
+    top_est = coincidencias[:cupo_est]
 
-    if not top:
+    if not top_pois and not top_est:
         frame_sugerencias.pack(fill="x", padx=12, pady=(0, 8))
         ctk.CTkLabel(
             frame_sugerencias,
@@ -318,7 +374,35 @@ def _actualizar_sugerencias_busqueda(_event=None):
         return
 
     frame_sugerencias.pack(fill="x", padx=12, pady=(0, 8))
-    for _, _, est, sis_ui, cod_sis, lin in top:
+
+    # Renderizar POIs encontrados primero con etiqueta de lugar
+    for poi in top_pois:
+        cod_sis, lin, est = poi["sistema"], poi["linea"], poi["estacion"]
+        fila = ctk.CTkFrame(frame_sugerencias, fg_color=("#fef3c7", "#1e293b"), corner_radius=7)
+        fila.pack(fill="x", pady=2, padx=2)
+
+        ctk.CTkLabel(fila, text="", image=obtener_logo_sistema(cod_sis, size=18)).pack(side="left", padx=(5, 3), pady=3)
+        ctk.CTkLabel(fila, text="", image=obtener_escudo_linea(lin, cod_sis, width=36, height=18)).pack(side="left", padx=(0, 5), pady=3)
+        ctk.CTkLabel(
+            fila,
+            text=f"📍 {poi['nombre']}\n    → {est}",
+            font=("Arial", 10, "bold"),
+            anchor="w",
+            justify="left",
+        ).pack(side="left", fill="x", expand=True, pady=2)
+
+        ctk.CTkButton(
+            fila, text="A", width=26, height=22, font=("Arial", 10, "bold"),
+            fg_color="#16a34a", hover_color="#15803d",
+            command=lambda e=est, s=cod_sis, l=lin: _aplicar_sugerencia("origen", e, s, l),
+        ).pack(side="right", padx=(2, 4), pady=3)
+        ctk.CTkButton(
+            fila, text="B", width=26, height=22, font=("Arial", 10, "bold"),
+            fg_color="#dc2626", hover_color="#b91c1c",
+            command=lambda e=est, s=cod_sis, l=lin: _aplicar_sugerencia("destino", e, s, l),
+        ).pack(side="right", padx=2, pady=3)
+
+    for _, _, est, sis_ui, cod_sis, lin in top_est:
         fila = ctk.CTkFrame(frame_sugerencias, fg_color=STEP_BG, corner_radius=7)
         fila.pack(fill="x", pady=2, padx=2)
 
@@ -465,12 +549,25 @@ def limpiar_bloqueos():
     _sincronizar_bloqueos_ui()
 
 
+def _sistemas_excluidos_activos():
+    return {cod for cod, var in vars_sistemas_permitidos.items() if not var.get()}
+
+
+def _preset_sistemas(solo_metro: bool = False):
+    for cod, var in vars_sistemas_permitidos.items():
+        var.set(cod == "METRO" if solo_metro else True)
+
+
 def reiniciar_todo():
+    global ultima_ruta_info
+    ultima_ruta_info = None
     limpiar_bloqueos()
+    _preset_sistemas(solo_metro=False)
+    var_caminatas_cortas.set(False)
     entry_busqueda.delete(0, "end")
     frame_sugerencias.pack_forget()
     _mostrar_mensaje_itinerario(
-        "Elige tu origen y destino (en los menús, con el buscador rápido o haciendo clic en el mapa) y presiona 'Encontrar Ruta'.",
+        "Elige tu origen y destino (en los menús, buscando un lugar/estación o haciendo clic en el mapa) y presiona 'Encontrar Ruta'.",
         "info",
     )
     _actualizar_tarjetas_kpi()
@@ -612,7 +709,7 @@ def abrir_ventana_contacto():
 
     ctk.CTkLabel(
         card,
-        text="MI Router CDMX · v2.3",
+        text="MI Router CDMX · v2.4",
         font=("Arial", 18, "bold"),
         text_color=(MI_MAGENTA, "#ff5ca8"),
     ).pack(pady=(16, 2))
@@ -684,6 +781,9 @@ def abrir_ventana_contacto():
 
 
 def buscar_ruta_gui():
+    global ultima_ruta_info
+    ultima_ruta_info = None
+
     sistema_origen = SISTEMA_A_CODIGO[menu_sistema_origen.get()]
     linea_origen = menu_linea_origen.get()
     origen = menu_estacion_origen.get()
@@ -697,6 +797,16 @@ def buscar_ruta_gui():
     prioridad_etiqueta = seg_prioridad.get()
     prioridad_seleccionada = normalizar(prioridad_etiqueta)
 
+    excluidos = _sistemas_excluidos_activos()
+    if sistema_origen in excluidos or sistema_destino in excluidos:
+        _actualizar_tarjetas_kpi("-- min", "-- km", "$--")
+        mapa_red.mostrar_ruta(None)
+        _mostrar_mensaje_itinerario(
+            "Error: Desactivaste en Preferencias el sistema del origen o destino seleccionado.",
+            "error",
+        )
+        return
+
     nodos_bloq, _ = _bloqueos_activos()
     if nodo_origen in nodos_bloq or nodo_destino in nodos_bloq:
         _actualizar_tarjetas_kpi("-- min", "-- km", "$--")
@@ -707,11 +817,15 @@ def buscar_ruta_gui():
         )
         return
 
+    max_caminata = 350 if var_caminatas_cortas.get() else None
+
     try:
         grafo, indice_nombres = construir_grafo(
             estaciones_cerradas=estaciones_bloqueadas_lista,
             tramos_cerrados=None,
             rangos_cerrados=rangos_bloqueados_lista,
+            sistemas_excluidos=excluidos,
+            max_caminata_transbordo_m=max_caminata,
         )
         info_ruta = encontrar_ruta_mas_rapida(
             grafo,
@@ -727,10 +841,12 @@ def buscar_ruta_gui():
             _actualizar_tarjetas_kpi("-- min", "-- km", "$--")
             mapa_red.mostrar_ruta(None)
             _mostrar_mensaje_itinerario(
-                "No se encontró ninguna ruta disponible con las restricciones actuales.",
+                "No se encontró ninguna ruta disponible con las restricciones y preferencias actuales.",
                 "error",
             )
             return
+
+        ultima_ruta_info = info_ruta
 
         if info_ruta["tiempo_min"] == 0 and info_ruta["costo_mxn"] == 0:
             _actualizar_tarjetas_kpi("0 min", "0.0 km", "$0 MXN", color_costo="#22c55e")
@@ -883,10 +999,10 @@ ctk.CTkButton(
     hover_color=("#fce7f3", "#2b1224"),
 ).pack(side="right")
 
-# Buscador rápido universal (sin tener que saberse la línea)
+# Buscador rápido universal (estaciones y lugares famosos de CDMX)
 entry_busqueda = ctk.CTkEntry(
     card_viaje,
-    placeholder_text="Buscar estación rápido (ej. Bellas Artes, Perisur)...",
+    placeholder_text="Buscar estación o lugar (ej. Aeropuerto, Ángel, UNAM, Azteca)...",
     height=32,
     font=("Arial", 12),
     fg_color=STEP_BG,
@@ -1107,7 +1223,58 @@ lbl_lista_bloqueadas = ctk.CTkLabel(
 )
 lbl_lista_bloqueadas.pack(anchor="w", padx=12, pady=(0, 10))
 
-# 4) Tarjeta Rutas Favoritas (guardadas localmente)
+# 4) Tarjeta Preferencias y Accesibilidad (evitar sistemas / caminatas largas)
+card_pref = ctk.CTkFrame(panel_izq, fg_color=CARD_BG, border_width=1, border_color=CARD_BORDER, corner_radius=12)
+card_pref.pack(fill="x", padx=4, pady=(0, 8))
+
+hdr_pref = ctk.CTkFrame(card_pref, fg_color="transparent")
+hdr_pref.pack(fill="x", padx=12, pady=(10, 4))
+ctk.CTkLabel(hdr_pref, text="Preferencias y Accesibilidad", font=("Arial", 13, "bold")).pack(side="left")
+
+ctk.CTkButton(
+    hdr_pref, text="Solo Metro", width=76, height=22, font=("Arial", 10, "bold"),
+    fg_color="transparent", border_width=1, border_color=(MI_METRO_NARANJA, MI_METRO_NARANJA),
+    text_color=(MI_METRO_NARANJA, "#fb923c"), hover_color=("#ffedd5", "#2d1a0d"),
+    command=lambda: _preset_sistemas(solo_metro=True),
+).pack(side="right", padx=(4, 0))
+ctk.CTkButton(
+    hdr_pref, text="Todos", width=56, height=22, font=("Arial", 10, "bold"),
+    fg_color="transparent", border_width=1, border_color=CARD_BORDER,
+    text_color=("gray20", "#cbd5e1"),
+    command=lambda: _preset_sistemas(solo_metro=False),
+).pack(side="right")
+
+grid_sis = ctk.CTkFrame(card_pref, fg_color="transparent")
+grid_sis.pack(fill="x", padx=12, pady=(2, 4))
+grid_sis.grid_columnconfigure((0, 1), weight=1)
+
+vars_sistemas_permitidos = {}
+for idx_s, sis_ui in enumerate(sistemas_nombres):
+    cod = SISTEMA_A_CODIGO[sis_ui]
+    v = ctk.BooleanVar(value=True)
+    vars_sistemas_permitidos[cod] = v
+    ctk.CTkCheckBox(
+        grid_sis,
+        text=sis_ui,
+        variable=v,
+        font=("Arial", 11),
+        checkbox_width=18,
+        checkbox_height=18,
+        fg_color=MI_MAGENTA,
+        hover_color=MI_MAGENTA_HOVER,
+    ).grid(row=idx_s // 2, column=idx_s % 2, sticky="w", pady=2, padx=2)
+
+var_caminatas_cortas = ctk.BooleanVar(value=False)
+ctk.CTkCheckBox(
+    card_pref,
+    text="Evitar caminatas largas en transbordos (≤ 350 m)",
+    variable=var_caminatas_cortas,
+    font=("Arial", 11, "bold"),
+    fg_color=MI_CABLE_TURQUESA,
+    hover_color="#0e7490",
+).pack(anchor="w", padx=12, pady=(4, 10))
+
+# 5) Tarjeta Rutas Favoritas (guardadas localmente)
 card_favs = ctk.CTkFrame(panel_izq, fg_color=CARD_BG, border_width=1, border_color=CARD_BORDER, corner_radius=12)
 card_favs.pack(fill="x", padx=4, pady=(0, 8))
 
