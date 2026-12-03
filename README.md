@@ -36,7 +36,9 @@ Todos los sistemas cuentan con coordenadas GPS reales, tarifas diferenciadas, lo
 - **Interfaz amigable con identidad Movilidad Integrada (MI CDMX):**
   - **Mapa interactivo 100 % offline** con zoom, arrastre, filtros independientes para los 8 sistemas y **selección directa haciendo clic en cualquier estación**.
   - **Animación estación por estación con vehículo tipo Waze:** un ícono dinámico (tren del Metro, Metrobús, Trolebús con astas, cabina de Cablebús, Tren Ligero, Suburbano, tren bala El Insurgente, Pumabús UNAM o peatón en transbordo) recorre la ruta e ilumina cada estación al llegar a ella.
-  - **Buscador rápido universal** para elegir Origen (`A`) o Destino (`B`) escribiendo el nombre de cualquier estación sin necesidad de saberse su línea.
+  - **Buscador rápido universal + 39 lugares famosos (POIs):** busca cualquier estación **o lugar emblemático de la CDMX** (*Aeropuerto AICM, Ángel de la Independencia, Basílica, Estadio Azteca, Foro Sol, UNAM, IPN, TAPO, Xochimilco, Soumaya...*) y asígnalo como Origen (`A`) o Destino (`B`) en 1 clic.
+  - **Preferencias y accesibilidad:** permite activar/desactivar cualquier sistema (*ej. Solo Metro* o *evitar Trolebús*) y **evitar caminatas largas en transbordos (`≤ 350 m`)**.
+  - **Compartir por WhatsApp:** botón **Copiar para WhatsApp** que genera un itinerario limpio con emojis, tiempos, caminata y costo listo para pegar.
   - **Rutas Favoritas persistentes (`★`):** guarda tus trayectos frecuentes (ej. *Casa → Trabajo*) y ejecútalos con un clic.
   - **Tarifas reales por distancia en Tren Suburbano:** calcula automáticamente viaje corto (`0–12.89 km`: \$11.50), viaje medio (`12.90–25.59 km`: \$26.50) y viaje largo (`> 25.59 km`: \$40.00).
   - **Tarjetas visuales de itinerario** con logos de transporte, escudos oficiales de color, selector de tema (`Oscuro / Claro / Sistema`) y ventana de **Contacto / Redes del creador**.
@@ -103,6 +105,14 @@ El ejecutable autocontenido se genera en `dist/interfaz.exe`.
 
 - **`main`**: contiene siempre la **versión estable más reciente** (etiquetada con versiones semánticas: `v2.0.0`, `v2.1.0`, `v2.2.0`...).
 - **`Desarrollo`**: rama activa de integración donde se desarrollan y prueban nuevas funciones antes de integrarlas a `main`.
+
+---
+
+## Contacto del creador
+
+- **Fernando Hernández Juárez**
+- LinkedIn: [linkedin.com/in/fernando-hernandez-juarez](https://www.linkedin.com/in/fernando-hernandez-juarez)
+- GitHub: [github.com/Fernandohj/Mexico-City-Transit-Optimizer](https://github.com/Fernandohj/Mexico-City-Transit-Optimizer)
 
 ---
 
