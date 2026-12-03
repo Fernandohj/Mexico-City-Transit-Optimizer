@@ -5,6 +5,7 @@ const FAV_STORAGE_KEY = "mi_router_cdmx_favoritos_v3";
 const state = {
   red: null,
   prioridad: "rapida",
+  modoBloqueo: "estacion", // "estacion" | "tramo"
   estacionesCerradas: [],  // [{estacion, sistema, linea}]
   rangosCerrados: [],      // [{sistema, linea, inicio, fin, incluir_extremos}]
   sistemasVisibles: {},
@@ -812,6 +813,27 @@ function agregarBloqueoIndividual(estacion, sistema, linea) {
   }
 }
 
+function setModoBloqueo(modo) {
+  state.modoBloqueo = modo === "tramo" ? "tramo" : "estacion";
+  const esTramo = state.modoBloqueo === "tramo";
+
+  document.querySelectorAll("#seg-modo-bloq .seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.modo === state.modoBloqueo);
+  });
+
+  const grid = document.getElementById("grid-bloq-estaciones");
+  const wrapFin = document.getElementById("wrap-bloq-fin");
+  const wrapExt = document.getElementById("wrap-chk-extremos");
+  const lblIni = document.getElementById("lbl-bloq-ini");
+  const btnAplicar = document.getElementById("btn-aplicar-bloq");
+
+  grid.classList.toggle("single", !esTramo);
+  wrapFin.classList.toggle("hidden", !esTramo);
+  wrapExt.classList.toggle("hidden", !esTramo);
+  lblIni.textContent = esTramo ? "Desde:" : "Estación:";
+  btnAplicar.textContent = esTramo ? "Bloquear Tramo" : "Bloquear Estación";
+}
+
 function aplicarBloqueoDesdePanel() {
   const sistema = document.getElementById("sel-sis-bloq").value;
   const linea = document.getElementById("sel-lin-bloq").value;
@@ -820,7 +842,7 @@ function aplicarBloqueoDesdePanel() {
   const incluir = document.getElementById("chk-extremos").checked;
 
   if (!ini) return;
-  if (!fin || ini === fin) {
+  if (state.modoBloqueo === "estacion" || !fin || ini === fin) {
     agregarBloqueoIndividual(ini, sistema, linea);
     return;
   }
@@ -1058,6 +1080,12 @@ async function bootstrap() {
     guardarFavoritosLista(lista);
     renderizarFavoritos();
   });
+
+  // Modo de bloqueo (Una estación vs Tramo / Rango)
+  document.querySelectorAll("#seg-modo-bloq .seg-btn").forEach((b) => {
+    b.addEventListener("click", () => setModoBloqueo(b.dataset.modo));
+  });
+  setModoBloqueo("estacion");
 
   document.getElementById("btn-aplicar-bloq").addEventListener("click", aplicarBloqueoDesdePanel);
   document.getElementById("btn-limpiar-bloq").addEventListener("click", () => {
