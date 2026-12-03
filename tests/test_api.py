@@ -1,0 +1,87 @@
+import unittest
+
+from fastapi import HTTPException
+
+import api
+
+
+class TestApiREST(unittest.TestCase):
+    def test_health_endpoint(self):
+        res = api.health_check()
+        self.assertEqual(res["status"], "ok")
+        self.assertTrue(res["datos_cargados"])
+        self.assertEqual(res["sistemas"], 8)
+        self.assertGreaterEqual(res["lineas"], 50)
+
+    def test_red_completa_incluye_sistemas_pois_y_creador(self):
+        res = api.obtener_red_completa()
+        self.assertEqual(len(res["sistemas"]), 8)
+        self.assertIn("METRO", res["lineas"])
+        self.assertIn("PUMABUS", res["lineas"])
+        self.assertGreaterEqual(len(res["lugares_interes"]), 30)
+        self.assertIn("linkedin", res["creador"])
+
+    def test_buscar_por_poi_y_estacion(self):
+        res = api.buscar_estaciones_y_lugares(q="aeropuerto", limit=8)
+        self.assertGreaterEqual(len(res["pois"]), 1)
+        self.assertEqual(res["pois"][0]["estacion"], "Terminal Aérea")
+
+        res_est = api.buscar_estaciones_y_lugares(q="bellas artes", limit=8)
+        self.assertGreaterEqual(len(res_est["estaciones"]), 2)
+
+    def test_calcular_ruta_multimodal_y_whatsapp(self):
+        req = api.RutaRequest(
+            origen=api.NodoEstacion(estacion="Observatorio", sistema="METRO", linea="L1"),
+            destino=api.NodoEstacion(estacion="Universidad", sistema="METRO", linea="L3"),
+            prioridad="rapida",
+        )
+        res = api.calcular_ruta(req)
+        self.assertEqual(res["costo_mxn"], 5)
+        self.assertGreater(res["tiempo_min"], 20)
+        self.assertGreater(len(res["camino_detallado"]), 5)
+        self.assertIn("*Ruta CDMX*", res["texto_whatsapp"])
+        self.assertIn("Observatorio", res["texto_whatsapp"])
+
+    def test_calcular_ruta_suburbano_tarifa_por_distancia(self):
+        req_corto = api.RutaRequest(
+            origen=api.NodoEstacion(estacion="Buenavista", sistema="SUBURBANO", linea="SUB1"),
+            destino=api.NodoEstacion(estacion="Tlalnepantla", sistema="SUBURBANO", linea="SUB1"),
+        )
+        res_corto = api.calcular_ruta(req_corto)
+        self.assertEqual(res_corto["costo_mxn"], 11.5)
+
+        req_medio = api.RutaRequest(
+            origen=api.NodoEstacion(estacion="Buenavista", sistema="SUBURBANO", linea="SUB1"),
+            destino=api.NodoEstacion(estacion="Cuautitlán", sistema="SUBURBANO", linea="SUB1"),
+        )
+        res_medio = api.calcular_ruta(req_medio)
+        self.assertEqual(res_medio["costo_mxn"], 26.5)
+
+    def test_calcular_ruta_con_rango_cerrado_y_exclusion(self):
+        req = api.RutaRequest(
+            origen=api.NodoEstacion(estacion="Tacubaya", sistema="METRO", linea="L9"),
+            destino=api.NodoEstacion(estacion="Pantitlán", sistema="METRO", linea="L1"),
+            rangos_cerrados=[
+                api.RangoCerrado(sistema="METRO", linea="L1", inicio="Observatorio", fin="Balderas")
+            ],
+            sistemas_excluidos=["TROLEBUS"],
+            max_caminata_transbordo_m=350,
+        )
+        res = api.calcular_ruta(req)
+        self.assertEqual(res["costo_mxn"], 5)
+        for paso in res["camino_detallado"]:
+            self.assertNotEqual(paso["sistema"], "TROLEBUS")
+
+    def test_error_cuando_sistema_origen_esta_excluido(self):
+        req = api.RutaRequest(
+            origen=api.NodoEstacion(estacion="Observatorio", sistema="METRO", linea="L1"),
+            destino=api.NodoEstacion(estacion="Universidad", sistema="METRO", linea="L3"),
+            sistemas_excluidos=["METRO"],
+        )
+        with self.assertRaises(HTTPException) as ctx:
+            api.calcular_ruta(req)
+        self.assertEqual(ctx.exception.status_code, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()
