@@ -1,0 +1,9 @@
+services:
+  mi-router-cdmx:
+    build: .
+    container_name: mi-router-cdmx-web
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+    restart: unless-stopped
