@@ -4,16 +4,15 @@
 [![API Docs](https://img.shields.io/badge/API%20REST-Swagger%20UI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://mi-router-cdmx.onrender.com/docs)
 [![CI Tests](https://github.com/Fernandohj/Mexico-City-Transit-Optimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/Fernandohj/Mexico-City-Transit-Optimizer/actions/workflows/ci.yml)
 
-> **Pruébala ahora en vivo:** [https://mi-router-cdmx.onrender.com](https://mi-router-cdmx.onrender.com) · **Documentación API (Swagger):** [https://mi-router-cdmx.onrender.com/docs](https://mi-router-cdmx.onrender.com/docs)  
-> *(Hospedada en el plan gratuito de Render: si lleva inactiva >15 min, la primera carga puede tardar ~25–30 s mientras despierta el contenedor Docker).*
+> **Pruébala ahora en vivo:** [https://mi-router-cdmx.onrender.com](https://mi-router-cdmx.onrender.com) · **Documentación API (Swagger):** [https://mi-router-cdmx.onrender.com/docs](https://mi-router-cdmx.onrender.com/docs)
 
-Optimizador multimodal de rutas para la red de transporte público de la **Ciudad de México y Zona Metropolitana del Valle de México**, disponible en **Aplicación Web + API REST (FastAPI + Leaflet + Docker)** y **Aplicación de Escritorio (CustomTkinter + PyInstaller)**, con datos geográficos reales del **GTFS oficial de SEMOVI**.
+Optimizador multimodal de rutas para la red de transporte público de la **Ciudad de México y Zona Metropolitana del Valle de México**, disponible en **Aplicación Web + API REST (FastAPI + Leaflet + Docker)** y **Aplicación de Escritorio (CustomTkinter + PyInstaller)**, combinando datos geográficos reales del **GTFS oficial de SEMOVI** y disponibilidad en tiempo real de **ECOBICI (API GBFS)**.
 
 ---
 
-## Sistemas de transporte integrados (8 sistemas · 53 líneas)
+## Sistemas de transporte integrados (9 sistemas · 167 líneas + ECOBICI en vivo)
 
-Todos los sistemas cuentan con coordenadas GPS reales, tarifas oficiales, logos diferenciados (incluyendo el **Puma dorado UNAM**), escudos de línea y su propio vehículo animado tipo Waze:
+Red modelada como un **grafo multimodal dirigido de 9,191 nodos y 42,928 aristas** con coordenadas GPS reales, tarifas oficiales, logos diferenciados y vehículos animados sobre el mapa:
 
 | Sistema | Líneas / Rutas | Tarifa | Conexiones clave |
 | :--- | :--- | :---: | :--- |
@@ -25,27 +24,45 @@ Todos los sistemas cuentan con coordenadas GPS reales, tarifas oficiales, logos 
 | **Tren Suburbano** | SUB1: Buenavista ↔ Cuautitlán (7 estaciones) | \$11.50 / \$26.50 / \$40 (por km) | Buenavista (LB, MB1/MB3/MB4) y Fortuna (Metro L6 Ferrería) |
 | **Tren Interurbano "El Insurgente"** | INS1: Santa Fe ↔ Lerma ↔ Metepec ↔ Toluca ↔ Zinacantepec | \$60 MXN | Corredor ferroviario poniente CDMX–Toluca |
 | **Pumabús (UNAM)** | PB1–PB11 y PB13 (12 rutas internas en CU) | Gratis (\$0) | Metro L3 Universidad, MB1 CU/CCU y Trolebús T7 |
+| **RTP** | **114 rutas oficiales** con sentido real ida y vuelta (dirigido) | \$2 / \$4 / \$5 / \$7 MXN | Milpa Alta, Ajusco, Cuajimalpa, Santa Fe, Xochimilco, Circuito Bicentenario |
+| **ECOBICI (en vivo · GBFS)** | **677 cicloestaciones** con bicis y puertos libres en tiempo real | \$0 (con membresía) | Primera y última milla / viajes urbanos directos en alcaldías centrales |
+
+---
+
+## Arquitectura algorítmica y benchmark (`Dijkstra` vs `A* ALT`)
+
+Para escalar a **9,191 nodos y 42,928 aristas dirigidas** manteniendo tiempos de respuesta de pocos milisegundos:
+
+- **Algoritmo A\* con Landmarks (ALT — *A\*, Landmarks & Triangle Inequality*):** precalcula cotas inferiores exactas desde y hacia 8 estaciones ancla estratégicas de la CDMX (100% admisibles incluso con cierres activos), manteniendo Dijkstra exacto en modo *Barata* (donde la tarifa no es monótona con la distancia).
+- **Índice Espacial (*Spatial Grid* en $O(N)$):** celdas de ~275 m para conectar automáticamente las 114 rutas de RTP con los sistemas troncales a ≤ 250 m sin falsos transbordos por nombres repetidos.
+- **Compresión GZip + Precalentamiento en segundo plano:** `/api/red` se comprime de `974 KB` a **`181 KB`** y el grafo + tabla ALT se inicializan al arrancar el servidor.
+
+| Ruta de prueba (`9,191 nodos · 42,928 aristas`) | Dijkstra | **A\* ALT (Landmarks)** | Reducción de nodos |
+| :--- | :---: | :---: | :---: |
+| Cuatro Caminos → Xochimilco (`rapida`) | 2,193 nodos (`20.1 ms`) | **220 nodos (`3.3 ms`)** | **-90.0%** (6× más rápido) |
+| Indios Verdes → Universidad (`rapida`) | 2,557 nodos (`26.5 ms`) | **123 nodos (`2.6 ms`)** | **-95.2%** (10× más rápido) |
+| Observatorio → Pantitlán (`rapida`) | 1,307 nodos (`13.5 ms`) | **24 nodos (`0.7 ms`)** | **-98.2%** (19× más rápido) |
+| Buenavista → Santa Fe (`rapida`) | 8,167 nodos (`76.6 ms`) | **35 nodos (`1.3 ms`)** | **-99.6%** (58× más rápido) |
 
 ---
 
 ## Características principales
 
 - **Versión Web + API REST (`FastAPI` + `Leaflet` + `Docker`):**
-  - Mapa real de calles de la CDMX (**OpenStreetMap** sin API key, con modo oscuro y claro) con las 53 líneas, clic directo en estaciones y **animación tipo Waze** estación por estación.
-  - API REST documentada automáticamente con **Swagger UI (`/docs`)** y **ReDoc (`/redoc`)**:
-    - `GET /health` — Estado del servicio.
-    - `GET /api/red` — Red completa (líneas, GPS, colores, 39 POIs, metadatos).
-    - `GET /api/buscar?q=...` — Búsqueda instantánea por estación o lugar famoso.
-    - `POST /api/ruta` — Cálculo óptimo multimodal con cierres, accesibilidad y formato WhatsApp.
-- **Cálculo dinámico con coordenadas GPS reales:**
-  - Distancia geodésica (**Haversine**) con velocidad comercial por sistema y **caminata real en transbordos** (`4.5 km/h` con rodeo urbano `1.25`).
-  - Tarifas oficiales por distancia del **Tren Suburbano** (`0–12.89 km`: \$11.50 · `12.90–25.59 km`: \$26.50 · `> 25.59 km`: \$40.00).
-  - Separación geográfica de homónimos (`Hidalgo`, `Cuauhtémoc`, `Zaragoza`, `Centro Médico`, `Fortuna`, `Vasco de Quiroga`, `La Virgen`, `Nezahualpilli`, etc.).
+  - Mapa real de calles de la CDMX (**OpenStreetMap** sin API key, modo oscuro/claro) con capas inteligentes (RTP y Ecobici opcionales para mantener el mapa limpio) y animación estación por estación.
+  - **Pines locales (*Casa / Trabajo*) y GPS *Mi ubicación*:** calcula automáticamente la primera y última milla a pie desde cualquier calle hasta las mejores estaciones cercanas (o recomienda caminata directa por \$0 si están cerca).
+  - **ECOBICI en tiempo real (API GBFS):** cliente con caché TTL (60 s para disponibilidad en vivo, 24 h para estaciones) y tolerancia a fallos.
+  - API REST documentada con **Swagger UI (`/docs`)** y **ReDoc (`/redoc`)**:
+    - `GET /health` — Estado del servicio (`GET`/`HEAD` para monitoreo 24/7).
+    - `GET /api/red` — Red completa comprimida con GZip (9 sistemas, 167 líneas, GPS, 39 POIs).
+    - `GET /api/buscar?q=...` — Búsqueda normalizada sin acentos por estación, ruta RTP o lugar famoso.
+    - `GET /api/cercanas?lat=...&lon=...` — Estaciones abiertas más cercanas caminando a un pin GPS.
+    - `GET /api/ecobici` — Disponibilidad en vivo de las 677 cicloestaciones (bicis y puertos libres).
+    - `POST /api/ruta` — Cálculo óptimo multimodal (estaciones o pines, cierres por estación/tramo, accesibilidad, Ecobici y formato WhatsApp).
 - **Experiencia pensada para cualquier usuario:**
-  - **Búsqueda por 39 lugares famosos (POIs):** *Aeropuerto AICM, Ángel de la Independencia, Basílica, Estadio Azteca, Foro Sol, UNAM, IPN, TAPO, Xochimilco, Soumaya...*
-  - **Cierres por estación o por rango completo** (con opción de dejar abiertos o cerrados los extremos).
-  - **Preferencias y accesibilidad:** excluir sistemas (*ej. Solo Metro*) y evitar caminatas largas (`≤ 350 m`).
-  - **Rutas Favoritas persistentes** (`localStorage` en Web / `%APPDATA%` en Escritorio) y botón **Copiar / Enviar por WhatsApp**.
+  - **Mini-menú categorizado de 39 lugares populares** (*Aeropuerto AICM, Ángel, Basílica, Estadio Azteca, Foro Sol, UNAM, IPN, TAPO, Xochimilco, Soumaya...*).
+  - **Cierres por Una estación o Tramo / Rango completo** y exclusión de sistemas o caminatas largas (`≤ 350 m`).
+  - **Pines guardados y Rutas Favoritas** persistentes en `localStorage`, guía rápida de bienvenida y botón **Copiar / Enviar por WhatsApp**.
 
 ---
 
@@ -54,23 +71,24 @@ Todos los sistemas cuentan con coordenadas GPS reales, tarifas oficiales, logos 
 ```text
 Mexico-City-Transit-Optimizer/
 ├── data/
-│   └── red_transporte.json          # Base de datos unificada (53 líneas, GPS, tarifas, 39 POIs)
+│   └── red_transporte.json          # Base de datos unificada (167 líneas, GPS, tarifas, 39 POIs)
 ├── src/
-│   ├── core/                        # Motor algorítmico compartido (grafos, GPS, Dijkstra)
+│   ├── core/                        # Motor algorítmico compartido
 │   │   ├── datos_red_transporte.py  # Cargador de red y parámetros desde JSON
-│   │   └── buscador_rutas.py        # Grafo multimodal, Haversine, Suburbano y WhatsApp
-│   ├── api/                         # Backend API REST (FastAPI + Pydantic)
+│   │   ├── buscador_rutas.py        # Grafo dirigido, Spatial Grid O(N), A* ALT, pines y WhatsApp
+│   │   └── ecobici_gbfs.py          # Cliente oficial GBFS ECOBICI en tiempo real con caché TTL
+│   ├── api/                         # Backend API REST (FastAPI + Pydantic + GZip)
 │   │   └── main.py                  # Endpoints REST, Swagger UI y servidor Web
 │   └── desktop/                     # Cliente de escritorio Windows (CustomTkinter)
 │       ├── interfaz.py              # Ventana principal de escritorio
 │       ├── mapa_canvas.py           # Mapa offline con animación paso a paso
-│       ├── iconos_transporte.py     # Logos de los 8 sistemas y vehículos vectoriales
+│       ├── iconos_transporte.py     # Logos vectoriales de sistemas y vehículos
 │       └── favoritos.py             # Persistencia local de favoritos (%APPDATA%)
 ├── web/                             # Frontend Web (Leaflet + HTML/CSS/JS)
 │   ├── index.html
 │   ├── styles.css
 │   └── app.js
-├── tests/                           # Pruebas automatizadas (unittest)
+├── tests/                           # 32 pruebas automatizadas (unittest)
 │   ├── test_buscador_rutas.py
 │   └── test_api.py
 ├── .github/workflows/ci.yml         # CI en GitHub Actions (pruebas en cada push)
@@ -135,7 +153,7 @@ python -m unittest discover -s tests -v
 
 ## Flujo de control de versiones (Git)
 
-- **`main`**: contiene siempre la **versión estable más reciente** (`v2.0.0` → `v2.4.0` → `v3.0.3`) con despliegue continuo automático en Render.com.
+- **`main`**: contiene siempre la **versión estable más reciente** (`v2.0.0` → `v3.2.0` → `v4.0.0`) con despliegue continuo automático en Render.com.
 - **`Desarrollo`**: rama activa de integración donde se desarrollan y prueban nuevas funciones antes de integrarlas a `main`.
 
 ---
@@ -151,4 +169,4 @@ python -m unittest discover -s tests -v
 ## Licencia y fuentes de datos
 
 Distribuido bajo licencia **MIT** — consulta [LICENSE](LICENSE).
-Datos geográficos basados en el paquete abierto **GTFS Estático de la Secretaría de Movilidad (SEMOVI CDMX)** bajo licencia CC-BY-4.0.
+Datos geográficos basados en el paquete abierto **GTFS Estático de la Secretaría de Movilidad (SEMOVI CDMX)** bajo licencia CC-BY-4.0 y el feed oficial abierto **GBFS de ECOBICI CDMX**.

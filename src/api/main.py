@@ -12,7 +12,9 @@ Documentación interactiva automática:
   - ReDoc:      /redoc
 """
 
+from contextlib import asynccontextmanager
 import os
+import threading
 from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException, Query
@@ -29,16 +31,33 @@ from src.core import ecobici_gbfs
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WEB_DIR = os.path.join(BASE_DIR, "web")
 
-APP_VERSION = "4.0.0-beta"
+APP_VERSION = "4.0.0"
+
+
+def _precalentar_motor():
+    """Construye el grafo base (9,191 nodos) y tabla ALT en segundo plano al arrancar."""
+    try:
+        br.construir_grafo()
+        br._obtener_tabla_landmarks()
+    except Exception:
+        pass
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    threading.Thread(target=_precalentar_motor, daemon=True).start()
+    yield
+
 
 app = FastAPI(
     title="MI Router CDMX API",
     description=(
         "API REST multimodal de rutas para los 9 sistemas de transporte público de la CDMX "
-        "(Metro, Metrobús, Trolebús, Cablebús, Tren Ligero, Suburbano, El Insurgente, Pumabús y 114 rutas RTP), "
-        "con algoritmo A* (heurística Haversine), índice espacial (Spatial Grid), pines GPS y bloqueos dinámicos."
+        "(Metro, Metrobús, Trolebús, Cablebús, Tren Ligero, Suburbano, El Insurgente, Pumabús y 114 rutas RTP) "
+        "+ ECOBICI en tiempo real (GBFS), con algoritmo A* ALT (Landmarks), Spatial Grid O(N), pines GPS y bloqueos dinámicos."
     ),
     version=APP_VERSION,
+    lifespan=_lifespan,
 )
 
 # Compresión GZip para respuestas grandes (ej. /api/red con 167 líneas)
