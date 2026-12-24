@@ -14,6 +14,7 @@ import heapq
 import math
 import unicodedata
 from collections import defaultdict
+from datetime import datetime, timezone, timedelta
 
 from src.core.datos_red_transporte import (
     metro_lines,
@@ -106,8 +107,20 @@ LANDMARKS_CDMX = [
 # Tamaño de celda del Spatial Grid (~275 m en latitud/longitud de CDMX)
 SPATIAL_GRID_DEG = 0.0025
 RTP_TRANSFER_MAX_WALK_M = 250
-# Espera realista en calle al abordar un camión RTP en transbordo (evita transbordos innecesarios por 1 parada)
+# Esperas realistas en calle al abordar camiones RTP en transbordo
 RTP_TRANSFER_WAIT_MIN = 8.0
+RTP_TO_RTP_WAIT_MIN = 12.0
+NOCHEBUS_WAIT_MIN = 25.0
+
+
+def _es_horario_nochebus_cdmx() -> bool:
+    """Devuelve True solo entre 00:00 y 05:00 hora oficial de la CDMX (UTC-6)."""
+    hora_cdmx = datetime.now(timezone(timedelta(hours=-6))).hour
+    return 0 <= hora_cdmx < 5
+
+
+def _es_linea_nochebus(linea: str) -> bool:
+    return "nocheb" in normalizar(linea)
 
 # Velocidad comercial máxima de la red (respaldo Haversine admisible para pines)
 VELOCIDAD_MAXIMA_RED_KMH = max(
@@ -170,7 +183,12 @@ def calcular_tiempo_transbordo(nodo_a, nodo_b):
     tiempo_caminata_min = (dist_caminata_km / velocidad) * 60.0
 
     if nodo_b[1] == "RTP":
-        base_espera = RTP_TRANSFER_WAIT_MIN
+        if _es_linea_nochebus(nodo_b[2]):
+            base_espera = NOCHEBUS_WAIT_MIN
+        elif nodo_a[1] == "RTP":
+            base_espera = RTP_TO_RTP_WAIT_MIN
+        else:
+            base_espera = RTP_TRANSFER_WAIT_MIN
     else:
         base_espera = (
             TRANSFER_BASE_SAME_SYSTEM
@@ -335,7 +353,8 @@ def construir_grafo(
     Incluye aristas dirigidas (ida/vuelta) para las 114 rutas de RTP e índice espacial
     (Spatial Grid O(N)) para transbordos por cercanía geográfica.
     """
-    global _CACHE_GRAFO_BASE
+    global _CACHE_GRAFO_BASE, _CACHE_ALT_LANDMARKS
+    es_noche = _es_horario_nochebus_cdmx()
     sin_restricciones = (
         not estaciones_cerradas
         and not tramos_cerrados
@@ -343,8 +362,8 @@ def construir_grafo(
         and not sistemas_excluidos
         and max_caminata_transbordo_m is None
     )
-    if sin_restricciones and _CACHE_GRAFO_BASE is not None:
-        return _CACHE_GRAFO_BASE
+    if sin_restricciones and _CACHE_GRAFO_BASE is not None and _CACHE_GRAFO_BASE[0] == es_noche:
+        return _CACHE_GRAFO_BASE[1], _CACHE_GRAFO_BASE[2]
 
     excluidos = {s.strip().upper() for s in (sistemas_excluidos or []) if s and str(s).strip()}
     nombres_cerrados = set()
@@ -575,6 +594,9 @@ def construir_grafo(
         for nodo_rtp, coord_a in coords_cache.items():
             if nodo_rtp[1] != "RTP":
                 continue
+            # Los Nochebús solo enlazan por transbordo en horario nocturno (00:00–05:00 CDMX)
+            if _es_linea_nochebus(nodo_rtp[2]) and not es_noche:
+                continue
             cx = int(math.floor(coord_a[0] / SPATIAL_GRID_DEG))
             cy = int(math.floor(coord_a[1] / SPATIAL_GRID_DEG))
 
@@ -584,6 +606,8 @@ def construir_grafo(
                 for dy in (-1, 0, 1):
                     for vecino in grid.get((cx + dx, cy + dy), ()):
                         if vecino[2] == nodo_rtp[2] and vecino[1] == "RTP":
+                            continue
+                        if vecino[1] == "RTP" and _es_linea_nochebus(vecino[2]) and not es_noche:
                             continue
                         coord_b = coords_cache[vecino]
                         # Filtro rápido por caja antes de trigonometría Haversine
@@ -600,18 +624,19 @@ def construir_grafo(
 
             for metros_cam, vecino in mejor_por_linea.values():
                 cam_min = ((metros_cam / 1000.0) / velocidad_walk) * 60.0
-                # Al abordar un camión RTP se aplica la espera realista en calle (8 min)
-                espera_hacia_vecino = (
-                    RTP_TRANSFER_WAIT_MIN
-                    if vecino[1] == "RTP"
-                    else TRANSFER_BASE_DIFF_SYSTEM
-                )
-                espera_hacia_rtp = RTP_TRANSFER_WAIT_MIN
+                if vecino[1] == "RTP":
+                    espera_hacia_vecino = NOCHEBUS_WAIT_MIN if _es_linea_nochebus(vecino[2]) else RTP_TO_RTP_WAIT_MIN
+                    espera_hacia_rtp = NOCHEBUS_WAIT_MIN if _es_linea_nochebus(nodo_rtp[2]) else RTP_TO_RTP_WAIT_MIN
+                else:
+                    espera_hacia_vecino = TRANSFER_BASE_DIFF_SYSTEM
+                    espera_hacia_rtp = NOCHEBUS_WAIT_MIN if _es_linea_nochebus(nodo_rtp[2]) else RTP_TRANSFER_WAIT_MIN
                 anadir_arista(nodo_rtp, vecino, round(espera_hacia_vecino + cam_min, 2), "TRANSFER")
                 anadir_arista(vecino, nodo_rtp, round(espera_hacia_rtp + cam_min, 2), "TRANSFER")
 
     if sin_restricciones:
-        _CACHE_GRAFO_BASE = (grafo, indice_por_nombre)
+        if _CACHE_GRAFO_BASE is not None and _CACHE_GRAFO_BASE[0] != es_noche:
+            _CACHE_ALT_LANDMARKS = None
+        _CACHE_GRAFO_BASE = (es_noche, grafo, indice_por_nombre)
 
     return grafo, indice_por_nombre
 
@@ -763,6 +788,130 @@ def _crear_heuristica_astar(prioridad: str, nodos_meta, meta_coords, usar_astar:
         return d_km * factor_min_por_km
 
     return heuristica_geo
+
+
+def _limpiar_tramos_fantasma(
+    segmentos,
+    transbordos,
+    ruta_simple,
+    mejor_tiempo,
+    mejor_costo,
+    acceso_pie=None,
+    egreso_pie=None,
+):
+    """
+    Elimina cualquier segmento fantasma de 0 estaciones (len(estaciones) == 1) al inicio,
+    en medio (doble transbordo en un mismo hub) o al final de la ruta, evitando cobrar
+    boletos de vehículos en los que el usuario nunca viajó y manteniendo tiempos consistentes.
+    """
+    # 1) Tramos fantasma en medio (A -> B [0 est] -> C): colapsar en un único transbordo A -> C
+    i = 1
+    while i < len(segmentos) - 1:
+        if len(segmentos[i]["estaciones"]) == 1 and i - 1 < len(transbordos) and i < len(transbordos):
+            seg_mid = segmentos.pop(i)
+            tb_prev = transbordos[i - 1]
+            tb_next = transbordos.pop(i)
+            nodo_mid = (seg_mid["estaciones"][0], seg_mid["sistema"], seg_mid["linea"])
+            # Quitar la ocurrencia del nodo intermedio en ruta_simple
+            for r_idx in range(1, len(ruta_simple) - 1):
+                if ruta_simple[r_idx] == nodo_mid:
+                    ruta_simple.pop(r_idx)
+                    break
+            seg_ant = segmentos[i - 1]
+            seg_sig = segmentos[i]
+            n_ant = (seg_ant["estaciones"][-1], seg_ant["sistema"], seg_ant["linea"])
+            n_sig = (seg_sig["estaciones"][0], seg_sig["sistema"], seg_sig["linea"])
+            costo_cobrado_antes = tb_prev.get("costo_mxn", 0) + tb_next.get("costo_mxn", 0)
+            costo_real = _calcular_costo_transbordo(n_ant, n_sig)
+            mejor_costo = max(0.0, mejor_costo - costo_cobrado_antes + costo_real)
+            dist_sum = (tb_prev.get("distancia_m") or 0) + (tb_next.get("distancia_m") or 0)
+            transbordos[i - 1] = {
+                "desde": tb_prev["desde"],
+                "hacia": tb_next["hacia"],
+                "desde_linea": tb_prev["desde_linea"],
+                "hacia_linea": tb_next["hacia_linea"],
+                "tiempo_min": round(tb_prev.get("tiempo_min", 0) + tb_next.get("tiempo_min", 0), 1),
+                "distancia_m": dist_sum,
+                "costo_mxn": costo_real,
+            }
+            continue
+        i += 1
+
+    # 2) Tramo fantasma al inicio (0 estaciones en el primer vehículo)
+    while len(segmentos) >= 2 and len(segmentos[0]["estaciones"]) == 1 and transbordos:
+        seg_fant = segmentos.pop(0)
+        tb_ini = transbordos.pop(0)
+        nodo_fant = ruta_simple.pop(0)
+        n_real = ruta_simple[0]
+        mejor_costo = max(
+            0.0,
+            mejor_costo
+            - obtener_tarifa_nodo(nodo_fant)
+            - tb_ini.get("costo_mxn", 0)
+            + obtener_tarifa_nodo(n_real),
+        )
+        c_real = obtener_coordenada(n_real[2], n_real[0])
+        if acceso_pie is not None:
+            t_nuevo = round(acceso_pie.get("tiempo_min", 0) + tb_ini.get("tiempo_min", 0), 1)
+            m_nuevo = (acceso_pie.get("distancia_m") or 0) + (tb_ini.get("distancia_m") or 0)
+            acceso_pie = {
+                "desde": acceso_pie["desde"],
+                "coord_desde": acceso_pie["coord_desde"],
+                "hacia": n_real[0],
+                "sistema": n_real[1],
+                "linea": n_real[2],
+                "coord_hacia": list(c_real) if c_real else None,
+                "tiempo_min": t_nuevo,
+                "distancia_m": m_nuevo,
+            }
+        else:
+            c_fant = obtener_coordenada(seg_fant["linea"], seg_fant["estaciones"][0])
+            acceso_pie = {
+                "desde": seg_fant["estaciones"][0],
+                "coord_desde": list(c_fant) if c_fant else None,
+                "hacia": n_real[0],
+                "sistema": n_real[1],
+                "linea": n_real[2],
+                "coord_hacia": list(c_real) if c_real else None,
+                "tiempo_min": round(tb_ini.get("tiempo_min", 0), 1),
+                "distancia_m": tb_ini.get("distancia_m") or 0,
+            }
+
+    # 3) Tramo fantasma al final (0 estaciones en el último vehículo)
+    while len(segmentos) >= 2 and len(segmentos[-1]["estaciones"]) == 1 and transbordos:
+        seg_fant = segmentos.pop()
+        tb_fin = transbordos.pop()
+        ruta_simple.pop()
+        mejor_costo = max(0.0, mejor_costo - tb_fin.get("costo_mxn", 0))
+        n_real = ruta_simple[-1]
+        c_real = obtener_coordenada(n_real[2], n_real[0])
+        if egreso_pie is not None:
+            t_nuevo = round(egreso_pie.get("tiempo_min", 0) + tb_fin.get("tiempo_min", 0), 1)
+            m_nuevo = (egreso_pie.get("distancia_m") or 0) + (tb_fin.get("distancia_m") or 0)
+            egreso_pie = {
+                "desde": n_real[0],
+                "sistema": n_real[1],
+                "linea": n_real[2],
+                "coord_desde": list(c_real) if c_real else None,
+                "hacia": egreso_pie["hacia"],
+                "coord_hacia": egreso_pie["coord_hacia"],
+                "tiempo_min": t_nuevo,
+                "distancia_m": m_nuevo,
+            }
+        else:
+            c_fant = obtener_coordenada(seg_fant["linea"], seg_fant["estaciones"][0])
+            egreso_pie = {
+                "desde": n_real[0],
+                "sistema": n_real[1],
+                "linea": n_real[2],
+                "coord_desde": list(c_real) if c_real else None,
+                "hacia": seg_fant["estaciones"][0],
+                "coord_hacia": list(c_fant) if c_fant else None,
+                "tiempo_min": round(tb_fin.get("tiempo_min", 0), 1),
+                "distancia_m": tb_fin.get("distancia_m") or 0,
+            }
+
+    return segmentos, transbordos, ruta_simple, mejor_tiempo, mejor_costo, acceso_pie, egreso_pie
 
 
 def encontrar_ruta_mas_rapida(
@@ -985,6 +1134,16 @@ def encontrar_ruta_mas_rapida(
             seg_final["detalle_tarifa"] = f"{etiq_sub} (${tar_sub:.2f})"
         segmentos.append(seg_final)
 
+    (
+        segmentos,
+        transbordos,
+        ruta_simple,
+        mejor_tiempo,
+        mejor_costo,
+        acceso_pie,
+        egreso_pie,
+    ) = _limpiar_tramos_fantasma(segmentos, transbordos, ruta_simple, mejor_tiempo, mejor_costo)
+
     return {
         "tiempo_min": round(mejor_tiempo, 1),
         "distancia_total_km": round(distancia_total_km, 2),
@@ -993,6 +1152,8 @@ def encontrar_ruta_mas_rapida(
         "camino_completo": ruta_simple,
         "costo_mxn": round(mejor_costo, 2),
         "prioridad_usada": prioridad,
+        "acceso_pie": acceso_pie,
+        "egreso_pie": egreso_pie,
         "algoritmo_usado": "astar" if usar_astar else "dijkstra",
         "nodos_explorados": nodos_explorados,
     }
@@ -1013,9 +1174,12 @@ def encontrar_estaciones_cercanas(grafo, lat: float, lon: float, radio_max_m: in
     el pasajero pueda bajar del lado correcto de la avenida y caminar directo a su destino.
     """
     punto = (float(lat), float(lon))
+    es_noche = _es_horario_nochebus_cdmx()
     mejor_por_clave = {}
     for nodo in grafo.keys():
         est, sis, lin = nodo
+        if sis == "RTP" and _es_linea_nochebus(lin) and not es_noche:
+            continue
         coord = obtener_coordenada(lin, est)
         if not coord:
             continue
@@ -1391,60 +1555,17 @@ def encontrar_ruta_con_pines(
     if len(ruta_simple) == 1 and origen_pin is not None and destino_pin is None:
         segmentos = []
 
-    # Limpiar tramos fantasma de 0 estaciones al inicio o al final (evita cobrar abordaje sin viajar)
-    while len(segmentos) >= 2 and len(segmentos[0]["estaciones"]) == 1 and transbordos:
-        seg_fantasma = segmentos.pop(0)
-        tb_ini = transbordos.pop(0)
-        nodo_fantasma = ruta_simple.pop(0)
-        mejor_costo = max(0.0, mejor_costo - obtener_tarifa_nodo(nodo_fantasma))
-        # Convertir el salto inicial sin abordar en tramo a pie hacia la verdadera primera parada
-        n_real = ruta_simple[0]
-        c_real = obtener_coordenada(n_real[2], n_real[0])
-        if acceso_pie is not None:
-            t_w, m_w = calcular_caminata_entre_coords(acceso_pie["coord_desde"], c_real) if c_real else (tb_ini["tiempo_min"], tb_ini.get("distancia_m") or 0)
-            acceso_pie = {
-                "desde": acceso_pie["desde"],
-                "coord_desde": acceso_pie["coord_desde"],
-                "hacia": n_real[0],
-                "sistema": n_real[1],
-                "linea": n_real[2],
-                "coord_hacia": list(c_real) if c_real else None,
-                "tiempo_min": round(t_w, 1),
-                "distancia_m": m_w,
-            }
-        else:
-            c_fant = obtener_coordenada(seg_fantasma["linea"], seg_fantasma["estaciones"][0])
-            t_w, m_w = calcular_caminata_entre_coords(c_fant, c_real) if (c_fant and c_real) else (tb_ini["tiempo_min"], tb_ini.get("distancia_m") or 0)
-            acceso_pie = {
-                "desde": seg_fantasma["estaciones"][0],
-                "coord_desde": list(c_fant) if c_fant else None,
-                "hacia": n_real[0],
-                "sistema": n_real[1],
-                "linea": n_real[2],
-                "coord_hacia": list(c_real) if c_real else None,
-                "tiempo_min": round(t_w, 1),
-                "distancia_m": m_w,
-            }
-
-    while len(segmentos) >= 2 and len(segmentos[-1]["estaciones"]) == 1 and transbordos:
-        seg_fantasma = segmentos.pop()
-        tb_fin = transbordos.pop()
-        ruta_simple.pop()
-        mejor_costo = max(0.0, mejor_costo - tb_fin.get("costo_mxn", 0))
-        n_real = ruta_simple[-1]
-        c_real = obtener_coordenada(n_real[2], n_real[0])
-        if egreso_pie is not None:
-            t_w, m_w = calcular_caminata_entre_coords(c_real, egreso_pie["coord_hacia"]) if c_real else (tb_fin["tiempo_min"], tb_fin.get("distancia_m") or 0)
-            egreso_pie = {
-                "desde": n_real[0],
-                "sistema": n_real[1],
-                "linea": n_real[2],
-                "coord_desde": list(c_real) if c_real else None,
-                "hacia": egreso_pie["hacia"],
-                "coord_hacia": egreso_pie["coord_hacia"],
-                "tiempo_min": round(t_w, 1),
-                "distancia_m": m_w,
-            }
+    (
+        segmentos,
+        transbordos,
+        ruta_simple,
+        mejor_tiempo,
+        mejor_costo,
+        acceso_pie,
+        egreso_pie,
+    ) = _limpiar_tramos_fantasma(
+        segmentos, transbordos, ruta_simple, mejor_tiempo, mejor_costo, acceso_pie, egreso_pie
+    )
 
     return {
         "tiempo_min": round(mejor_tiempo, 1),

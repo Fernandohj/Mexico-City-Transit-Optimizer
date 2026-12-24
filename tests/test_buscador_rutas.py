@@ -720,6 +720,69 @@ class TestBuscadorRutas(unittest.TestCase):
         for seg in ruta["segmentos"]:
             self.assertGreaterEqual(len(seg["estaciones"]), 2, "No debe haber tramos fantasma de 0 estaciones")
 
+    def test_limpieza_universal_tramos_fantasma_y_tarifa_sin_cobro_doble(self):
+        # 1) Tramo fantasma final (estación -> estación): RTP-141 -> Metro L12 Tláhuac
+        # El camión ya deja a unos metros de Tláhuac; no debe cobrar $5 del Metro sin abordarlo.
+        origen_141 = (drt.rutas_dirigidas_rtp["RTP-141"]["ida"][0], "RTP", "RTP-141")
+        ruta_141 = br.encontrar_ruta_mas_rapida(
+            self.grafo,
+            self.indice,
+            origen_141[0],
+            "Tláhuac",
+            prioridad="rapida",
+            nodo_origen_especifico=origen_141,
+            nodo_destino_especifico=("Tláhuac", "METRO", "L12"),
+        )
+        self.assertIsNotNone(ruta_141)
+        self.assertEqual(ruta_141["costo_mxn"], 2)
+        self.assertIsNotNone(ruta_141["egreso_pie"])
+        for seg in ruta_141["segmentos"]:
+            self.assertGreaterEqual(len(seg["estaciones"]), 2)
+
+        # 2) Tramo fantasma intermedio (pin -> pin): Cuajimalpa -> Polanco (equilibrada)
+        ruta_cp = br.encontrar_ruta_con_pines(
+            self.grafo,
+            self.indice,
+            origen_pin={"lat": 19.357, "lon": -99.299, "nombre": "Cuajimalpa"},
+            destino_pin={"lat": 19.433, "lon": -99.190, "nombre": "Polanco"},
+            prioridad="equilibrada",
+        )
+        self.assertIsNotNone(ruta_cp)
+        for seg in ruta_cp["segmentos"]:
+            self.assertGreaterEqual(len(seg["estaciones"]), 2)
+
+    def test_nochebus_horario_local_cdmx(self):
+        from unittest.mock import patch
+
+        # En horario diurno (05:00-23:59 CDMX) no se generan transbordos hacia/desde Nochebús
+        with patch.object(br, "_es_horario_nochebus_cdmx", return_value=False):
+            g_dia, _ = br.construir_grafo()
+            transfers_noche_dia = sum(
+                1
+                for u, vecs in g_dia.items()
+                for v, _, et in vecs
+                if et == "TRANSFER"
+                and (br._es_linea_nochebus(u[2]) or br._es_linea_nochebus(v[2]))
+            )
+            self.assertEqual(transfers_noche_dia, 0)
+            cercanas_dia = br.encontrar_estaciones_cercanas(g_dia, 19.346, -99.064, max_candidatos=15)
+            self.assertTrue(all(not br._es_linea_nochebus(n[2]) for n, _, _ in cercanas_dia))
+
+        # En horario nocturno (00:00-04:59 CDMX) Nochebús sí se conecta con espera realista (>= 25 min)
+        with patch.object(br, "_es_horario_nochebus_cdmx", return_value=True):
+            g_noche, _ = br.construir_grafo()
+            tiempos_noche = [
+                t
+                for _, vecs in g_noche.items()
+                for v, t, et in vecs
+                if et == "TRANSFER" and br._es_linea_nochebus(v[2])
+            ]
+            self.assertGreater(len(tiempos_noche), 10)
+            self.assertGreaterEqual(min(tiempos_noche), br.NOCHEBUS_WAIT_MIN)
+
+        # Restaurar caché acorde a la hora actual
+        br.construir_grafo()
+
 
 if __name__ == "__main__":
     unittest.main()
