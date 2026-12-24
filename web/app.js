@@ -403,12 +403,64 @@ function enfocarRutaActual() {
     centrarRedCDMX();
     return;
   }
-  const pts = state.ultimaRuta.camino_detallado.map((p) => p.coord).filter(Boolean);
+  const pts = [];
+  state.ultimaRuta.camino_detallado.forEach((p) => {
+    if (Array.isArray(p.traza) && p.traza.length >= 2) {
+      p.traza.forEach((c) => pts.push(c));
+    } else if (p.coord) {
+      pts.push(p.coord);
+    }
+  });
   if (pts.length === 1) {
     state.map.setView(pts[0], 15, { animate: true });
   } else if (pts.length > 1) {
     state.map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 15 });
   }
+}
+
+function obtenerTrazaTramo(p1, p2) {
+  if (Array.isArray(p2.traza) && p2.traza.length >= 2) {
+    return p2.traza;
+  }
+  return [p1.coord, p2.coord];
+}
+
+function interpolarPolilinea(puntos, t) {
+  if (!puntos || puntos.length < 2) {
+    const p = puntos?.[0] || [19.4326, -99.1332];
+    return { pos: p, subPuntos: [p] };
+  }
+  if (t <= 0) return { pos: puntos[0], subPuntos: [puntos[0]] };
+  if (t >= 1) return { pos: puntos[puntos.length - 1], subPuntos: puntos };
+
+  const dists = [0];
+  let total = 0;
+  for (let i = 1; i < puntos.length; i++) {
+    const dLat = puntos[i][0] - puntos[i - 1][0];
+    const dLon = puntos[i][1] - puntos[i - 1][1];
+    total += Math.hypot(dLat, dLon);
+    dists.push(total);
+  }
+  if (total <= 1e-12) {
+    return { pos: puntos[puntos.length - 1], subPuntos: [puntos[0], puntos[puntos.length - 1]] };
+  }
+
+  const objetivo = total * t;
+  const subPuntos = [puntos[0]];
+  for (let i = 1; i < puntos.length; i++) {
+    if (dists[i] < objetivo) {
+      subPuntos.push(puntos[i]);
+    } else {
+      const segLen = dists[i] - dists[i - 1];
+      const frac = segLen > 0 ? (objetivo - dists[i - 1]) / segLen : 0;
+      const lat = puntos[i - 1][0] + (puntos[i][0] - puntos[i - 1][0]) * frac;
+      const lon = puntos[i - 1][1] + (puntos[i][1] - puntos[i - 1][1]) * frac;
+      const pos = [lat, lon];
+      subPuntos.push(pos);
+      return { pos, subPuntos };
+    }
+  }
+  return { pos: puntos[puntos.length - 1], subPuntos: puntos };
 }
 
 // Animación de recorrido estación por estación sobre Leaflet
@@ -440,7 +492,8 @@ function mostrarRutaEnMapa(infoRuta, animar = true) {
   for (let i = 0; i < pasos.length - 1; i++) {
     const p1 = pasos[i];
     const p2 = pasos[i + 1];
-    L.polyline([p1.coord, p2.coord], {
+    const traza = obtenerTrazaTramo(p1, p2);
+    L.polyline(traza, {
       color: p2.es_transbordo ? "#fbbf24" : p2.color,
       weight: p2.es_transbordo ? 3 : 5,
       opacity: 0.28,
@@ -502,10 +555,11 @@ function mostrarRutaEnMapa(infoRuta, animar = true) {
     }).addTo(state.routeLayer);
     setTimeout(() => state.routeLayer.removeLayer(pulso), 760);
 
-    // Pin de transbordo
-    if (idx > 0 && p.es_transbordo) {
+    // Pin de transbordo (solo en transbordos reales entre transportes, no en acceso/egreso a pie de pines)
+    if (idx > 0 && p.es_transbordo && !p.es_caminata) {
       const pPrev = pasos[idx - 1];
-      const mid = [(pPrev.coord[0] + p.coord[0]) / 2, (pPrev.coord[1] + p.coord[1]) / 2];
+      const trazaTb = obtenerTrazaTramo(pPrev, p);
+      const mid = interpolarPolilinea(trazaTb, 0.5).pos;
       L.marker(mid, {
         zIndexOffset: 650,
         icon: L.divIcon({ className: "", html: `<div class="pin-marker pin-t">T</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }),
@@ -516,11 +570,12 @@ function mostrarRutaEnMapa(infoRuta, animar = true) {
   }
 
   function dibujarTramoFijo(p1, p2) {
+    const traza = obtenerTrazaTramo(p1, p2);
     if (p2.es_transbordo) {
-      L.polyline([p1.coord, p2.coord], { color: "#fbbf24", weight: 4, dashArray: "7, 5", opacity: 1 }).addTo(state.routeLayer);
+      L.polyline(traza, { color: "#fbbf24", weight: 4, dashArray: "7, 5", opacity: 1 }).addTo(state.routeLayer);
     } else {
-      L.polyline([p1.coord, p2.coord], { color: "#ffffff", weight: 9, opacity: 0.35 }).addTo(state.routeLayer);
-      L.polyline([p1.coord, p2.coord], {
+      L.polyline(traza, { color: "#ffffff", weight: 9, opacity: 0.35 }).addTo(state.routeLayer);
+      L.polyline(traza, {
         color: p2.color,
         weight: 5.5,
         opacity: 1,
@@ -590,12 +645,11 @@ function mostrarRutaEnMapa(infoRuta, animar = true) {
     if (!state.animActiva) return;
     const p1 = pasos[idx];
     const p2 = pasos[idx + 1];
-    const dur = p2.es_transbordo ? msPorTramo * 1.45 : msPorTramo;
+    const traza = obtenerTrazaTramo(p1, p2);
+    const dur = traza.length > 6 ? msPorTramo * 2.4 : p2.es_transbordo ? msPorTramo * 1.45 : msPorTramo;
     const t = Math.min(1, (now - segStart) / dur);
 
-    const lat = p1.coord[0] + (p2.coord[0] - p1.coord[0]) * t;
-    const lon = p1.coord[1] + (p2.coord[1] - p1.coord[1]) * t;
-    const pos = [lat, lon];
+    const { pos, subPuntos } = interpolarPolilinea(traza, t);
 
     vehiculoMarker.setLatLng(pos);
     const claveIcono = `${p2.es_transbordo ? "WALK" : p2.sistema}:${p2.color}`;
@@ -608,10 +662,10 @@ function mostrarRutaEnMapa(infoRuta, animar = true) {
     if (tramoActivoLinea) state.routeLayer.removeLayer(tramoActivoLinea);
 
     if (p2.es_transbordo) {
-      tramoActivoLinea = L.polyline([p1.coord, pos], { color: "#fbbf24", weight: 4, dashArray: "7, 5" }).addTo(state.routeLayer);
+      tramoActivoLinea = L.polyline(subPuntos, { color: "#fbbf24", weight: 4, dashArray: "7, 5" }).addTo(state.routeLayer);
     } else {
-      tramoActivoHalo = L.polyline([p1.coord, pos], { color: "#ffffff", weight: 9, opacity: 0.35 }).addTo(state.routeLayer);
-      tramoActivoLinea = L.polyline([p1.coord, pos], { color: p2.color, weight: 5.5, opacity: 1 }).addTo(state.routeLayer);
+      tramoActivoHalo = L.polyline(subPuntos, { color: "#ffffff", weight: 9, opacity: 0.35 }).addTo(state.routeLayer);
+      tramoActivoLinea = L.polyline(subPuntos, { color: p2.color, weight: 5.5, opacity: 1 }).addTo(state.routeLayer);
     }
 
     if (t >= 1) {

@@ -130,6 +130,36 @@ class TestApiREST(unittest.TestCase):
             self.assertEqual(res["segmentos"][0]["sistema"], "ECOBICI")
             self.assertIn("Ecobici", res["texto_whatsapp"])
 
+    def test_ruta_con_traza_peatonal_en_calles_reales(self):
+        traza_simulada = [
+            [19.2869, -99.1518],
+            [19.2882, -99.1525],
+            [19.2901, -99.1552],
+            [19.29128, -99.1586],
+        ]
+        mock_calle = {
+            "coords": traza_simulada,
+            "distancia_m": 1920,
+            "tiempo_min": 25.6,
+        }
+        with patch("src.core.rutas_calles.obtener_ruta_calle", return_value=mock_calle):
+            req = api.RutaRequest(
+                origen=api.NodoEstacion(
+                    estacion="C. C. Metro Constitución de 1917 - Cetram Constitución de 1917 Anden B",
+                    sistema="RTP",
+                    linea="RTP-57-C",
+                ),
+                destino_pin=api.PinUbicacion(lat=19.29128, lon=-99.1586, nombre="INER"),
+                prioridad="rapida",
+            )
+            res = api.calcular_ruta(req)
+            self.assertIsNotNone(res["egreso_pie"])
+            self.assertEqual(res["egreso_pie"]["distancia_m"], 1920)
+            self.assertEqual(res["egreso_pie"]["tiempo_min"], 25.6)
+            self.assertEqual(res["egreso_pie"]["geometria"], traza_simulada)
+            self.assertEqual(res["camino_detallado"][-1]["traza"], traza_simulada)
+            self.assertTrue(res["camino_detallado"][-1]["es_caminata"])
+
 
 if __name__ == "__main__":
     unittest.main()

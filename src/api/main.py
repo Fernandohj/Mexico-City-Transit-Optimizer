@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from src.core import buscador_rutas as br
 from src.core import datos_red_transporte as drt
 from src.core import ecobici_gbfs
+from src.core import rutas_calles
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WEB_DIR = os.path.join(BASE_DIR, "web")
@@ -380,6 +381,9 @@ def calcular_ruta(req: RutaRequest):
             detail="No se encontró ninguna ruta disponible con las restricciones y preferencias actuales.",
         )
 
+    # Enriquecer tramos peatonales y ciclistas con calles reales (OSRM OpenStreetMap)
+    rutas_calles.enriquecer_ruta_con_calles(info, obtener_coord_fn=drt.obtener_coordenada)
+
     # Enriquecer segmentos con colores y coordenadas para dibujo directo en Leaflet
     segmentos_geo = []
     for seg in info["segmentos"]:
@@ -440,6 +444,7 @@ def calcular_ruta(req: RutaRequest):
                 "coord": caminata_directa["coord_hacia"],
                 "es_transbordo": True,
                 "es_caminata": True,
+                "traza": caminata_directa.get("geometria"),
             },
         ]
     else:
@@ -457,10 +462,17 @@ def calcular_ruta(req: RutaRequest):
             )
 
         camino = info.get("camino_completo", [])
+        tb_cursor = 0
         for idx, (est, sis, lin) in enumerate(camino):
-            es_tb = (idx == 0 and acceso_pie is not None) or (
-                idx > 0 and (sis != camino[idx - 1][1] or lin != camino[idx - 1][2])
-            )
+            es_cambio_linea = idx > 0 and (sis != camino[idx - 1][1] or lin != camino[idx - 1][2])
+            es_acceso = idx == 0 and acceso_pie is not None
+            es_tb = es_acceso or es_cambio_linea
+            traza_paso = None
+            if es_acceso:
+                traza_paso = acceso_pie.get("geometria")
+            elif es_cambio_linea and tb_cursor < len(transbordos_geo):
+                traza_paso = transbordos_geo[tb_cursor].get("geometria")
+                tb_cursor += 1
             camino_detallado.append(
                 {
                     "estacion": est,
@@ -469,7 +481,8 @@ def calcular_ruta(req: RutaRequest):
                     "color": drt.obtener_color_linea(lin, sis),
                     "coord": drt.obtener_coordenada(lin, est),
                     "es_transbordo": es_tb,
-                    "es_caminata": idx == 0 and acceso_pie is not None,
+                    "es_caminata": es_acceso,
+                    "traza": traza_paso,
                 }
             )
 
@@ -479,6 +492,11 @@ def calcular_ruta(req: RutaRequest):
                 continue
             for p_idx, pt in enumerate(seg_g["puntos"]):
                 es_llegada_al_dock = p_idx == 0 and len(camino_detallado) > 0
+                traza_eco = None
+                if es_llegada_al_dock and acceso_pie is not None:
+                    traza_eco = acceso_pie.get("geometria")
+                elif p_idx == 1:
+                    traza_eco = seg_g.get("geometria")
                 camino_detallado.append(
                     {
                         "estacion": pt["estacion"],
@@ -488,6 +506,7 @@ def calcular_ruta(req: RutaRequest):
                         "coord": pt["coord"],
                         "es_transbordo": es_llegada_al_dock,
                         "es_caminata": es_llegada_al_dock,
+                        "traza": traza_eco,
                     }
                 )
 
@@ -501,6 +520,7 @@ def calcular_ruta(req: RutaRequest):
                     "coord": egreso_pie["coord_hacia"],
                     "es_transbordo": True,
                     "es_caminata": True,
+                    "traza": egreso_pie.get("geometria"),
                 }
             )
 
