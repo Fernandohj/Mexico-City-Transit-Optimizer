@@ -10,14 +10,16 @@ class TestApiREST(unittest.TestCase):
         res = api.health_check()
         self.assertEqual(res["status"], "ok")
         self.assertTrue(res["datos_cargados"])
-        self.assertEqual(res["sistemas"], 8)
-        self.assertGreaterEqual(res["lineas"], 50)
+        self.assertEqual(res["sistemas"], 9)
+        self.assertGreaterEqual(res["lineas"], 165)
 
     def test_red_completa_incluye_sistemas_pois_y_creador(self):
         res = api.obtener_red_completa()
-        self.assertEqual(len(res["sistemas"]), 8)
+        self.assertEqual(len(res["sistemas"]), 9)
         self.assertIn("METRO", res["lineas"])
         self.assertIn("PUMABUS", res["lineas"])
+        self.assertIn("RTP", res["lineas"])
+        self.assertEqual(len(res["lineas"]["RTP"]), 114)
         self.assertGreaterEqual(len(res["lugares_interes"]), 30)
         self.assertIn("linkedin", res["creador"])
 

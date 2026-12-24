@@ -17,6 +17,7 @@ from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -27,17 +28,20 @@ from src.core import datos_red_transporte as drt
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WEB_DIR = os.path.join(BASE_DIR, "web")
 
-APP_VERSION = "3.2.0"
+APP_VERSION = "4.0.0-beta"
 
 app = FastAPI(
     title="MI Router CDMX API",
     description=(
-        "API REST multimodal de rutas para los 8 sistemas de transporte público de la CDMX "
-        "(Metro, Metrobús, Trolebús, Cablebús, Tren Ligero, Suburbano, El Insurgente y Pumabús), "
-        "con tiempos dinámicos por GPS, tarifas oficiales, bloqueos por rango y accesibilidad."
+        "API REST multimodal de rutas para los 9 sistemas de transporte público de la CDMX "
+        "(Metro, Metrobús, Trolebús, Cablebús, Tren Ligero, Suburbano, El Insurgente, Pumabús y 114 rutas RTP), "
+        "con algoritmo A* (heurística Haversine), índice espacial (Spatial Grid), pines GPS y bloqueos dinámicos."
     ),
     version=APP_VERSION,
 )
+
+# Compresión GZip para respuestas grandes (ej. /api/red con 167 líneas)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 # Permitir consumo desde cualquier frontend o futura app móvil
 app.add_middleware(
@@ -57,6 +61,7 @@ SISTEMAS_META = [
     {"codigo": "SUBURBANO", "nombre": "Suburbano", "color": "#E11D48", "tarifa": "$11.50–$40 MXN"},
     {"codigo": "INTERURBANO", "nombre": "El Insurgente", "color": "#83332E", "tarifa": "$60 MXN"},
     {"codigo": "PUMABUS", "nombre": "Pumabús", "color": "#002B5C", "tarifa": "Gratis ($0)"},
+    {"codigo": "RTP", "nombre": "RTP", "color": "#58A618", "tarifa": "$2–$7 MXN"},
 ]
 
 LINEAS_POR_SISTEMA = {
@@ -68,6 +73,7 @@ LINEAS_POR_SISTEMA = {
     "SUBURBANO": drt.suburbano_lines,
     "INTERURBANO": drt.interurbano_lines,
     "PUMABUS": drt.pumabus_lines,
+    "RTP": drt.rtp_lines,
 }
 
 # Catálogo precalculado para búsquedas instantáneas
@@ -132,11 +138,13 @@ def health_check():
 
 @app.get("/api/red", tags=["Red"])
 def obtener_red_completa():
-    """Devuelve toda la red (líneas, colores, coordenadas GPS, 39 POIs y datos del creador)."""
+    """Devuelve toda la red (9 sistemas, 167 líneas, colores, GPS, RTP dirigido, 39 POIs y creador)."""
     return {
         "version": APP_VERSION,
         "sistemas": SISTEMAS_META,
         "lineas": LINEAS_POR_SISTEMA,
+        "rutas_dirigidas_rtp": drt.rutas_dirigidas_rtp,
+        "metadatos_rtp": drt.metadatos_rtp,
         "colores_lineas": drt.colores_lineas,
         "coordenadas": drt.coordenadas_estaciones,
         "lugares_interes": drt.lugares_interes,
@@ -164,10 +172,12 @@ def buscar_estaciones_y_lugares(
 
     est_hit = []
     for norm_e, est, sis, lin in _CATALOGO_ESTACIONES:
-        if all(p in norm_e for p in palabras):
+        texto_busq = f"{norm_e} {br.normalizar(lin)}" if sis == "RTP" else norm_e
+        if all(p in texto_busq for p in palabras):
             prio = 0 if norm_e.startswith(consulta) else 1
-            est_hit.append((prio, len(norm_e), est, sis, lin))
-    est_hit.sort(key=lambda x: (x[0], x[1], x[2]))
+            es_rtp = 1 if sis == "RTP" else 0
+            est_hit.append((es_rtp, prio, len(norm_e), est, sis, lin))
+    est_hit.sort(key=lambda x: (x[0], x[1], x[2], x[3]))
 
     pois_res = [
         {
@@ -187,7 +197,7 @@ def buscar_estaciones_y_lugares(
             "color": drt.obtener_color_linea(lin, sis),
             "coord": drt.obtener_coordenada(lin, est),
         }
-        for _, _, est, sis, lin in est_hit[:cupo_est]
+        for _, _, _, est, sis, lin in est_hit[:cupo_est]
     ]
 
     return {"pois": pois_res, "estaciones": est_res}
@@ -426,6 +436,8 @@ def calcular_ruta(req: RutaRequest):
         "caminata_directa": caminata_directa,
         "acceso_pie": acceso_pie,
         "egreso_pie": egreso_pie,
+        "algoritmo_usado": info.get("algoritmo_usado", "astar"),
+        "nodos_explorados": info.get("nodos_explorados", 0),
         "texto_whatsapp": br.formatear_ruta_whatsapp(info, origen_lbl, destino_lbl),
     }
 

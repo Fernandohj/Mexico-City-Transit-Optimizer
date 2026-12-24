@@ -223,6 +223,7 @@ class TestBuscadorRutas(unittest.TestCase):
             drt.suburbano_lines,
             drt.interurbano_lines,
             drt.pumabus_lines,
+            drt.rtp_lines,
         )
         for lineas_dict in todos_sistemas:
             for linea, estaciones in lineas_dict.items():
@@ -233,7 +234,7 @@ class TestBuscadorRutas(unittest.TestCase):
                     self.assertIsNotNone(coord, f"Falta coordenada para {linea}:{est}")
                     lat, lon = coord
                     self.assertTrue(
-                        19.15 <= lat <= 19.72 and -99.75 <= lon <= -98.85,
+                        19.10 <= lat <= 19.72 and -99.75 <= lon <= -98.85,
                         f"Coordenada fuera de la región Valle de México/Toluca para {linea}:{est}: {coord}",
                     )
 
@@ -619,6 +620,47 @@ class TestBuscadorRutas(unittest.TestCase):
         self.assertTrue(ruta_cerca["es_caminata_directa"])
         self.assertEqual(ruta_cerca["costo_mxn"], 0)
         self.assertIn("Caminata directa", br.formatear_ruta_whatsapp(ruta_cerca, "Casa", "Tienda"))
+
+    def test_rtp_dirigido_spatial_grid_y_equivalencia_astar_dijkstra(self):
+        # 1) 114 rutas RTP cargadas y con aristas dirigidas reales
+        self.assertEqual(len(drt.rtp_lines), 114)
+        aristas_rtp = {
+            (u, v)
+            for u, vecs in self.grafo.items()
+            if u[1] == "RTP"
+            for v, _, et in vecs
+            if et == "RTP"
+        }
+        self.assertGreater(len(aristas_rtp), 8000)
+        unidireccionales = sum(1 for (u, v) in aristas_rtp if (v, u) not in aristas_rtp)
+        self.assertGreater(unidireccionales, 5000, "Las rutas RTP deben conservar aristas dirigidas")
+
+        # 2) Spatial Grid conecta RTP con sistemas troncales (ej. Metro/Metrobús)
+        transfers_rtp_troncal = sum(
+            1
+            for u, vecs in self.grafo.items()
+            if u[1] == "RTP"
+            for v, _, et in vecs
+            if et == "TRANSFER" and v[1] != "RTP"
+        )
+        self.assertGreater(transfers_rtp_troncal, 500)
+
+        # 3) Equivalencia exacta A* == Dijkstra en rutas largas + menos nodos explorados
+        pares = [
+            ("Cuatro Caminos", "Xochimilco", "rapida"),
+            ("Indios Verdes", "Universidad", "rapida"),
+            ("Observatorio", "Pantitlán", "equilibrada"),
+        ]
+        for orig, dest, prio in pares:
+            r_astar = br.encontrar_ruta_mas_rapida(self.grafo, self.indice, orig, dest, prioridad=prio, algoritmo="astar")
+            r_dijk = br.encontrar_ruta_mas_rapida(self.grafo, self.indice, orig, dest, prioridad=prio, algoritmo="dijkstra")
+            self.assertIsNotNone(r_astar)
+            self.assertIsNotNone(r_dijk)
+            self.assertEqual(r_astar["algoritmo_usado"], "astar")
+            self.assertEqual(r_dijk["algoritmo_usado"], "dijkstra")
+            self.assertAlmostEqual(r_astar["tiempo_min"], r_dijk["tiempo_min"], places=1)
+            self.assertAlmostEqual(r_astar["costo_mxn"], r_dijk["costo_mxn"], places=2)
+            self.assertLess(r_astar["nodos_explorados"], r_dijk["nodos_explorados"])
 
 
 if __name__ == "__main__":

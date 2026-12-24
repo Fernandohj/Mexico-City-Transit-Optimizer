@@ -24,6 +24,8 @@ from src.core.datos_red_transporte import (
     suburbano_lines,
     interurbano_lines,
     pumabus_lines,
+    rtp_lines,
+    rutas_dirigidas_rtp,
     TIME_METRO,
     TIME_METROBUS,
     TIME_TROLEBUS,
@@ -32,6 +34,7 @@ from src.core.datos_red_transporte import (
     TIME_SUBURBANO,
     TIME_INTERURBANO,
     TIME_PUMABUS,
+    TIME_RTP,
     TRANSFER_PENALTY,
     FARE_METRO,
     FARE_METROBUS,
@@ -42,6 +45,7 @@ from src.core.datos_red_transporte import (
     SUBURBANO_TARIFAS_KM,
     FARE_INTERURBANO,
     FARE_PUMABUS,
+    FARE_RTP,
     WALK_SPEED_KMH,
     WALK_DETOUR_FACTOR,
     TRANSFER_BASE_SAME_SYSTEM,
@@ -54,6 +58,7 @@ from src.core.datos_red_transporte import (
     SPEED_SUBURBANO_KMH,
     SPEED_INTERURBANO_KMH,
     SPEED_PUMABUS_KMH,
+    SPEED_RTP_KMH,
     DWELL_METRO_MIN,
     DWELL_METROBUS_MIN,
     DWELL_TROLEBUS_MIN,
@@ -62,6 +67,7 @@ from src.core.datos_red_transporte import (
     DWELL_SUBURBANO_MIN,
     DWELL_INTERURBANO_MIN,
     DWELL_PUMABUS_MIN,
+    DWELL_RTP_MIN,
     SISTEMAS_TRANSBORDO_GRATUITO,
     TARIFAS_LINEA,
     homonimos_por_zona,
@@ -78,7 +84,42 @@ SISTEMAS_LINEAS = {
     "SUBURBANO": suburbano_lines,
     "INTERURBANO": interurbano_lines,
     "PUMABUS": pumabus_lines,
+    "RTP": rtp_lines,
 }
+
+# Caché en memoria del grafo completo y tabla de Landmarks (ALT) para A*
+_CACHE_GRAFO_BASE = None
+_CACHE_ALT_LANDMARKS = None
+
+# Estaciones ancla estratégicas en los extremos de la CDMX para A* con Landmarks (ALT)
+LANDMARKS_CDMX = [
+    ("Indios Verdes", "METRO", "L3"),
+    ("Cuatro Caminos", "METRO", "L2"),
+    ("Pantitlán", "METRO", "L1"),
+    ("Xochimilco", "TREN_LIGERO", "TL1"),
+    ("Santa Fe", "INTERURBANO", "INS1"),
+    ("Universidad", "METRO", "L3"),
+    ("Constitución de 1917", "METRO", "L8"),
+    ("Buenavista", "SUBURBANO", "SUB1"),
+]
+
+# Tamaño de celda del Spatial Grid (~275 m en latitud/longitud de CDMX)
+SPATIAL_GRID_DEG = 0.0025
+RTP_TRANSFER_MAX_WALK_M = 250
+
+# Velocidad comercial máxima de la red (respaldo Haversine admisible para pines)
+VELOCIDAD_MAXIMA_RED_KMH = max(
+    SPEED_METRO_KMH,
+    SPEED_METROBUS_KMH,
+    SPEED_TROLEBUS_KMH,
+    SPEED_CABLEBUS_KMH,
+    SPEED_TREN_LIGERO_KMH,
+    SPEED_SUBURBANO_KMH,
+    SPEED_INTERURBANO_KMH,
+    SPEED_PUMABUS_KMH,
+    SPEED_RTP_KMH,
+    90.0,
+)
 
 
 # Utilidades geográficas y de texto
@@ -156,6 +197,7 @@ def calcular_tiempo_tramo(nodo_a, nodo_b, sistema: str, tiempo_respaldo: float):
         "SUBURBANO": (SPEED_SUBURBANO_KMH, DWELL_SUBURBANO_MIN),
         "INTERURBANO": (SPEED_INTERURBANO_KMH, DWELL_INTERURBANO_MIN),
         "PUMABUS": (SPEED_PUMABUS_KMH, DWELL_PUMABUS_MIN),
+        "RTP": (SPEED_RTP_KMH, DWELL_RTP_MIN),
     }
     vel_kmh, dwell_min = velocidades.get(sistema, (20.0, 0.5))
     vel_kmh = vel_kmh if vel_kmh > 0 else 20.0
@@ -217,6 +259,7 @@ def obtener_tarifa_nodo(nodo) -> float:
         "SUBURBANO": FARE_SUBURBANO,
         "INTERURBANO": FARE_INTERURBANO,
         "PUMABUS": FARE_PUMABUS,
+        "RTP": FARE_RTP,
     }
     return tarifas_sistema.get(sistema, 0)
 
@@ -284,16 +327,20 @@ def construir_grafo(
 ):
     """
     Construye el grafo multimodal de transporte con tiempos dinámicos basados en GPS.
-
-    - `estaciones_cerradas`: strings (cierra todas las estaciones con ese nombre) o
-      tuplas `(estacion, sistema, linea)` para cerrar una estación específica.
-    - `tramos_cerrados`: tuplas `(a, b)`, `(a, b, sistema)`, `(a, b, sistema, linea)` o `"a-b"`.
-    - `rangos_cerrados`: tuplas `(sistema, linea, est_inicio, est_fin)` o
-      `(sistema, linea, est_inicio, est_fin, incluir_extremos)` o dicts con llaves
-      `sistema`, `linea`, `inicio`, `fin`, `incluir_extremos` (por defecto True).
-    - `sistemas_excluidos`: iterable de códigos de sistema a omitir (ej. `{"TROLEBUS", "CABLEBUS"}`).
-    - `max_caminata_transbordo_m`: límite máximo en metros de caminata permitida por transbordo.
+    Incluye aristas dirigidas (ida/vuelta) para las 114 rutas de RTP e índice espacial
+    (Spatial Grid O(N)) para transbordos por cercanía geográfica.
     """
+    global _CACHE_GRAFO_BASE
+    sin_restricciones = (
+        not estaciones_cerradas
+        and not tramos_cerrados
+        and not rangos_cerrados
+        and not sistemas_excluidos
+        and max_caminata_transbordo_m is None
+    )
+    if sin_restricciones and _CACHE_GRAFO_BASE is not None:
+        return _CACHE_GRAFO_BASE
+
     excluidos = {s.strip().upper() for s in (sistemas_excluidos or []) if s and str(s).strip()}
     nombres_cerrados = set()
     nodos_cerrados = set()
@@ -397,6 +444,41 @@ def construir_grafo(
                 anadir_arista(nodo_a, nodo_b, tiempo_tramo, nombre_sistema)
                 anadir_arista(nodo_b, nodo_a, tiempo_tramo, nombre_sistema)
 
+    def agregar_rtp_dirigido():
+        if "RTP" in excluidos:
+            return
+        for id_linea, estaciones_union in rtp_lines.items():
+            for est in estaciones_union:
+                if not esta_cerrada(est, "RTP", id_linea):
+                    nodo = (est, "RTP", id_linea)
+                    nodos.add(nodo)
+                    _ = grafo[nodo]
+
+            sentidos = rutas_dirigidas_rtp.get(id_linea)
+            secuencias = (
+                [sentidos.get("ida", []), sentidos.get("vuelta", [])]
+                if sentidos
+                else [estaciones_union]
+            )
+            for seq in secuencias:
+                for i in range(len(seq) - 1):
+                    a = seq[i]
+                    b = seq[i + 1]
+                    if esta_cerrada(a, "RTP", id_linea) or esta_cerrada(b, "RTP", id_linea):
+                        continue
+                    na, nb = normalizar(a), normalizar(b)
+                    if (
+                        (na, nb, "RTP", id_linea) in closed_line_segments
+                        or (na, nb, "RTP") in closed_segments_norm
+                        or (na, nb, "ANY") in closed_segments_norm
+                    ):
+                        continue
+                    nodo_a = (a, "RTP", id_linea)
+                    nodo_b = (b, "RTP", id_linea)
+                    tiempo_tramo, _ = calcular_tiempo_tramo(nodo_a, nodo_b, "RTP", TIME_RTP)
+                    # Arista estrictamente dirigida según el sentido real de circulación
+                    anadir_arista(nodo_a, nodo_b, tiempo_tramo, "RTP")
+
     agregar_sistema(metro_lines, "METRO", TIME_METRO)
     agregar_sistema(metrobus_lines, "METROBUS", TIME_METROBUS)
     agregar_sistema(trolebus_lines, "TROLEBUS", TIME_TROLEBUS)
@@ -405,6 +487,7 @@ def construir_grafo(
     agregar_sistema(suburbano_lines, "SUBURBANO", TIME_SUBURBANO)
     agregar_sistema(interurbano_lines, "INTERURBANO", TIME_INTERURBANO)
     agregar_sistema(pumabus_lines, "PUMABUS", TIME_PUMABUS)
+    agregar_rtp_dirigido()
 
     # Índices de búsqueda
     indice_por_nombre = defaultdict(list)
@@ -434,21 +517,23 @@ def construir_grafo(
                 anadir_arista(a, b, tiempo_transbordo, "TRANSFER")
                 anadir_arista(b, a, tiempo_transbordo, "TRANSFER")
 
-    # 1) Transbordos por mismo nombre (respetando zonas de homónimos)
+    # 1) Transbordos por mismo nombre en sistemas troncales (respetando zonas de homónimos)
+    # RTP se conecta únicamente por proximidad geográfica en el Spatial Grid (paso 3)
     for nombre_norm, lista_nodos in indice_por_nombre.items():
-        if len(lista_nodos) <= 1:
+        nodos_troncales = [n for n in lista_nodos if n[1] != "RTP"]
+        if len(nodos_troncales) <= 1:
             continue
 
         if nombre_norm in homonimos_norm:
             grupos_zona = homonimos_norm[nombre_norm]
             for grupo_permitido in grupos_zona:
                 nodos_en_zona = [
-                    n for n in lista_nodos if f"{n[1]}:{n[2]}" in grupo_permitido
+                    n for n in nodos_troncales if f"{n[1]}:{n[2]}" in grupo_permitido
                 ]
                 if len(nodos_en_zona) > 1:
                     conectar_grupo_transbordo(nodos_en_zona)
         else:
-            conectar_grupo_transbordo(lista_nodos)
+            conectar_grupo_transbordo(nodos_troncales)
 
     # 2) Transbordos explícitos por alias (nombres distintos en el mismo hub físico)
     for grupo_alias in transbordos_alias:
@@ -463,14 +548,74 @@ def construir_grafo(
         if len(nodos_activos) > 1:
             conectar_grupo_transbordo(nodos_activos)
 
+    # 3) Índice Espacial (Spatial Grid O(N)): transbordos por cercanía GPS para RTP
+    if "RTP" not in excluidos and rtp_lines:
+        limite_walk_m = (
+            min(RTP_TRANSFER_MAX_WALK_M, max_caminata_transbordo_m)
+            if max_caminata_transbordo_m is not None
+            else RTP_TRANSFER_MAX_WALK_M
+        )
+        grid = defaultdict(list)
+        coords_cache = {}
+        for nodo in nodos:
+            c = obtener_coordenada(nodo[2], nodo[0])
+            if not c:
+                continue
+            coords_cache[nodo] = c
+            cx = int(math.floor(c[0] / SPATIAL_GRID_DEG))
+            cy = int(math.floor(c[1] / SPATIAL_GRID_DEG))
+            grid[(cx, cy)].append(nodo)
+
+        velocidad_walk = WALK_SPEED_KMH if WALK_SPEED_KMH > 0 else 4.5
+        for nodo_rtp, coord_a in coords_cache.items():
+            if nodo_rtp[1] != "RTP":
+                continue
+            cx = int(math.floor(coord_a[0] / SPATIAL_GRID_DEG))
+            cy = int(math.floor(coord_a[1] / SPATIAL_GRID_DEG))
+
+            # Conservar solo la parada más cercana por cada (sistema, linea) vecina
+            mejor_por_linea = {}
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for vecino in grid.get((cx + dx, cy + dy), ()):
+                        if vecino[2] == nodo_rtp[2] and vecino[1] == "RTP":
+                            continue
+                        coord_b = coords_cache[vecino]
+                        # Filtro rápido por caja antes de trigonometría Haversine
+                        if abs(coord_a[0] - coord_b[0]) > 0.0028 or abs(coord_a[1] - coord_b[1]) > 0.0028:
+                            continue
+                        dist_km = distancia_haversine_km(coord_a, coord_b)
+                        metros_cam = int(round(dist_km * 1000.0 * WALK_DETOUR_FACTOR))
+                        if metros_cam > limite_walk_m:
+                            continue
+                        clave_lin = (vecino[1], vecino[2])
+                        prev_mejor = mejor_por_linea.get(clave_lin)
+                        if prev_mejor is None or metros_cam < prev_mejor[0]:
+                            mejor_por_linea[clave_lin] = (metros_cam, vecino)
+
+            for metros_cam, vecino in mejor_por_linea.values():
+                base_espera = (
+                    TRANSFER_BASE_SAME_SYSTEM
+                    if vecino[1] == "RTP"
+                    else TRANSFER_BASE_DIFF_SYSTEM
+                )
+                tiempo_tb = round(base_espera + ((metros_cam / 1000.0) / velocidad_walk) * 60.0, 2)
+                anadir_arista(nodo_rtp, vecino, tiempo_tb, "TRANSFER")
+                anadir_arista(vecino, nodo_rtp, tiempo_tb, "TRANSFER")
+
+    if sin_restricciones:
+        _CACHE_GRAFO_BASE = (grafo, indice_por_nombre)
+
     return grafo, indice_por_nombre
 
 
 def _expandir_hub_fisico(grafo, nodo_especifico):
-    """Devuelve el nodo y sus vecinos directos de transbordo físico (mismo hub)."""
+    """Devuelve el nodo y sus vecinos directos de transbordo físico troncal (sin RTP espacial)."""
     hub = {nodo_especifico}
+    if nodo_especifico[1] == "RTP":
+        return hub
     for vecino, _, etiqueta in grafo.get(nodo_especifico, []):
-        if etiqueta == "TRANSFER":
+        if etiqueta == "TRANSFER" and vecino[1] != "RTP":
             hub.add(vecino)
     return hub
 
@@ -482,10 +627,10 @@ def _calcular_costo_transbordo(nodo_a, nodo_b) -> float:
     return 0 if transbordo_gratis else obtener_tarifa_nodo(nodo_b)
 
 
-# Algoritmo de búsqueda multiobjetivo (Dijkstra)
+# Algoritmo de búsqueda multiobjetivo (A* con heurística Haversine / Dijkstra)
 def _clave_prioridad(prioridad: str, tiempo: float, costo: float):
     """
-    Devuelve una tupla comparable y monótona para ordenar estados en Dijkstra.
+    Devuelve una tupla comparable y monótona para ordenar estados en Dijkstra/A*.
     - 'barata': minimiza estrictamente el costo y desempata por menor tiempo.
     - 'equilibrada': balancea tiempo y costo ($1 MXN = 2.5 min).
     - 'rapida': minimiza estrictamente el tiempo y desempata por menor costo.
@@ -497,6 +642,122 @@ def _clave_prioridad(prioridad: str, tiempo: float, costo: float):
     return (tiempo, costo)
 
 
+def _dijkstra_tiempos_puros(adyacencia, inicio):
+    """Dijkstra ligero en tiempo puro desde un nodo ancla (usado una sola vez para tabla ALT)."""
+    dist = {inicio: 0.0}
+    heap = [(0.0, inicio)]
+    while heap:
+        t_act, u = heapq.heappop(heap)
+        if t_act > dist.get(u, float("inf")):
+            continue
+        for v, w in adyacencia.get(u, ()):
+            nt = t_act + w
+            if nt < dist.get(v, float("inf")):
+                dist[v] = nt
+                heapq.heappush(heap, (nt, v))
+    return dist
+
+
+def _obtener_tabla_landmarks():
+    """
+    Precalcula distancias en tiempo mínimo desde y hacia los 8 landmarks estratégicos de CDMX
+    sobre el grafo base (ALT: A*, Landmarks and Triangle Inequality).
+    Cualquier cierre de estaciones o exclusión solo puede aumentar distancias reales,
+    por lo que las cotas inferiores ALT permanecen 100% admisibles y óptimas.
+    """
+    global _CACHE_ALT_LANDMARKS
+    if _CACHE_ALT_LANDMARKS is not None:
+        return _CACHE_ALT_LANDMARKS
+
+    grafo_base, _ = construir_grafo()
+    # Construir listas de adyacencia ligeras (solo menor peso entre u y v) directa e inversa
+    fwd = defaultdict(list)
+    rev = defaultdict(list)
+    for u, aristas in grafo_base.items():
+        mejor_vec = {}
+        for v, t, _ in aristas:
+            prev_t = mejor_vec.get(v)
+            if prev_t is None or t < prev_t:
+                mejor_vec[v] = t
+        for v, t in mejor_vec.items():
+            fwd[u].append((v, t))
+            rev[v].append((u, t))
+
+    tabla = []
+    for lm in LANDMARKS_CDMX:
+        if lm in grafo_base:
+            d_from = _dijkstra_tiempos_puros(fwd, lm)
+            d_to = _dijkstra_tiempos_puros(rev, lm)
+            tabla.append((d_from, d_to))
+
+    _CACHE_ALT_LANDMARKS = tabla
+    return tabla
+
+
+def _crear_heuristica_astar(prioridad: str, nodos_meta, meta_coords, usar_astar: bool):
+    """
+    Construye una función h(nodo) -> tiempo_min_estimado 100% admisible y consistente:
+    - Cuando el destino son estaciones conocidas, usa A* con Landmarks (ALT) por desigualdad
+      triangular (mucho más ajustada que línea recta en redes multimodales con 90 km/h).
+    - Si el destino es un pin geográfico libre, usa una cota geodésica rápida equirectangular.
+    - En prioridad 'barata' devuelve 0.0 (Dijkstra exacto).
+    """
+    if not usar_astar or prioridad == "barata":
+        return lambda _nodo: 0.0
+
+    # 1) Heurística ALT (Landmarks) cuando los nodos destino están en el grafo
+    if nodos_meta:
+        tabla = _obtener_tabla_landmarks()
+        # Para múltiples nodos destino en el mismo hub, la cota admisible es el mínimo entre todos
+        metas_lista = list(nodos_meta)
+        pares_lm = []
+        for d_from, d_to in tabla:
+            # min_{t in metas} d(L, t)  y  max_{t in metas} d(t, L) garantizan admisibilidad exacta
+            ts_from = [d_from[t] for t in metas_lista if t in d_from]
+            ts_to = [d_to[t] for t in metas_lista if t in d_to]
+            min_d_lt = min(ts_from) if len(ts_from) == len(metas_lista) else None
+            max_d_tl = max(ts_to) if len(ts_to) == len(metas_lista) else None
+            if min_d_lt is not None or max_d_tl is not None:
+                pares_lm.append((d_from, d_to, min_d_lt, max_d_tl))
+
+        if pares_lm:
+            def heuristica_alt(nodo) -> float:
+                h_max = 0.0
+                for d_from, d_to, min_d_lt, max_d_tl in pares_lm:
+                    if min_d_lt is not None:
+                        d_lu = d_from.get(nodo)
+                        if d_lu is not None:
+                            diff = min_d_lt - d_lu
+                            if diff > h_max:
+                                h_max = diff
+                    if max_d_tl is not None:
+                        d_ul = d_to.get(nodo)
+                        if d_ul is not None:
+                            diff = d_ul - max_d_tl
+                            if diff > h_max:
+                                h_max = diff
+                return h_max
+
+            return heuristica_alt
+
+    # 2) Respaldo geodésico rápido (pines libres): aproximación equirectangular admisible
+    metas_unicas = list({(round(c[0], 5), round(c[1], 5)) for c in (meta_coords or ()) if c})
+    if not metas_unicas:
+        return lambda _nodo: 0.0
+
+    factor_min_por_km = 60.0 / VELOCIDAD_MAXIMA_RED_KMH
+    g0_lat, g0_lon = metas_unicas[0]
+
+    def heuristica_geo(nodo) -> float:
+        coord = obtener_coordenada(nodo[2], nodo[0])
+        if not coord:
+            return 0.0
+        d_km = math.hypot((coord[0] - g0_lat) * 110.5, (coord[1] - g0_lon) * 104.8)
+        return d_km * factor_min_por_km
+
+    return heuristica_geo
+
+
 def encontrar_ruta_mas_rapida(
     grafo,
     indice_por_nombre,
@@ -505,13 +766,17 @@ def encontrar_ruta_mas_rapida(
     prioridad="rapida",
     nodo_origen_especifico=None,
     nodo_destino_especifico=None,
+    algoritmo="astar",
 ):
     """
-    Encuentra la ruta óptima entre origen y destino usando Dijkstra.
+    Encuentra la ruta óptima entre origen y destino usando A* (heurística Haversine admisible)
+    o Dijkstra exacto (por defecto A* en rápida/equilibrada y Dijkstra en barata).
     """
     prioridad = normalizar(prioridad) or "rapida"
     if prioridad not in ("rapida", "barata", "equilibrada"):
         prioridad = "rapida"
+    alg = normalizar(algoritmo) or "astar"
+    usar_astar = (alg != "dijkstra") and (prioridad != "barata")
 
     if nodo_origen_especifico is not None:
         if nodo_origen_especifico not in grafo:
@@ -551,9 +816,14 @@ def encontrar_ruta_mas_rapida(
             "camino_completo": [nodo_comun],
             "costo_mxn": 0,
             "prioridad_usada": prioridad,
+            "algoritmo_usado": "astar" if usar_astar else "dijkstra",
+            "nodos_explorados": 1,
         }
 
-    # Heap guarda: (clave_prioridad, tiempo_acumulado, costo_acumulado, estado)
+    meta_coords = [obtener_coordenada(n[2], n[0]) for n in nodos_destino]
+    heuristica = _crear_heuristica_astar(prioridad, nodos_destino, meta_coords, usar_astar)
+
+    # Heap guarda: (f_clave, g_clave, tiempo_acumulado, costo_acumulado, estado)
     # donde estado = (nodo, sub_origen) para tarificar por distancia real el Tren Suburbano
     heap = []
     dist = {}
@@ -563,23 +833,27 @@ def encontrar_ruta_mas_rapida(
         costo_inicial = obtener_tarifa_nodo(nodo_inicio)
         sub_origen_ini = nodo_inicio[0] if nodo_inicio[1] == "SUBURBANO" else None
         estado_inicial = (nodo_inicio, sub_origen_ini)
-        clave_inicial = _clave_prioridad(prioridad, 0.0, costo_inicial)
+        g_inicial = _clave_prioridad(prioridad, 0.0, costo_inicial)
+        h_ini = heuristica(nodo_inicio)
+        f_inicial = _clave_prioridad(prioridad, h_ini, costo_inicial)
 
-        if clave_inicial < dist.get(estado_inicial, (float("inf"),)):
-            dist[estado_inicial] = clave_inicial
+        if g_inicial < dist.get(estado_inicial, (float("inf"),)):
+            dist[estado_inicial] = g_inicial
             prev[estado_inicial] = None
-            heapq.heappush(heap, (clave_inicial, 0.0, costo_inicial, estado_inicial))
+            heapq.heappush(heap, (f_inicial, g_inicial, 0.0, costo_inicial, estado_inicial))
 
     mejor_estado_final = None
     mejor_tiempo = float("inf")
     mejor_costo = float("inf")
+    nodos_explorados = 0
 
     while heap:
-        clave_actual, tiempo_actual, costo_actual, estado_actual = heapq.heappop(heap)
+        _f_actual, g_actual, tiempo_actual, costo_actual, estado_actual = heapq.heappop(heap)
         nodo_actual, sub_origen = estado_actual
 
-        if clave_actual > dist.get(estado_actual, (float("inf"),)):
+        if g_actual > dist.get(estado_actual, (float("inf"),)):
             continue
+        nodos_explorados += 1
 
         if nodo_actual in nodos_destino:
             mejor_estado_final = estado_actual
@@ -605,13 +879,15 @@ def encontrar_ruta_mas_rapida(
 
             nuevo_tiempo = tiempo_actual + tiempo_tramo
             nuevo_costo = costo_actual + costo_tramo
-            nueva_clave = _clave_prioridad(prioridad, nuevo_tiempo, nuevo_costo)
+            nueva_g = _clave_prioridad(prioridad, nuevo_tiempo, nuevo_costo)
             nuevo_estado = (vecino, nuevo_sub_origen)
 
-            if nueva_clave < dist.get(nuevo_estado, (float("inf"),)):
-                dist[nuevo_estado] = nueva_clave
+            if nueva_g < dist.get(nuevo_estado, (float("inf"),)):
+                dist[nuevo_estado] = nueva_g
                 prev[nuevo_estado] = estado_actual
-                heapq.heappush(heap, (nueva_clave, nuevo_tiempo, nuevo_costo, nuevo_estado))
+                h_vec = heuristica(vecino)
+                nueva_f = _clave_prioridad(prioridad, nuevo_tiempo + h_vec, nuevo_costo)
+                heapq.heappush(heap, (nueva_f, nueva_g, nuevo_tiempo, nuevo_costo, nuevo_estado))
 
     if mejor_estado_final is None:
         return None
@@ -710,6 +986,8 @@ def encontrar_ruta_mas_rapida(
         "camino_completo": ruta_simple,
         "costo_mxn": round(mejor_costo, 2),
         "prioridad_usada": prioridad,
+        "algoritmo_usado": "astar" if usar_astar else "dijkstra",
+        "nodos_explorados": nodos_explorados,
     }
 
 
@@ -755,6 +1033,7 @@ def encontrar_ruta_con_pines(
     origen_pin=None,
     destino_pin=None,
     max_caminata_acceso_m: int = 2200,
+    algoritmo="astar",
 ):
     """
     Calcula la ruta óptima multimodal permitiendo que origen y/o destino sean
@@ -769,11 +1048,14 @@ def encontrar_ruta_con_pines(
             prioridad=prioridad,
             nodo_origen_especifico=nodo_origen_especifico,
             nodo_destino_especifico=nodo_destino_especifico,
+            algoritmo=algoritmo,
         )
 
     prioridad = normalizar(prioridad) or "rapida"
     if prioridad not in ("rapida", "barata", "equilibrada"):
         prioridad = "rapida"
+    alg = normalizar(algoritmo) or "astar"
+    usar_astar = (alg != "dijkstra") and (prioridad != "barata")
 
     if not grafo:
         raise ValueError("No hay estaciones disponibles con las restricciones actuales.")
@@ -826,6 +1108,14 @@ def encontrar_ruta_con_pines(
     nodo_meta_pin = ("__PIN_DESTINO__", "WALK", "PIN")
     nodo_directo = ("__DIRECT_WALK__", "WALK", "DIRECT")
 
+    meta_coords = (
+        [coord_dest_pin]
+        if coord_dest_pin is not None
+        else [obtener_coordenada(n[2], n[0]) for n in nodos_destino_est]
+    )
+    nodos_meta_alt = set(egreso_por_nodo.keys()) if destino_pin is not None else nodos_destino_est
+    heuristica = _crear_heuristica_astar(prioridad, nodos_meta_alt, meta_coords, usar_astar)
+
     acceso_por_nodo = {}
     heap = []
     dist = {}
@@ -841,7 +1131,7 @@ def encontrar_ruta_con_pines(
             clave_dir = _clave_prioridad(prioridad, t_dir, 0.0)
             dist[estado_dir] = clave_dir
             prev[estado_dir] = None
-            heapq.heappush(heap, (clave_dir, t_dir, 0.0, estado_dir))
+            heapq.heappush(heap, (clave_dir, clave_dir, t_dir, 0.0, estado_dir))
 
     for nodo_inicio, t_acc, m_acc in cands_orig:
         acceso_por_nodo[nodo_inicio] = (t_acc, m_acc)
@@ -850,23 +1140,27 @@ def encontrar_ruta_con_pines(
         costo_inicial = 0.0 if es_misma_meta else obtener_tarifa_nodo(nodo_inicio)
         sub_origen_ini = nodo_inicio[0] if (nodo_inicio[1] == "SUBURBANO" and not es_misma_meta) else None
         estado_inicial = (nodo_inicio, sub_origen_ini)
-        clave_inicial = _clave_prioridad(prioridad, t_acc, costo_inicial)
+        g_inicial = _clave_prioridad(prioridad, t_acc, costo_inicial)
+        h_ini = 0.0 if es_misma_meta else heuristica(nodo_inicio)
+        f_inicial = _clave_prioridad(prioridad, t_acc + h_ini, costo_inicial)
 
-        if clave_inicial < dist.get(estado_inicial, (float("inf"),)):
-            dist[estado_inicial] = clave_inicial
+        if g_inicial < dist.get(estado_inicial, (float("inf"),)):
+            dist[estado_inicial] = g_inicial
             prev[estado_inicial] = None
-            heapq.heappush(heap, (clave_inicial, t_acc, costo_inicial, estado_inicial))
+            heapq.heappush(heap, (f_inicial, g_inicial, t_acc, costo_inicial, estado_inicial))
 
     mejor_estado_final = None
     mejor_tiempo = float("inf")
     mejor_costo = float("inf")
+    nodos_explorados = 0
 
     while heap:
-        clave_actual, tiempo_actual, costo_actual, estado_actual = heapq.heappop(heap)
+        _f_actual, g_actual, tiempo_actual, costo_actual, estado_actual = heapq.heappop(heap)
         nodo_actual, sub_origen = estado_actual
 
-        if clave_actual > dist.get(estado_actual, (float("inf"),)):
+        if g_actual > dist.get(estado_actual, (float("inf"),)):
             continue
+        nodos_explorados += 1
 
         if nodo_actual == nodo_directo or nodo_actual == nodo_meta_pin or (
             destino_pin is None and nodo_actual in nodos_destino_est
@@ -880,12 +1174,12 @@ def encontrar_ruta_con_pines(
         if destino_pin is not None and nodo_actual in egreso_por_nodo:
             t_eg, _m_eg = egreso_por_nodo[nodo_actual]
             nuevo_tiempo = tiempo_actual + t_eg
-            nueva_clave = _clave_prioridad(prioridad, nuevo_tiempo, costo_actual)
+            nueva_g = _clave_prioridad(prioridad, nuevo_tiempo, costo_actual)
             estado_fin = (nodo_meta_pin, None)
-            if nueva_clave < dist.get(estado_fin, (float("inf"),)):
-                dist[estado_fin] = nueva_clave
+            if nueva_g < dist.get(estado_fin, (float("inf"),)):
+                dist[estado_fin] = nueva_g
                 prev[estado_fin] = estado_actual
-                heapq.heappush(heap, (nueva_clave, nuevo_tiempo, costo_actual, estado_fin))
+                heapq.heappush(heap, (nueva_g, nueva_g, nuevo_tiempo, costo_actual, estado_fin))
 
         for vecino, tiempo_tramo, etiqueta in grafo[nodo_actual]:
             if etiqueta == "TRANSFER":
@@ -905,13 +1199,15 @@ def encontrar_ruta_con_pines(
 
             nuevo_tiempo = tiempo_actual + tiempo_tramo
             nuevo_costo = costo_actual + costo_tramo
-            nueva_clave = _clave_prioridad(prioridad, nuevo_tiempo, nuevo_costo)
+            nueva_g = _clave_prioridad(prioridad, nuevo_tiempo, nuevo_costo)
             nuevo_estado = (vecino, nuevo_sub_origen)
 
-            if nueva_clave < dist.get(nuevo_estado, (float("inf"),)):
-                dist[nuevo_estado] = nueva_clave
+            if nueva_g < dist.get(nuevo_estado, (float("inf"),)):
+                dist[nuevo_estado] = nueva_g
                 prev[nuevo_estado] = estado_actual
-                heapq.heappush(heap, (nueva_clave, nuevo_tiempo, nuevo_costo, nuevo_estado))
+                h_vec = heuristica(vecino)
+                nueva_f = _clave_prioridad(prioridad, nuevo_tiempo + h_vec, nuevo_costo)
+                heapq.heappush(heap, (nueva_f, nueva_g, nuevo_tiempo, nuevo_costo, nuevo_estado))
 
     if mejor_estado_final is None:
         return None
@@ -1075,6 +1371,8 @@ def encontrar_ruta_con_pines(
         "caminata_directa": None,
         "acceso_pie": acceso_pie,
         "egreso_pie": egreso_pie,
+        "algoritmo_usado": "astar" if usar_astar else "dijkstra",
+        "nodos_explorados": nodos_explorados,
     }
 
 
@@ -1088,6 +1386,7 @@ NOMBRES_SISTEMA_BONITO = {
     "SUBURBANO": "Tren Suburbano",
     "INTERURBANO": "El Insurgente",
     "PUMABUS": "Pumabús",
+    "RTP": "RTP",
 }
 
 

@@ -27,6 +27,7 @@ COLOR_SISTEMA = {
     "SUBURBANO": "#E11D48",
     "INTERURBANO": "#83332E",
     "PUMABUS": "#002B5C",
+    "RTP": "#58A618",
     "WALK": "#F59E0B",
 }
 

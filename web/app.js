@@ -40,6 +40,7 @@ function svgLogoSistema(sistema, size = 22) {
     SUBURBANO: "#E11D48",
     INTERURBANO: "#83332E",
     PUMABUS: "#002B5C",
+    RTP: "#58A618",
     WALK: "#F59E0B",
   };
   const bg = colors[s] || "#64748b";
@@ -109,6 +110,15 @@ function svgLogoSistema(sistema, size = 22) {
       <polygon points="21,13.3 16.6,14.6 18.2,16.4 20.6,15" fill="${bg}"/>
       <polygon points="12.6,17.8 17.4,17.8 15,20.5" fill="${bg}"/>
       <path d="M15 20.2v2.2m0-0.2l-3.2 1.2m3.2-1.2l3.2 1.2" stroke="${bg}" stroke-width="1.4" stroke-linecap="round"/>`;
+  } else if (s === "RTP") {
+    inner = `
+      <rect x="6" y="7.5" width="18" height="14.5" rx="3" fill="#fff"/>
+      <rect x="8.2" y="9.8" width="13.6" height="5.4" rx="1.2" fill="${bg}"/>
+      <line x1="7.5" y1="17.2" x2="22.5" y2="17.2" stroke="${bg}" stroke-width="1.3"/>
+      <circle cx="10.2" cy="19.6" r="1.4" fill="${bg}"/>
+      <circle cx="19.8" cy="19.6" r="1.4" fill="${bg}"/>
+      <rect x="8.2" y="22.2" width="3.2" height="2.4" rx="1" fill="#fff"/>
+      <rect x="18.6" y="22.2" width="3.2" height="2.4" rx="1" fill="#fff"/>`;
   } else {
     inner = `
       <circle cx="15" cy="7.5" r="2.6" fill="#fff"/>
@@ -174,12 +184,44 @@ function aplicarTileMapa() {
   }).addTo(state.map);
 }
 
+function construirCapaRtp(hayRuta) {
+  const lg = L.layerGroup();
+  const lineasRtp = state.red.lineas.RTP || {};
+  const dirigidas = state.red.rutas_dirigidas_rtp || {};
+  const meta = state.red.metadatos_rtp || {};
+  const opacidad = hayRuta ? 0.16 : 0.65;
+
+  Object.keys(lineasRtp).forEach((lineaId) => {
+    const color = state.red.colores_lineas[lineaId] || "#58A618";
+    const info = meta[lineaId];
+    const tip = info ? `${lineaId} · ${info.nombre_largo} ($${info.tarifa} MXN)` : lineaId;
+    const sent = dirigidas[lineaId];
+    const secuencias = sent ? [sent.ida || [], sent.vuelta || []] : [lineasRtp[lineaId]];
+    secuencias.forEach((seq) => {
+      const pts = seq.map((e) => state.red.coordenadas?.[lineaId]?.[e]).filter(Boolean);
+      if (pts.length >= 2) {
+        L.polyline(pts, { color, weight: 1.7, opacity: opacidad })
+          .bindTooltip(tip, { sticky: true })
+          .addTo(lg);
+      }
+    });
+  });
+  return lg;
+}
+
 function dibujarRedBase() {
   Object.values(state.layerGroups).forEach((lg) => state.map.removeLayer(lg));
   state.layerGroups = {};
 
   const orden = ["PUMABUS", "TROLEBUS", "METROBUS", "CABLEBUS", "TREN_LIGERO", "SUBURBANO", "INTERURBANO", "METRO"];
   const hayRuta = Boolean(state.ultimaRuta);
+
+  // Capa RTP ligera: solo se construye si el usuario activó el checkbox de RTP
+  if (state.sistemasVisibles.RTP) {
+    const lgRtp = construirCapaRtp(hayRuta);
+    state.layerGroups.RTP = lgRtp;
+    lgRtp.addTo(state.map);
+  }
 
   orden.forEach((sis) => {
     const lg = L.layerGroup();
@@ -1239,7 +1281,9 @@ function construirControlesCapasYPreferencias() {
   prefBox.innerHTML = "";
 
   state.red.sistemas.forEach((sis) => {
-    state.sistemasVisibles[sis.codigo] = true;
+    // RTP viene apagado visualmente por defecto para mantener el mapa limpio (pero activo en el motor de rutas)
+    const visibleInicial = sis.codigo !== "RTP";
+    state.sistemasVisibles[sis.codigo] = visibleInicial;
     state.sistemasPermitidos[sis.codigo] = true;
 
     // Header logos
@@ -1248,9 +1292,20 @@ function construirControlesCapasYPreferencias() {
     // Layer pills sobre el mapa
     const pill = document.createElement("label");
     pill.className = "layer-pill";
-    pill.innerHTML = `<input type="checkbox" checked /> <span class="layer-dot" style="background:${sis.color}"></span> ${sis.nombre}`;
+    pill.innerHTML = `<input type="checkbox" ${visibleInicial ? "checked" : ""} /> <span class="layer-dot" style="background:${sis.color}"></span> ${sis.nombre}`;
     pill.querySelector("input").addEventListener("change", (ev) => {
       state.sistemasVisibles[sis.codigo] = ev.target.checked;
+      if (sis.codigo === "RTP") {
+        if (ev.target.checked) {
+          if (!state.layerGroups.RTP) {
+            state.layerGroups.RTP = construirCapaRtp(Boolean(state.ultimaRuta));
+          }
+          state.layerGroups.RTP.addTo(state.map);
+        } else if (state.layerGroups.RTP) {
+          state.map.removeLayer(state.layerGroups.RTP);
+        }
+        return;
+      }
       const lg = state.layerGroups[sis.codigo];
       if (!lg) return;
       if (ev.target.checked) lg.addTo(state.map);
