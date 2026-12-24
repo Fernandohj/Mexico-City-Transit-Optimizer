@@ -98,9 +98,17 @@ class RangoCerrado(BaseModel):
     incluir_extremos: bool = True
 
 
+class PinUbicacion(BaseModel):
+    lat: float = Field(..., ge=18.8, le=20.1, examples=[19.3321])
+    lon: float = Field(..., ge=-100.2, le=-98.4, examples=[-99.1865])
+    nombre: str = Field(default="Ubicación marcada", max_length=60, examples=["Casa"])
+
+
 class RutaRequest(BaseModel):
-    origen: NodoEstacion
-    destino: NodoEstacion
+    origen: Optional[NodoEstacion] = None
+    destino: Optional[NodoEstacion] = None
+    origen_pin: Optional[PinUbicacion] = None
+    destino_pin: Optional[PinUbicacion] = None
     prioridad: str = Field(default="rapida", examples=["rapida", "equilibrada", "barata"])
     estaciones_cerradas: List[NodoEstacion] = Field(default_factory=list)
     rangos_cerrados: List[RangoCerrado] = Field(default_factory=list)
@@ -185,24 +193,72 @@ def buscar_estaciones_y_lugares(
     return {"pois": pois_res, "estaciones": est_res}
 
 
+@app.get("/api/cercanas", tags=["Red"])
+def obtener_estaciones_cercanas(
+    lat: float = Query(..., ge=18.8, le=20.1),
+    lon: float = Query(..., ge=-100.2, le=-98.4),
+    limit: int = Query(5, ge=1, le=12),
+):
+    """Devuelve las estaciones abiertas más cercanas caminando a una coordenada GPS."""
+    grafo_base, _ = br.construir_grafo()
+    cercanas = br.encontrar_estaciones_cercanas(grafo_base, lat, lon, radio_max_m=2500, max_candidatos=limit)
+    return {
+        "coord": [lat, lon],
+        "estaciones": [
+            {
+                "estacion": nodo[0],
+                "sistema": nodo[1],
+                "linea": nodo[2],
+                "color": drt.obtener_color_linea(nodo[2], nodo[1]),
+                "coord": drt.obtener_coordenada(nodo[2], nodo[0]),
+                "tiempo_caminata_min": round(t_min, 1),
+                "distancia_m": metros,
+            }
+            for nodo, t_min, metros in cercanas[:limit]
+        ],
+    }
+
+
 @app.post("/api/ruta", tags=["Rutas"])
 def calcular_ruta(req: RutaRequest):
     """
     Calcula la ruta óptima multimodal aplicando prioridad, cierres por estación o rango,
-    sistemas excluidos y límite máximo de caminata en transbordos.
+    sistemas excluidos, límite máximo de caminata y pines geográficos (primera/última milla).
     """
-    sis_orig = req.origen.sistema.strip().upper()
-    sis_dest = req.destino.sistema.strip().upper()
+    if req.origen is None and req.origen_pin is None:
+        raise HTTPException(status_code=400, detail="Debes indicar una estación o un pin de origen.")
+    if req.destino is None and req.destino_pin is None:
+        raise HTTPException(status_code=400, detail="Debes indicar una estación o un pin de destino.")
+
     excluidos = {s.strip().upper() for s in req.sistemas_excluidos if s.strip()}
 
-    if sis_orig in excluidos or sis_dest in excluidos:
-        raise HTTPException(
-            status_code=400,
-            detail="Desactivaste en Preferencias el sistema del origen o destino seleccionado.",
-        )
+    nodo_origen = None
+    origen_lbl = ""
+    if req.origen_pin is not None:
+        origen_lbl = req.origen_pin.nombre
+    elif req.origen is not None:
+        sis_orig = req.origen.sistema.strip().upper()
+        if sis_orig in excluidos:
+            raise HTTPException(
+                status_code=400,
+                detail="Desactivaste en Preferencias el sistema del origen seleccionado.",
+            )
+        nodo_origen = (req.origen.estacion, sis_orig, req.origen.linea)
+        origen_lbl = req.origen.estacion
 
-    nodo_origen = (req.origen.estacion, sis_orig, req.origen.linea)
-    nodo_destino = (req.destino.estacion, sis_dest, req.destino.linea)
+    nodo_destino = None
+    destino_lbl = ""
+    if req.destino_pin is not None:
+        destino_lbl = req.destino_pin.nombre
+    elif req.destino is not None:
+        sis_dest = req.destino.sistema.strip().upper()
+        if sis_dest in excluidos:
+            raise HTTPException(
+                status_code=400,
+                detail="Desactivaste en Preferencias el sistema del destino seleccionado.",
+            )
+        nodo_destino = (req.destino.estacion, sis_dest, req.destino.linea)
+        destino_lbl = req.destino.estacion
 
     cerradas = [(n.estacion, n.sistema.strip().upper(), n.linea) for n in req.estaciones_cerradas]
     rangos = [
@@ -226,21 +282,28 @@ def calcular_ruta(req: RutaRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    if nodo_origen not in grafo or nodo_destino not in grafo:
+    if (nodo_origen is not None and nodo_origen not in grafo) or (
+        nodo_destino is not None and nodo_destino not in grafo
+    ):
         raise HTTPException(
             status_code=400,
             detail="El origen o destino se encuentra cerrado o no existe en esa línea.",
         )
 
+    origen_pin_dict = req.origen_pin.model_dump() if req.origen_pin is not None else None
+    destino_pin_dict = req.destino_pin.model_dump() if req.destino_pin is not None else None
+
     try:
-        info = br.encontrar_ruta_mas_rapida(
+        info = br.encontrar_ruta_con_pines(
             grafo,
             indice,
-            req.origen.estacion,
-            req.destino.estacion,
+            origen_nombre=origen_lbl,
+            destino_nombre=destino_lbl,
             prioridad=req.prioridad,
             nodo_origen_especifico=nodo_origen,
             nodo_destino_especifico=nodo_destino,
+            origen_pin=origen_pin_dict,
+            destino_pin=destino_pin_dict,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -282,19 +345,74 @@ def calcular_ruta(req: RutaRequest):
         )
 
     camino_detallado = []
-    camino = info.get("camino_completo", [])
-    for idx, (est, sis, lin) in enumerate(camino):
-        es_tb = idx > 0 and (sis != camino[idx - 1][1] or lin != camino[idx - 1][2])
-        camino_detallado.append(
+    acceso_pie = info.get("acceso_pie")
+    egreso_pie = info.get("egreso_pie")
+    caminata_directa = info.get("caminata_directa")
+
+    if caminata_directa:
+        camino_detallado = [
             {
-                "estacion": est,
-                "sistema": sis,
-                "linea": lin,
-                "color": drt.obtener_color_linea(lin, sis),
-                "coord": drt.obtener_coordenada(lin, est),
-                "es_transbordo": es_tb,
-            }
-        )
+                "estacion": caminata_directa["desde"],
+                "sistema": "WALK",
+                "linea": "A pie",
+                "color": "#f59e0b",
+                "coord": caminata_directa["coord_desde"],
+                "es_transbordo": True,
+                "es_caminata": True,
+            },
+            {
+                "estacion": caminata_directa["hacia"],
+                "sistema": "WALK",
+                "linea": "A pie",
+                "color": "#f59e0b",
+                "coord": caminata_directa["coord_hacia"],
+                "es_transbordo": True,
+                "es_caminata": True,
+            },
+        ]
+    else:
+        if acceso_pie:
+            camino_detallado.append(
+                {
+                    "estacion": acceso_pie["desde"],
+                    "sistema": "WALK",
+                    "linea": "A pie",
+                    "color": "#f59e0b",
+                    "coord": acceso_pie["coord_desde"],
+                    "es_transbordo": True,
+                    "es_caminata": True,
+                }
+            )
+
+        camino = info.get("camino_completo", [])
+        for idx, (est, sis, lin) in enumerate(camino):
+            es_tb = (idx == 0 and acceso_pie is not None) or (
+                idx > 0 and (sis != camino[idx - 1][1] or lin != camino[idx - 1][2])
+            )
+            camino_detallado.append(
+                {
+                    "estacion": est,
+                    "sistema": sis,
+                    "linea": lin,
+                    "color": drt.obtener_color_linea(lin, sis),
+                    "coord": drt.obtener_coordenada(lin, est),
+                    "es_transbordo": es_tb,
+                    "es_caminata": idx == 0 and acceso_pie is not None,
+                }
+            )
+
+        if egreso_pie:
+            camino_detallado.append(
+                {
+                    "estacion": egreso_pie["hacia"],
+                    "sistema": "WALK",
+                    "linea": "A pie",
+                    "color": "#f59e0b",
+                    "coord": egreso_pie["coord_hacia"],
+                    "es_transbordo": True,
+                    "es_caminata": True,
+                }
+            )
 
     return {
         "tiempo_min": info["tiempo_min"],
@@ -304,7 +422,11 @@ def calcular_ruta(req: RutaRequest):
         "segmentos": segmentos_geo,
         "transbordos": transbordos_geo,
         "camino_detallado": camino_detallado,
-        "texto_whatsapp": br.formatear_ruta_whatsapp(info, req.origen.estacion, req.destino.estacion),
+        "es_caminata_directa": bool(info.get("es_caminata_directa", False)),
+        "caminata_directa": caminata_directa,
+        "acceso_pie": acceso_pie,
+        "egreso_pie": egreso_pie,
+        "texto_whatsapp": br.formatear_ruta_whatsapp(info, origen_lbl, destino_lbl),
     }
 
 

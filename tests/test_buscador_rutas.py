@@ -567,6 +567,59 @@ class TestBuscadorRutas(unittest.TestCase):
         self.assertIn("MXN", texto)
         self.assertIn("MI Router CDMX", texto)
 
+    def test_estaciones_cercanas_y_ruta_con_pines(self):
+        # Pin cerca de Metro Copilco
+        cercanas = br.encontrar_estaciones_cercanas(self.grafo, 19.3358, -99.1775, max_candidatos=5)
+        self.assertGreaterEqual(len(cercanas), 3)
+        nombres_cercanas = [n[0] for n, _, _ in cercanas]
+        self.assertIn("Copilco", nombres_cercanas)
+
+        # Pin -> Estación
+        ruta_pe = br.encontrar_ruta_con_pines(
+            self.grafo,
+            self.indice,
+            destino_nombre="Bellas Artes",
+            nodo_destino_especifico=("Bellas Artes", "METRO", "L2"),
+            origen_pin={"lat": 19.3358, "lon": -99.1775, "nombre": "Casa"},
+            prioridad="rapida",
+        )
+        self.assertIsNotNone(ruta_pe)
+        self.assertIsNotNone(ruta_pe["acceso_pie"])
+        self.assertIsNone(ruta_pe["egreso_pie"])
+        self.assertEqual(ruta_pe["acceso_pie"]["desde"], "Casa")
+        self.assertGreater(ruta_pe["acceso_pie"]["distancia_m"], 0)
+        wsp_pe = br.formatear_ruta_whatsapp(ruta_pe, "Casa", "Bellas Artes")
+        self.assertIn("Inicio a pie", wsp_pe)
+
+        # Pin -> Pin lejano (Copilco -> Ángel de la Independencia)
+        ruta_pp = br.encontrar_ruta_con_pines(
+            self.grafo,
+            self.indice,
+            origen_pin={"lat": 19.3358, "lon": -99.1775, "nombre": "Casa"},
+            destino_pin={"lat": 19.4270, "lon": -99.1677, "nombre": "Trabajo"},
+            prioridad="rapida",
+        )
+        self.assertIsNotNone(ruta_pp)
+        self.assertFalse(ruta_pp["es_caminata_directa"])
+        self.assertIsNotNone(ruta_pp["acceso_pie"])
+        self.assertIsNotNone(ruta_pp["egreso_pie"])
+        self.assertGreater(len(ruta_pp["segmentos"]), 0)
+        wsp_pp = br.formatear_ruta_whatsapp(ruta_pp, "Casa", "Trabajo")
+        self.assertIn("Tramo final a pie", wsp_pp)
+
+        # Pin -> Pin cercano (~250 m): debe recomendar caminata directa ($0)
+        ruta_cerca = br.encontrar_ruta_con_pines(
+            self.grafo,
+            self.indice,
+            origen_pin={"lat": 19.3358, "lon": -99.1775, "nombre": "Casa"},
+            destino_pin={"lat": 19.3375, "lon": -99.1765, "nombre": "Tienda"},
+            prioridad="rapida",
+        )
+        self.assertIsNotNone(ruta_cerca)
+        self.assertTrue(ruta_cerca["es_caminata_directa"])
+        self.assertEqual(ruta_cerca["costo_mxn"], 0)
+        self.assertIn("Caminata directa", br.formatear_ruta_whatsapp(ruta_cerca, "Casa", "Tienda"))
+
 
 if __name__ == "__main__":
     unittest.main()

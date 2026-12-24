@@ -13,7 +13,7 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
-  <link rel="stylesheet" href="/static/styles.css?v=3.1.1" />
+  <link rel="stylesheet" href="/static/styles.css?v=4.0.0-pines" />
 </head>
 <body>
   <!-- Franja superior oficial Movilidad Integrada CDMX -->
@@ -87,26 +87,50 @@
         <div class="endpoint-block">
           <div class="endpoint-label-row">
             <span class="dot-label origen">● Origen (A)</span>
-            <div class="endpoint-badges" id="badges-origen"></div>
+            <div class="endpoint-right-tools">
+              <button id="btn-gps-origen" type="button" class="btn-gps" title="Usar tu ubicación GPS actual sin poner pin manual">Mi ubicación</button>
+              <div class="endpoint-badges" id="badges-origen"></div>
+            </div>
           </div>
-          <div class="select-row-2">
-            <select id="sel-sis-origen"></select>
-            <select id="sel-lin-origen"></select>
+          <div id="pin-activo-origen" class="active-pin-box hidden">
+            <div class="active-pin-info">
+              <strong id="pin-activo-origen-nombre">Pin activo</strong>
+              <span id="pin-activo-origen-coords" class="active-pin-coords"></span>
+            </div>
+            <button id="btn-quitar-pin-origen" type="button" class="btn-outline btn-xs" title="Volver a elegir una estación">Usar estación</button>
           </div>
-          <select id="sel-est-origen" class="select-full"></select>
+          <div id="selects-origen">
+            <div class="select-row-2">
+              <select id="sel-sis-origen"></select>
+              <select id="sel-lin-origen"></select>
+            </div>
+            <select id="sel-est-origen" class="select-full"></select>
+          </div>
         </div>
 
         <!-- Destino (B) -->
         <div class="endpoint-block">
           <div class="endpoint-label-row">
             <span class="dot-label destino">● Destino (B)</span>
-            <div class="endpoint-badges" id="badges-destino"></div>
+            <div class="endpoint-right-tools">
+              <button id="btn-gps-destino" type="button" class="btn-gps" title="Usar tu ubicación GPS actual como destino">Mi ubicación</button>
+              <div class="endpoint-badges" id="badges-destino"></div>
+            </div>
           </div>
-          <div class="select-row-2">
-            <select id="sel-sis-destino"></select>
-            <select id="sel-lin-destino"></select>
+          <div id="pin-activo-destino" class="active-pin-box hidden">
+            <div class="active-pin-info">
+              <strong id="pin-activo-destino-nombre">Pin activo</strong>
+              <span id="pin-activo-destino-coords" class="active-pin-coords"></span>
+            </div>
+            <button id="btn-quitar-pin-destino" type="button" class="btn-outline btn-xs" title="Volver a elegir una estación">Usar estación</button>
           </div>
-          <select id="sel-est-destino" class="select-full"></select>
+          <div id="selects-destino">
+            <div class="select-row-2">
+              <select id="sel-sis-destino"></select>
+              <select id="sel-lin-destino"></select>
+            </div>
+            <select id="sel-est-destino" class="select-full"></select>
+          </div>
         </div>
 
         <!-- Prioridad -->
@@ -197,7 +221,21 @@
         </label>
       </section>
 
-      <!-- 5. Rutas Favoritas -->
+      <!-- 5. Mis Pines Guardados (Casa, Trabajo, Escuela) -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="cyan-title">Mis Pines (Casa / Trabajo)</h2>
+          <button id="btn-guardar-gps-pin" type="button" class="btn-outline btn-xs" title="Guarda tu ubicación GPS actual como Casa, Trabajo u otro">+ Guardar ubicación actual</button>
+        </div>
+        <div id="lista-pines" class="fav-list">
+          <span class="muted-italic">Aún no tienes pines guardados. Haz clic en cualquier calle del mapa o usa "Guardar ubicación actual".</span>
+        </div>
+        <p class="local-storage-note">
+          Tus pines se guardan solo de forma local en este dispositivo. Si borras los datos del navegador o el almacenamiento de esta página, se eliminarán.
+        </p>
+      </section>
+
+      <!-- 6. Rutas Favoritas -->
       <section class="card">
         <div class="card-header">
           <h2 class="amber-title">Rutas Favoritas</h2>
@@ -235,10 +273,11 @@
 
       <div class="map-footer">
         <span><b style="color:#22c55e">●</b> Origen</span>
-        <span><b style="color:#fbbf24">●</b> Transbordo</span>
+        <span><b style="color:#fbbf24">●</b> A pie / Transbordo</span>
         <span><b style="color:#ef4444">●</b> Destino / Cierre</span>
+        <span><b style="color:#38bdf8">●</b> Pin guardado</span>
         <span class="sep">|</span>
-        <span>Clic en estación del mapa para fijar Origen (A), Destino (B) o Bloquear</span>
+        <span>Clic en estación o en cualquier calle del mapa para fijar A, B o guardar un pin</span>
       </div>
     </section>
   </main>
@@ -343,6 +382,6 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="/static/app.js?v=3.1.1"></script>
+  <script src="/static/app.js?v=4.0.0-pines"></script>
 </body>
 </html>

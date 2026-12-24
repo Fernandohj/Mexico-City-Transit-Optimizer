@@ -713,6 +713,371 @@ def encontrar_ruta_mas_rapida(
     }
 
 
+def calcular_caminata_entre_coords(coord_a, coord_b):
+    """Calcula (tiempo_min, distancia_m) caminando entre dos coordenadas GPS con rodeo urbano."""
+    dist_km_linea = distancia_haversine_km(coord_a, coord_b)
+    dist_m = int(round(dist_km_linea * 1000.0 * WALK_DETOUR_FACTOR))
+    tiempo_min = (dist_m / 1000.0) / WALK_SPEED_KMH * 60.0 if WALK_SPEED_KMH > 0 else 0.0
+    return tiempo_min, dist_m
+
+
+def encontrar_estaciones_cercanas(grafo, lat: float, lon: float, radio_max_m: int = 2200, max_candidatos: int = 8):
+    """
+    Encuentra las estaciones abiertas más cercanas a una coordenada GPS (lat, lon).
+    Devuelve una lista de tuplas (nodo, tiempo_caminata_min, distancia_m) ordenada por cercanía.
+    Si hay menos de 3 dentro de radio_max_m, devuelve al menos las 5 más cercanas de toda la red.
+    """
+    punto = (float(lat), float(lon))
+    candidatos = []
+    for nodo in grafo.keys():
+        est, _sis, lin = nodo
+        coord = obtener_coordenada(lin, est)
+        if not coord:
+            continue
+        t_min, metros = calcular_caminata_entre_coords(punto, coord)
+        candidatos.append((metros, t_min, nodo))
+
+    candidatos.sort(key=lambda item: (item[0], item[2]))
+    dentro_radio = [(nodo, t_min, metros) for metros, t_min, nodo in candidatos if metros <= radio_max_m]
+    if len(dentro_radio) >= 3:
+        return dentro_radio[:max_candidatos]
+    return [(nodo, t_min, metros) for metros, t_min, nodo in candidatos[: max(5, min(max_candidatos, len(candidatos)))]]
+
+
+def encontrar_ruta_con_pines(
+    grafo,
+    indice_por_nombre,
+    origen_nombre=None,
+    destino_nombre=None,
+    prioridad="rapida",
+    nodo_origen_especifico=None,
+    nodo_destino_especifico=None,
+    origen_pin=None,
+    destino_pin=None,
+    max_caminata_acceso_m: int = 2200,
+):
+    """
+    Calcula la ruta óptima multimodal permitiendo que origen y/o destino sean
+    estaciones o pines geográficos {lat, lon, nombre} con tramos a pie de primera/última milla.
+    """
+    if origen_pin is None and destino_pin is None:
+        return encontrar_ruta_mas_rapida(
+            grafo,
+            indice_por_nombre,
+            origen_nombre,
+            destino_nombre,
+            prioridad=prioridad,
+            nodo_origen_especifico=nodo_origen_especifico,
+            nodo_destino_especifico=nodo_destino_especifico,
+        )
+
+    prioridad = normalizar(prioridad) or "rapida"
+    if prioridad not in ("rapida", "barata", "equilibrada"):
+        prioridad = "rapida"
+
+    if not grafo:
+        raise ValueError("No hay estaciones disponibles con las restricciones actuales.")
+
+    coord_orig_pin = None
+    nombre_orig_pin = None
+    if origen_pin is not None:
+        coord_orig_pin = (float(origen_pin["lat"]), float(origen_pin["lon"]))
+        nombre_orig_pin = (origen_pin.get("nombre") or "Mi ubicación").strip() or "Mi ubicación"
+        cands_orig = encontrar_estaciones_cercanas(
+            grafo, coord_orig_pin[0], coord_orig_pin[1], radio_max_m=max_caminata_acceso_m, max_candidatos=8
+        )
+        if not cands_orig:
+            raise ValueError("No se encontraron estaciones cercanas al pin de origen.")
+    else:
+        if nodo_origen_especifico is not None:
+            if nodo_origen_especifico not in grafo:
+                raise ValueError(f"Origen no disponible o cerrado: '{origen_nombre}'")
+            nodos_o = list(_expandir_hub_fisico(grafo, nodo_origen_especifico))
+        else:
+            nodos_o = indice_por_nombre.get(normalizar(origen_nombre), [])
+            if not nodos_o:
+                raise ValueError(f"Origen no encontrado: '{origen_nombre}'")
+        cands_orig = [(n, 0.0, 0) for n in nodos_o]
+
+    coord_dest_pin = None
+    nombre_dest_pin = None
+    egreso_por_nodo = {}
+    if destino_pin is not None:
+        coord_dest_pin = (float(destino_pin["lat"]), float(destino_pin["lon"]))
+        nombre_dest_pin = (destino_pin.get("nombre") or "Destino").strip() or "Destino"
+        cands_dest = encontrar_estaciones_cercanas(
+            grafo, coord_dest_pin[0], coord_dest_pin[1], radio_max_m=max_caminata_acceso_m, max_candidatos=8
+        )
+        if not cands_dest:
+            raise ValueError("No se encontraron estaciones cercanas al pin de destino.")
+        for nodo_fin, t_eg, m_eg in cands_dest:
+            egreso_por_nodo[nodo_fin] = (t_eg, m_eg)
+        nodos_destino_est = set()
+    else:
+        if nodo_destino_especifico is not None:
+            if nodo_destino_especifico not in grafo:
+                raise ValueError(f"Destino no disponible o cerrado: '{destino_nombre}'")
+            nodos_destino_est = _expandir_hub_fisico(grafo, nodo_destino_especifico)
+        else:
+            nodos_destino_est = set(indice_por_nombre.get(normalizar(destino_nombre), []))
+            if not nodos_destino_est:
+                raise ValueError(f"Destino no encontrado: '{destino_nombre}'")
+
+    nodo_meta_pin = ("__PIN_DESTINO__", "WALK", "PIN")
+    nodo_directo = ("__DIRECT_WALK__", "WALK", "DIRECT")
+
+    acceso_por_nodo = {}
+    heap = []
+    dist = {}
+    prev = {}
+
+    # Opción de caminata directa cuando ambos extremos son pines cercanos (<= 1.8 km)
+    caminata_directa_info = None
+    if coord_orig_pin is not None and coord_dest_pin is not None:
+        t_dir, m_dir = calcular_caminata_entre_coords(coord_orig_pin, coord_dest_pin)
+        if m_dir <= 1800:
+            caminata_directa_info = (t_dir, m_dir)
+            estado_dir = (nodo_directo, None)
+            clave_dir = _clave_prioridad(prioridad, t_dir, 0.0)
+            dist[estado_dir] = clave_dir
+            prev[estado_dir] = None
+            heapq.heappush(heap, (clave_dir, t_dir, 0.0, estado_dir))
+
+    for nodo_inicio, t_acc, m_acc in cands_orig:
+        acceso_por_nodo[nodo_inicio] = (t_acc, m_acc)
+        # Si ya estamos caminando directo hacia la estación destino elegida, no se paga abordaje
+        es_misma_meta = destino_pin is None and nodo_inicio in nodos_destino_est
+        costo_inicial = 0.0 if es_misma_meta else obtener_tarifa_nodo(nodo_inicio)
+        sub_origen_ini = nodo_inicio[0] if (nodo_inicio[1] == "SUBURBANO" and not es_misma_meta) else None
+        estado_inicial = (nodo_inicio, sub_origen_ini)
+        clave_inicial = _clave_prioridad(prioridad, t_acc, costo_inicial)
+
+        if clave_inicial < dist.get(estado_inicial, (float("inf"),)):
+            dist[estado_inicial] = clave_inicial
+            prev[estado_inicial] = None
+            heapq.heappush(heap, (clave_inicial, t_acc, costo_inicial, estado_inicial))
+
+    mejor_estado_final = None
+    mejor_tiempo = float("inf")
+    mejor_costo = float("inf")
+
+    while heap:
+        clave_actual, tiempo_actual, costo_actual, estado_actual = heapq.heappop(heap)
+        nodo_actual, sub_origen = estado_actual
+
+        if clave_actual > dist.get(estado_actual, (float("inf"),)):
+            continue
+
+        if nodo_actual == nodo_directo or nodo_actual == nodo_meta_pin or (
+            destino_pin is None and nodo_actual in nodos_destino_est
+        ):
+            mejor_estado_final = estado_actual
+            mejor_tiempo = tiempo_actual
+            mejor_costo = costo_actual
+            break
+
+        # Arista virtual de salida caminando hacia el pin destino
+        if destino_pin is not None and nodo_actual in egreso_por_nodo:
+            t_eg, _m_eg = egreso_por_nodo[nodo_actual]
+            nuevo_tiempo = tiempo_actual + t_eg
+            nueva_clave = _clave_prioridad(prioridad, nuevo_tiempo, costo_actual)
+            estado_fin = (nodo_meta_pin, None)
+            if nueva_clave < dist.get(estado_fin, (float("inf"),)):
+                dist[estado_fin] = nueva_clave
+                prev[estado_fin] = estado_actual
+                heapq.heappush(heap, (nueva_clave, nuevo_tiempo, costo_actual, estado_fin))
+
+        for vecino, tiempo_tramo, etiqueta in grafo[nodo_actual]:
+            if etiqueta == "TRANSFER":
+                costo_tramo = _calcular_costo_transbordo(nodo_actual, vecino)
+                nuevo_sub_origen = vecino[0] if vecino[1] == "SUBURBANO" else None
+            elif etiqueta == "SUBURBANO":
+                origen_sub = sub_origen or nodo_actual[0]
+                d_prev = _distancia_suburbano_entre(nodo_actual[2], origen_sub, nodo_actual[0])
+                d_new = _distancia_suburbano_entre(vecino[2], origen_sub, vecino[0])
+                t_prev, _ = calcular_tarifa_suburbano_por_km(d_prev)
+                t_new, _ = calcular_tarifa_suburbano_por_km(d_new)
+                costo_tramo = max(0.0, t_new - t_prev)
+                nuevo_sub_origen = origen_sub
+            else:
+                costo_tramo = 0
+                nuevo_sub_origen = None
+
+            nuevo_tiempo = tiempo_actual + tiempo_tramo
+            nuevo_costo = costo_actual + costo_tramo
+            nueva_clave = _clave_prioridad(prioridad, nuevo_tiempo, nuevo_costo)
+            nuevo_estado = (vecino, nuevo_sub_origen)
+
+            if nueva_clave < dist.get(nuevo_estado, (float("inf"),)):
+                dist[nuevo_estado] = nueva_clave
+                prev[nuevo_estado] = estado_actual
+                heapq.heappush(heap, (nueva_clave, nuevo_tiempo, nuevo_costo, nuevo_estado))
+
+    if mejor_estado_final is None:
+        return None
+
+    # Caso 1: Caminata directa entre dos pines cercanos
+    if mejor_estado_final[0] == nodo_directo and caminata_directa_info is not None:
+        t_dir, m_dir = caminata_directa_info
+        return {
+            "tiempo_min": round(t_dir, 1),
+            "distancia_total_km": round(m_dir / 1000.0, 2),
+            "segmentos": [],
+            "transbordos": [],
+            "camino_completo": [],
+            "costo_mxn": 0,
+            "prioridad_usada": prioridad,
+            "es_caminata_directa": True,
+            "caminata_directa": {
+                "desde": nombre_orig_pin,
+                "hacia": nombre_dest_pin,
+                "coord_desde": list(coord_orig_pin),
+                "coord_hacia": list(coord_dest_pin),
+                "tiempo_min": round(t_dir, 1),
+                "distancia_m": m_dir,
+            },
+            "acceso_pie": None,
+            "egreso_pie": None,
+        }
+
+    # Caso 2: Reconstruir ruta de transporte quitando el nodo virtual de destino
+    ruta_reversa = []
+    cur = mejor_estado_final
+    while cur is not None:
+        if cur[0] != nodo_meta_pin:
+            ruta_reversa.append(cur[0])
+        cur = prev.get(cur)
+    ruta_simple = list(reversed(ruta_reversa))
+
+    def _tiempo_arista(a, b, esperar_transbordo=False):
+        for vecino, t, et in grafo.get(a, []):
+            if vecino == b and ((et == "TRANSFER") == esperar_transbordo):
+                return t
+        for vecino, t, _ in grafo.get(a, []):
+            if vecino == b:
+                return t
+        return 0.0
+
+    segmentos = []
+    transbordos = []
+    distancia_total_km = 0.0
+
+    if ruta_simple:
+        cur_sys, cur_line = ruta_simple[0][1], ruta_simple[0][2]
+        estaciones_segmento = [ruta_simple[0][0]]
+        tiempo_seg = 0.0
+        dist_seg_km = 0.0
+
+        for idx in range(1, len(ruta_simple)):
+            nodo_prev = ruta_simple[idx - 1]
+            nodo_cur = ruta_simple[idx]
+            estacion, sys_name, linea = nodo_cur
+
+            if sys_name == cur_sys and linea == cur_line:
+                estaciones_segmento.append(estacion)
+                tiempo_seg += _tiempo_arista(nodo_prev, nodo_cur, esperar_transbordo=False)
+                ca = obtener_coordenada(nodo_prev[2], nodo_prev[0])
+                cb = obtener_coordenada(nodo_cur[2], nodo_cur[0])
+                d_km = distancia_haversine_km(ca, cb)
+                dist_seg_km += d_km
+                distancia_total_km += d_km
+            else:
+                seg_dict = {
+                    "sistema": cur_sys,
+                    "linea": cur_line,
+                    "estaciones": estaciones_segmento,
+                    "tiempo_min": round(tiempo_seg, 1),
+                    "distancia_km": round(dist_seg_km, 2),
+                }
+                if cur_sys == "SUBURBANO":
+                    tar_sub, etiq_sub = calcular_tarifa_suburbano_por_km(dist_seg_km)
+                    seg_dict["detalle_tarifa"] = f"{etiq_sub} (${tar_sub:.2f})"
+                segmentos.append(seg_dict)
+                t_transb = _tiempo_arista(nodo_prev, nodo_cur, esperar_transbordo=True)
+                _, metros_cam = calcular_tiempo_transbordo(nodo_prev, nodo_cur)
+                if metros_cam is not None:
+                    distancia_total_km += metros_cam / 1000.0
+                transbordos.append(
+                    {
+                        "desde": nodo_prev[0],
+                        "hacia": nodo_cur[0],
+                        "desde_linea": nodo_prev[2],
+                        "hacia_linea": nodo_cur[2],
+                        "tiempo_min": round(t_transb, 1),
+                        "distancia_m": metros_cam,
+                        "costo_mxn": _calcular_costo_transbordo(nodo_prev, nodo_cur),
+                    }
+                )
+                cur_sys, cur_line = sys_name, linea
+                estaciones_segmento = [estacion]
+                tiempo_seg = 0.0
+                dist_seg_km = 0.0
+
+        seg_final = {
+            "sistema": cur_sys,
+            "linea": cur_line,
+            "estaciones": estaciones_segmento,
+            "tiempo_min": round(tiempo_seg, 1),
+            "distancia_km": round(dist_seg_km, 2),
+        }
+        if cur_sys == "SUBURBANO":
+            tar_sub, etiq_sub = calcular_tarifa_suburbano_por_km(dist_seg_km)
+            seg_final["detalle_tarifa"] = f"{etiq_sub} (${tar_sub:.2f})"
+        segmentos.append(seg_final)
+
+    acceso_pie = None
+    if origen_pin is not None and ruta_simple:
+        n_ini = ruta_simple[0]
+        t_acc, m_acc = acceso_por_nodo.get(n_ini, (0.0, 0))
+        distancia_total_km += m_acc / 1000.0
+        coord_ini = obtener_coordenada(n_ini[2], n_ini[0])
+        acceso_pie = {
+            "desde": nombre_orig_pin,
+            "coord_desde": list(coord_orig_pin),
+            "hacia": n_ini[0],
+            "sistema": n_ini[1],
+            "linea": n_ini[2],
+            "coord_hacia": list(coord_ini) if coord_ini else None,
+            "tiempo_min": round(t_acc, 1),
+            "distancia_m": m_acc,
+        }
+
+    egreso_pie = None
+    if destino_pin is not None and ruta_simple:
+        n_fin = ruta_simple[-1]
+        t_eg, m_eg = egreso_por_nodo.get(n_fin, (0.0, 0))
+        distancia_total_km += m_eg / 1000.0
+        coord_fin = obtener_coordenada(n_fin[2], n_fin[0])
+        egreso_pie = {
+            "desde": n_fin[0],
+            "sistema": n_fin[1],
+            "linea": n_fin[2],
+            "coord_desde": list(coord_fin) if coord_fin else None,
+            "hacia": nombre_dest_pin,
+            "coord_hacia": list(coord_dest_pin),
+            "tiempo_min": round(t_eg, 1),
+            "distancia_m": m_eg,
+        }
+
+    # Si solo se camina del pin de origen a la estación destino sin viajar en tren
+    if len(ruta_simple) == 1 and origen_pin is not None and destino_pin is None:
+        segmentos = []
+
+    return {
+        "tiempo_min": round(mejor_tiempo, 1),
+        "distancia_total_km": round(distancia_total_km, 2),
+        "segmentos": segmentos,
+        "transbordos": transbordos,
+        "camino_completo": ruta_simple,
+        "costo_mxn": round(mejor_costo, 2),
+        "prioridad_usada": prioridad,
+        "es_caminata_directa": False,
+        "caminata_directa": None,
+        "acceso_pie": acceso_pie,
+        "egreso_pie": egreso_pie,
+    }
+
+
 # Formato compartible (WhatsApp / portapapeles)
 NOMBRES_SISTEMA_BONITO = {
     "METRO": "Metro",
@@ -733,11 +1098,30 @@ def formatear_ruta_whatsapp(route_info, origen_texto: str = "", destino_texto: s
 
     segmentos = route_info.get("segmentos", [])
     transbordos = route_info.get("transbordos", [])
-    if not segmentos:
+    acceso_pie = route_info.get("acceso_pie")
+    egreso_pie = route_info.get("egreso_pie")
+    caminata_directa = route_info.get("caminata_directa")
+
+    if not segmentos and not caminata_directa and not acceso_pie:
         return ""
 
-    origen_lbl = origen_texto or segmentos[0]["estaciones"][0]
-    destino_lbl = destino_texto or segmentos[-1]["estaciones"][-1]
+    if caminata_directa:
+        origen_lbl = origen_texto or caminata_directa["desde"]
+        destino_lbl = destino_texto or caminata_directa["hacia"]
+        return "\n".join(
+            [
+                f"*Ruta CDMX* ({route_info.get('prioridad_usada', 'rapida').capitalize()})",
+                f"*{origen_lbl}* -> *{destino_lbl}*",
+                f"Tiempo: {route_info['tiempo_min']} min | Distancia: {route_info.get('distancia_total_km', 0)} km | Costo: $0 MXN",
+                "",
+                f"1. *Caminata directa*: {caminata_directa['desde']} -> {caminata_directa['hacia']} (~{caminata_directa['distancia_m']} m, ~{caminata_directa['tiempo_min']} min)",
+                "",
+                "_Generado con MI Router CDMX_",
+            ]
+        )
+
+    origen_lbl = origen_texto or (acceso_pie["desde"] if acceso_pie else segmentos[0]["estaciones"][0])
+    destino_lbl = destino_texto or (egreso_pie["hacia"] if egreso_pie else segmentos[-1]["estaciones"][-1])
     costo = route_info.get("costo_mxn", 0)
     costo_txt = f"${int(round(costo))}" if abs(costo - round(costo)) < 0.005 else f"${costo:.2f}"
 
@@ -747,6 +1131,13 @@ def formatear_ruta_whatsapp(route_info, origen_texto: str = "", destino_texto: s
         f"Tiempo: {route_info['tiempo_min']} min | Distancia: {route_info.get('distancia_total_km', 0)} km | Costo: {costo_txt} MXN",
         "",
     ]
+
+    if acceso_pie:
+        nom_sis_acc = NOMBRES_SISTEMA_BONITO.get(acceso_pie["sistema"], acceso_pie["sistema"])
+        lineas.append(
+            f"Inicio a pie: _{acceso_pie['desde']}_ -> *{nom_sis_acc} {acceso_pie['hacia']}* "
+            f"(~{acceso_pie['distancia_m']} m, ~{acceso_pie['tiempo_min']} min)"
+        )
 
     for i, seg in enumerate(segmentos, start=1):
         sis = seg["sistema"]
@@ -770,6 +1161,13 @@ def formatear_ruta_whatsapp(route_info, origen_texto: str = "", destino_texto: s
                 f", +${int(tb['costo_mxn'])}" if tb.get("costo_mxn", 0) > 0 else ""
             )
             lineas.append(f"   Transbordo en _{lugar}_ ({cam}~{tb['tiempo_min']} min{costo_extra})")
+
+    if egreso_pie:
+        nom_sis_eg = NOMBRES_SISTEMA_BONITO.get(egreso_pie["sistema"], egreso_pie["sistema"])
+        lineas.append(
+            f"Tramo final a pie: *{nom_sis_eg} {egreso_pie['desde']}* -> _{egreso_pie['hacia']}_ "
+            f"(~{egreso_pie['distancia_m']} m, ~{egreso_pie['tiempo_min']} min)"
+        )
 
     lineas.append("")
     lineas.append("_Generado con MI Router CDMX_")

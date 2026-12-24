@@ -82,6 +82,24 @@ class TestApiREST(unittest.TestCase):
             api.calcular_ruta(req)
         self.assertEqual(ctx.exception.status_code, 400)
 
+    def test_cercanas_y_ruta_con_pines(self):
+        cercanas = api.obtener_estaciones_cercanas(lat=19.3358, lon=-99.1775, limit=5)
+        self.assertGreaterEqual(len(cercanas["estaciones"]), 3)
+
+        req = api.RutaRequest(
+            origen_pin=api.PinUbicacion(lat=19.3358, lon=-99.1775, nombre="Casa"),
+            destino_pin=api.PinUbicacion(lat=19.4270, lon=-99.1677, nombre="Trabajo"),
+            prioridad="rapida",
+        )
+        res = api.calcular_ruta(req)
+        self.assertFalse(res["es_caminata_directa"])
+        self.assertIsNotNone(res["acceso_pie"])
+        self.assertIsNotNone(res["egreso_pie"])
+        self.assertEqual(res["camino_detallado"][0]["sistema"], "WALK")
+        self.assertEqual(res["camino_detallado"][-1]["sistema"], "WALK")
+        self.assertIn("Casa", res["texto_whatsapp"])
+        self.assertIn("Trabajo", res["texto_whatsapp"])
+
 
 if __name__ == "__main__":
     unittest.main()
