@@ -109,7 +109,7 @@ class RutaRequest(BaseModel):
 
 
 # Endpoints de la API REST
-@app.get("/health", tags=["Sistema"])
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["Sistema"])
 def health_check():
     """Verifica el estado del servicio (usado por Docker y Render)."""
     total_lineas = sum(len(v) for v in LINEAS_POR_SISTEMA.values())
@@ -313,7 +313,7 @@ if os.path.isdir(WEB_DIR):
     app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
 
-@app.get("/", include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def servir_inicio():
     index_path = os.path.join(WEB_DIR, "index.html")
     if not os.path.exists(index_path):
