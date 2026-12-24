@@ -60,6 +60,7 @@ if _datos:
     TIME_SUBURBANO = params.get("TIME_SUBURBANO", 4.0)
     TIME_INTERURBANO = params.get("TIME_INTERURBANO", 8.0)
     TIME_PUMABUS = params.get("TIME_PUMABUS", 1.5)
+    TIME_RTP = params.get("TIME_RTP", 2.5)
     TRANSFER_PENALTY = params.get("TRANSFER_PENALTY", 4.0)
 
     FARE_METRO = params.get("FARE_METRO", 5)
@@ -78,9 +79,10 @@ if _datos:
     )
     FARE_INTERURBANO = params.get("FARE_INTERURBANO", 60)
     FARE_PUMABUS = params.get("FARE_PUMABUS", 0)
+    FARE_RTP = params.get("FARE_RTP", 2)
     MAX_DISPLAY = params.get("MAX_DISPLAY", 600)
 
-    # --- PARÁMETROS GEOGRÁFICOS (CAMINATA Y VELOCIDAD COMERCIAL) ---
+    # Parámetros geográficos de caminata y velocidad comercial
     WALK_SPEED_KMH = params.get("WALK_SPEED_KMH", 4.5)
     WALK_DETOUR_FACTOR = params.get("WALK_DETOUR_FACTOR", 1.25)
     TRANSFER_BASE_SAME_SYSTEM = params.get("TRANSFER_BASE_SAME_SYSTEM", 2.5)
@@ -93,6 +95,7 @@ if _datos:
     SPEED_SUBURBANO_KMH = params.get("SPEED_SUBURBANO_KMH", 65.0)
     SPEED_INTERURBANO_KMH = params.get("SPEED_INTERURBANO_KMH", 90.0)
     SPEED_PUMABUS_KMH = params.get("SPEED_PUMABUS_KMH", 18.0)
+    SPEED_RTP_KMH = params.get("SPEED_RTP_KMH", 16.0)
     DWELL_METRO_MIN = params.get("DWELL_METRO_MIN", 0.5)
     DWELL_METROBUS_MIN = params.get("DWELL_METROBUS_MIN", 0.45)
     DWELL_TROLEBUS_MIN = params.get("DWELL_TROLEBUS_MIN", 0.4)
@@ -101,6 +104,7 @@ if _datos:
     DWELL_SUBURBANO_MIN = params.get("DWELL_SUBURBANO_MIN", 0.8)
     DWELL_INTERURBANO_MIN = params.get("DWELL_INTERURBANO_MIN", 1.0)
     DWELL_PUMABUS_MIN = params.get("DWELL_PUMABUS_MIN", 0.35)
+    DWELL_RTP_MIN = params.get("DWELL_RTP_MIN", 0.45)
 
     SISTEMAS_TRANSBORDO_GRATUITO = set(
         params.get(
@@ -116,6 +120,8 @@ if _datos:
     coordenadas_estaciones = _datos.get("coordenadas", {})
     info_creador = _datos.get("creador", {})
     lugares_interes = _datos.get("lugares_interes", [])
+    rutas_dirigidas_rtp = _datos.get("rutas_dirigidas_rtp", {})
+    metadatos_rtp = _datos.get("metadatos_rtp", {})
 
     lineas = _datos.get("lineas", {})
     metro_lines = lineas.get("metro_lines", {})
@@ -126,11 +132,12 @@ if _datos:
     suburbano_lines = lineas.get("suburbano_lines", {})
     interurbano_lines = lineas.get("interurbano_lines", {})
     pumabus_lines = lineas.get("pumabus_lines", {})
+    rtp_lines = lineas.get("rtp_lines", {})
 else:
     TIME_METRO = TIME_METROBUS = TIME_TROLEBUS = TIME_CABLEBUS = 0
-    TIME_TREN_LIGERO = TIME_SUBURBANO = TIME_INTERURBANO = TIME_PUMABUS = TRANSFER_PENALTY = 0
+    TIME_TREN_LIGERO = TIME_SUBURBANO = TIME_INTERURBANO = TIME_PUMABUS = TIME_RTP = TRANSFER_PENALTY = 0
     FARE_METRO = FARE_METROBUS = FARE_TROLEBUS = FARE_CABLEBUS = 0
-    FARE_TREN_LIGERO = FARE_SUBURBANO = FARE_INTERURBANO = FARE_PUMABUS = MAX_DISPLAY = 0
+    FARE_TREN_LIGERO = FARE_SUBURBANO = FARE_INTERURBANO = FARE_PUMABUS = FARE_RTP = MAX_DISPLAY = 0
     SUBURBANO_TARIFAS_KM = []
     WALK_SPEED_KMH = 4.5
     WALK_DETOUR_FACTOR = 1.25
@@ -144,6 +151,7 @@ else:
     SPEED_SUBURBANO_KMH = 65.0
     SPEED_INTERURBANO_KMH = 90.0
     SPEED_PUMABUS_KMH = 18.0
+    SPEED_RTP_KMH = 16.0
     DWELL_METRO_MIN = 0.5
     DWELL_METROBUS_MIN = 0.45
     DWELL_TROLEBUS_MIN = 0.4
@@ -152,6 +160,7 @@ else:
     DWELL_SUBURBANO_MIN = 0.8
     DWELL_INTERURBANO_MIN = 1.0
     DWELL_PUMABUS_MIN = 0.35
+    DWELL_RTP_MIN = 0.45
     SISTEMAS_TRANSBORDO_GRATUITO = set()
     TARIFAS_LINEA = {}
     homonimos_por_zona = {}
@@ -160,6 +169,8 @@ else:
     coordenadas_estaciones = {}
     info_creador = {}
     lugares_interes = []
+    rutas_dirigidas_rtp = {}
+    metadatos_rtp = {}
     metro_lines = {}
     metrobus_lines = {}
     trolebus_lines = {}
@@ -168,6 +179,7 @@ else:
     suburbano_lines = {}
     interurbano_lines = {}
     pumabus_lines = {}
+    rtp_lines = {}
 
 
 def obtener_coordenada(linea: str, estacion: str):
@@ -188,5 +200,6 @@ def obtener_color_linea(linea: str, sistema: str = None) -> str:
         "SUBURBANO": "#E11D48",
         "INTERURBANO": "#83332E",
         "PUMABUS": "#D4AF37",
+        "RTP": "#58A618",
     }
     return por_sistema.get((sistema or "").upper(), "#888888")

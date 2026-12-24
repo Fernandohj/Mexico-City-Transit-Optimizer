@@ -223,6 +223,7 @@ class TestBuscadorRutas(unittest.TestCase):
             drt.suburbano_lines,
             drt.interurbano_lines,
             drt.pumabus_lines,
+            drt.rtp_lines,
         )
         for lineas_dict in todos_sistemas:
             for linea, estaciones in lineas_dict.items():
@@ -233,7 +234,7 @@ class TestBuscadorRutas(unittest.TestCase):
                     self.assertIsNotNone(coord, f"Falta coordenada para {linea}:{est}")
                     lat, lon = coord
                     self.assertTrue(
-                        19.15 <= lat <= 19.72 and -99.75 <= lon <= -98.85,
+                        19.10 <= lat <= 19.72 and -99.75 <= lon <= -98.85,
                         f"Coordenada fuera de la región Valle de México/Toluca para {linea}:{est}: {coord}",
                     )
 
@@ -566,6 +567,133 @@ class TestBuscadorRutas(unittest.TestCase):
         self.assertIn("Universidad", texto)
         self.assertIn("MXN", texto)
         self.assertIn("MI Router CDMX", texto)
+
+    def test_estaciones_cercanas_y_ruta_con_pines(self):
+        # Pin cerca de Metro Copilco
+        cercanas = br.encontrar_estaciones_cercanas(self.grafo, 19.3358, -99.1775, max_candidatos=5)
+        self.assertGreaterEqual(len(cercanas), 3)
+        nombres_cercanas = [n[0] for n, _, _ in cercanas]
+        self.assertIn("Copilco", nombres_cercanas)
+
+        # Pin -> Estación
+        ruta_pe = br.encontrar_ruta_con_pines(
+            self.grafo,
+            self.indice,
+            destino_nombre="Bellas Artes",
+            nodo_destino_especifico=("Bellas Artes", "METRO", "L2"),
+            origen_pin={"lat": 19.3358, "lon": -99.1775, "nombre": "Casa"},
+            prioridad="rapida",
+        )
+        self.assertIsNotNone(ruta_pe)
+        self.assertIsNotNone(ruta_pe["acceso_pie"])
+        self.assertIsNone(ruta_pe["egreso_pie"])
+        self.assertEqual(ruta_pe["acceso_pie"]["desde"], "Casa")
+        self.assertGreater(ruta_pe["acceso_pie"]["distancia_m"], 0)
+        wsp_pe = br.formatear_ruta_whatsapp(ruta_pe, "Casa", "Bellas Artes")
+        self.assertIn("Inicio a pie", wsp_pe)
+
+        # Pin -> Pin lejano (Copilco -> Ángel de la Independencia)
+        ruta_pp = br.encontrar_ruta_con_pines(
+            self.grafo,
+            self.indice,
+            origen_pin={"lat": 19.3358, "lon": -99.1775, "nombre": "Casa"},
+            destino_pin={"lat": 19.4270, "lon": -99.1677, "nombre": "Trabajo"},
+            prioridad="rapida",
+        )
+        self.assertIsNotNone(ruta_pp)
+        self.assertFalse(ruta_pp["es_caminata_directa"])
+        self.assertIsNotNone(ruta_pp["acceso_pie"])
+        self.assertIsNotNone(ruta_pp["egreso_pie"])
+        self.assertGreater(len(ruta_pp["segmentos"]), 0)
+        wsp_pp = br.formatear_ruta_whatsapp(ruta_pp, "Casa", "Trabajo")
+        self.assertIn("Tramo final a pie", wsp_pp)
+
+        # Pin -> Pin cercano (~250 m): debe recomendar caminata directa ($0)
+        ruta_cerca = br.encontrar_ruta_con_pines(
+            self.grafo,
+            self.indice,
+            origen_pin={"lat": 19.3358, "lon": -99.1775, "nombre": "Casa"},
+            destino_pin={"lat": 19.3375, "lon": -99.1765, "nombre": "Tienda"},
+            prioridad="rapida",
+        )
+        self.assertIsNotNone(ruta_cerca)
+        self.assertTrue(ruta_cerca["es_caminata_directa"])
+        self.assertEqual(ruta_cerca["costo_mxn"], 0)
+        self.assertIn("Caminata directa", br.formatear_ruta_whatsapp(ruta_cerca, "Casa", "Tienda"))
+
+    def test_rtp_dirigido_spatial_grid_y_equivalencia_astar_dijkstra(self):
+        # 1) 114 rutas RTP cargadas y con aristas dirigidas reales
+        self.assertEqual(len(drt.rtp_lines), 114)
+        aristas_rtp = {
+            (u, v)
+            for u, vecs in self.grafo.items()
+            if u[1] == "RTP"
+            for v, _, et in vecs
+            if et == "RTP"
+        }
+        self.assertGreater(len(aristas_rtp), 8000)
+        unidireccionales = sum(1 for (u, v) in aristas_rtp if (v, u) not in aristas_rtp)
+        self.assertGreater(unidireccionales, 5000, "Las rutas RTP deben conservar aristas dirigidas")
+
+        # 2) Spatial Grid conecta RTP con sistemas troncales (ej. Metro/Metrobús)
+        transfers_rtp_troncal = sum(
+            1
+            for u, vecs in self.grafo.items()
+            if u[1] == "RTP"
+            for v, _, et in vecs
+            if et == "TRANSFER" and v[1] != "RTP"
+        )
+        self.assertGreater(transfers_rtp_troncal, 500)
+
+        # 3) Equivalencia exacta A* == Dijkstra en rutas largas + menos nodos explorados
+        pares = [
+            ("Cuatro Caminos", "Xochimilco", "rapida"),
+            ("Indios Verdes", "Universidad", "rapida"),
+            ("Observatorio", "Pantitlán", "equilibrada"),
+        ]
+        for orig, dest, prio in pares:
+            r_astar = br.encontrar_ruta_mas_rapida(self.grafo, self.indice, orig, dest, prioridad=prio, algoritmo="astar")
+            r_dijk = br.encontrar_ruta_mas_rapida(self.grafo, self.indice, orig, dest, prioridad=prio, algoritmo="dijkstra")
+            self.assertIsNotNone(r_astar)
+            self.assertIsNotNone(r_dijk)
+            self.assertEqual(r_astar["algoritmo_usado"], "astar")
+            self.assertEqual(r_dijk["algoritmo_usado"], "dijkstra")
+            self.assertAlmostEqual(r_astar["tiempo_min"], r_dijk["tiempo_min"], places=1)
+            self.assertAlmostEqual(r_astar["costo_mxn"], r_dijk["costo_mxn"], places=2)
+            self.assertLess(r_astar["nodos_explorados"], r_dijk["nodos_explorados"])
+
+    def test_alternativa_ecobici_directa_y_disponibilidad_real(self):
+        # Cicloestaciones simuladas (Roma Norte -> Polanco, ~2.4 km)
+        mock_docks = [
+            {"id": "101", "nombre": "CE-101 Cibeles", "lat": 19.4198, "lon": -99.1665, "capacidad": 25, "bicis_disponibles": 0, "puertos_libres": 25, "activa": True},
+            {"id": "102", "nombre": "CE-102 Roma Norte", "lat": 19.4202, "lon": -99.1670, "capacidad": 25, "bicis_disponibles": 9, "puertos_libres": 16, "activa": True},
+            {"id": "201", "nombre": "CE-201 Masaryk", "lat": 19.4325, "lon": -99.1905, "capacidad": 20, "bicis_disponibles": 20, "puertos_libres": 0, "activa": True},
+            {"id": "202", "nombre": "CE-202 Polanco", "lat": 19.4330, "lon": -99.1895, "capacidad": 20, "bicis_disponibles": 8, "puertos_libres": 12, "activa": True},
+        ]
+        ruta_base = br.encontrar_ruta_con_pines(
+            self.grafo,
+            self.indice,
+            origen_pin={"lat": 19.4200, "lon": -99.1668, "nombre": "Roma"},
+            destino_pin={"lat": 19.4328, "lon": -99.1898, "nombre": "Polanco"},
+            prioridad="rapida",
+        )
+        mejor = br.evaluar_alternativa_ecobici(
+            ruta_base=ruta_base,
+            origen_coord=[19.4200, -99.1668],
+            destino_coord=[19.4328, -99.1898],
+            origen_lbl="Roma",
+            destino_lbl="Polanco",
+            cicloestaciones=mock_docks,
+            prioridad="rapida",
+        )
+        self.assertTrue(mejor.get("usa_ecobici"))
+        self.assertEqual(mejor["costo_mxn"], 0)
+        seg = mejor["segmentos"][0]
+        self.assertEqual(seg["sistema"], "ECOBICI")
+        # Debe ignorar CE-101 (0 bicis) y CE-201 (0 puertos libres) y elegir CE-102 -> CE-202
+        self.assertEqual(seg["estaciones"], ["CE-102 Roma Norte", "CE-202 Polanco"])
+        self.assertIn("9 bicis libres", seg["detalle_tarifa"])
+        self.assertIn("12 puertos libres", seg["detalle_tarifa"])
 
 
 if __name__ == "__main__":

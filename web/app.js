@@ -1,12 +1,15 @@
 /* MI Router CDMX v3.0 — Cliente Web + Mapa Leaflet + Animación tipo Waze */
 
 const FAV_STORAGE_KEY = "mi_router_cdmx_favoritos_v3";
+const PINS_STORAGE_KEY = "mi_router_cdmx_pines_v4";
 const GUIDE_STORAGE_KEY = "mi_router_cdmx_guia_oculta_v3";
 
 const state = {
   red: null,
   prioridad: "rapida",
   modoBloqueo: "estacion", // "estacion" | "tramo"
+  origenPin: null,         // {lat, lon, nombre} | null
+  destinoPin: null,        // {lat, lon, nombre} | null
   estacionesCerradas: [],  // [{estacion, sistema, linea}]
   rangosCerrados: [],      // [{sistema, linea, inicio, fin, incluir_extremos}]
   sistemasVisibles: {},
@@ -17,6 +20,8 @@ const state = {
   map: null,
   tileLayer: null,
   layerGroups: {},
+  ecobiciLayer: null,
+  pinLayer: null,
   blockLayer: null,
   routeLayer: null,
   // Animación
@@ -36,6 +41,8 @@ function svgLogoSistema(sistema, size = 22) {
     SUBURBANO: "#E11D48",
     INTERURBANO: "#83332E",
     PUMABUS: "#002B5C",
+    RTP: "#58A618",
+    ECOBICI: "#00A651",
     WALK: "#F59E0B",
   };
   const bg = colors[s] || "#64748b";
@@ -105,6 +112,20 @@ function svgLogoSistema(sistema, size = 22) {
       <polygon points="21,13.3 16.6,14.6 18.2,16.4 20.6,15" fill="${bg}"/>
       <polygon points="12.6,17.8 17.4,17.8 15,20.5" fill="${bg}"/>
       <path d="M15 20.2v2.2m0-0.2l-3.2 1.2m3.2-1.2l3.2 1.2" stroke="${bg}" stroke-width="1.4" stroke-linecap="round"/>`;
+  } else if (s === "RTP") {
+    inner = `
+      <rect x="6" y="7.5" width="18" height="14.5" rx="3" fill="#fff"/>
+      <rect x="8.2" y="9.8" width="13.6" height="5.4" rx="1.2" fill="${bg}"/>
+      <line x1="7.5" y1="17.2" x2="22.5" y2="17.2" stroke="${bg}" stroke-width="1.3"/>
+      <circle cx="10.2" cy="19.6" r="1.4" fill="${bg}"/>
+      <circle cx="19.8" cy="19.6" r="1.4" fill="${bg}"/>
+      <rect x="8.2" y="22.2" width="3.2" height="2.4" rx="1" fill="#fff"/>
+      <rect x="18.6" y="22.2" width="3.2" height="2.4" rx="1" fill="#fff"/>`;
+  } else if (s === "ECOBICI") {
+    inner = `
+      <circle cx="9.2" cy="19.5" r="3.7" fill="none" stroke="#fff" stroke-width="2"/>
+      <circle cx="20.8" cy="19.5" r="3.7" fill="none" stroke="#fff" stroke-width="2"/>
+      <path d="M9.2 19.5l4.3-7.2h5.2l2.1 7.2M13.5 12.3l2.2 7.2h-6.5M18.7 12.3l1-3h2.2M11.6 10.5h3.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
   } else {
     inner = `
       <circle cx="15" cy="7.5" r="2.6" fill="#fff"/>
@@ -139,6 +160,7 @@ function formatearMxn(valor) {
 }
 
 function nombreSistemaBonito(cod) {
+  if ((cod || "").toUpperCase() === "ECOBICI") return "Ecobici";
   const found = state.red?.sistemas?.find((s) => s.codigo === cod);
   return found ? found.nombre : cod;
 }
@@ -153,8 +175,14 @@ function initMap() {
   });
 
   aplicarTileMapa();
+  state.ecobiciLayer = L.layerGroup();
+  state.pinLayer = L.layerGroup().addTo(state.map);
   state.blockLayer = L.layerGroup().addTo(state.map);
   state.routeLayer = L.layerGroup().addTo(state.map);
+
+  state.map.on("click", (e) => {
+    abrirPopupMapaLibre(e.latlng.lat, e.latlng.lng);
+  });
 }
 
 function aplicarTileMapa() {
@@ -165,12 +193,44 @@ function aplicarTileMapa() {
   }).addTo(state.map);
 }
 
+function construirCapaRtp(hayRuta) {
+  const lg = L.layerGroup();
+  const lineasRtp = state.red.lineas.RTP || {};
+  const dirigidas = state.red.rutas_dirigidas_rtp || {};
+  const meta = state.red.metadatos_rtp || {};
+  const opacidad = hayRuta ? 0.16 : 0.65;
+
+  Object.keys(lineasRtp).forEach((lineaId) => {
+    const color = state.red.colores_lineas[lineaId] || "#58A618";
+    const info = meta[lineaId];
+    const tip = info ? `${lineaId} · ${info.nombre_largo} ($${info.tarifa} MXN)` : lineaId;
+    const sent = dirigidas[lineaId];
+    const secuencias = sent ? [sent.ida || [], sent.vuelta || []] : [lineasRtp[lineaId]];
+    secuencias.forEach((seq) => {
+      const pts = seq.map((e) => state.red.coordenadas?.[lineaId]?.[e]).filter(Boolean);
+      if (pts.length >= 2) {
+        L.polyline(pts, { color, weight: 1.7, opacity: opacidad })
+          .bindTooltip(tip, { sticky: true })
+          .addTo(lg);
+      }
+    });
+  });
+  return lg;
+}
+
 function dibujarRedBase() {
   Object.values(state.layerGroups).forEach((lg) => state.map.removeLayer(lg));
   state.layerGroups = {};
 
   const orden = ["PUMABUS", "TROLEBUS", "METROBUS", "CABLEBUS", "TREN_LIGERO", "SUBURBANO", "INTERURBANO", "METRO"];
   const hayRuta = Boolean(state.ultimaRuta);
+
+  // Capa RTP ligera: solo se construye si el usuario activó el checkbox de RTP
+  if (state.sistemasVisibles.RTP) {
+    const lgRtp = construirCapaRtp(hayRuta);
+    state.layerGroups.RTP = lgRtp;
+    lgRtp.addTo(state.map);
+  }
 
   orden.forEach((sis) => {
     const lg = L.layerGroup();
@@ -209,7 +269,10 @@ function dibujarRedBase() {
             opacity: opacidadBase,
           });
           marker.bindTooltip(`${est} (${lineaId})`, { direction: "top", offset: [0, -5] });
-          marker.on("click", () => abrirPopupEstacion(c, est, sis, lineaId));
+          marker.on("click", (ev) => {
+            L.DomEvent.stopPropagation(ev);
+            abrirPopupEstacion(c, est, sis, lineaId);
+          });
           marker.addTo(lg);
         }
       });
@@ -229,6 +292,42 @@ function dibujarRedBase() {
   });
 
   dibujarBloqueosEnMapa();
+  dibujarPinesEnMapa();
+}
+
+function dentroDeZonaCDMX(lat, lon) {
+  return lat >= 18.8 && lat <= 20.1 && lon >= -100.2 && lon <= -98.4;
+}
+
+function abrirPopupMapaLibre(lat, lon) {
+  if (!dentroDeZonaCDMX(lat, lon)) {
+    return;
+  }
+  const latR = Number(lat.toFixed(5));
+  const lonR = Number(lon.toFixed(5));
+  const cont = document.createElement("div");
+  cont.innerHTML = `
+    <div class="map-popup-title">Punto en el mapa <span style="opacity:0.7">(${latR}, ${lonR})</span></div>
+    <div class="map-popup-btns">
+      <button data-act="pin-origen" style="background:#16a34a">Fijar pin como Origen (A)</button>
+      <button data-act="pin-destino" style="background:#dc2626">Fijar pin como Destino (B)</button>
+      <button data-act="guardar-pin" style="background:#0284c7">Guardar pin (Casa / Trabajo / ...)</button>
+    </div>`;
+
+  const popup = L.popup().setLatLng([latR, lonR]).setContent(cont).openOn(state.map);
+  cont.querySelectorAll("button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const act = btn.dataset.act;
+      if (act === "pin-origen") {
+        fijarPinActivo("origen", { lat: latR, lon: lonR, nombre: "Pin en mapa" });
+      } else if (act === "pin-destino") {
+        fijarPinActivo("destino", { lat: latR, lon: lonR, nombre: "Pin en mapa" });
+      } else if (act === "guardar-pin") {
+        guardarPinLocal(latR, lonR, "Casa");
+      }
+      state.map.closePopup(popup);
+    });
+  });
 }
 
 function abrirPopupEstacion(coord, estacion, sistema, linea) {
@@ -473,7 +572,10 @@ function mostrarRutaEnMapa(infoRuta, animar = true) {
 
   function actualizarHud(pasoActual, numeroPaso) {
     hud.classList.remove("hidden");
-    if (pasoActual.es_transbordo) {
+    if (pasoActual.es_caminata) {
+      hud.textContent = `A pie (${numeroPaso}/${pasos.length}) · ${pasoActual.estacion}`;
+      hud.style.borderColor = "#fbbf24";
+    } else if (pasoActual.es_transbordo) {
       hud.textContent = `Transbordo (${numeroPaso}/${pasos.length}) · ${pasoActual.estacion} → ${nombreSistemaBonito(pasoActual.sistema)} ${pasoActual.linea}`;
       hud.style.borderColor = "#fbbf24";
     } else {
@@ -574,6 +676,7 @@ function poblarEstacionesBloqueo() {
 }
 
 function seleccionarEstacion(rol, sistema, linea, estacion) {
+  limpiarPinActivo(rol);
   const suf = rol === "origen" ? "origen" : "destino";
   const sSis = document.getElementById(`sel-sis-${suf}`);
   const sLin = document.getElementById(`sel-lin-${suf}`);
@@ -655,32 +758,41 @@ function aplicarSugerencia(rol, sis, lin, est) {
 
 // Cálculo de ruta vía API REST (POST /api/ruta)
 async function calcularRutaWeb() {
-  const origen = {
-    sistema: document.getElementById("sel-sis-origen").value,
-    linea: document.getElementById("sel-lin-origen").value,
-    estacion: document.getElementById("sel-est-origen").value,
-  };
-  const destino = {
-    sistema: document.getElementById("sel-sis-destino").value,
-    linea: document.getElementById("sel-lin-destino").value,
-    estacion: document.getElementById("sel-est-destino").value,
-  };
-
   const sistemasExcluidos = Object.entries(state.sistemasPermitidos)
     .filter(([, ok]) => !ok)
     .map(([cod]) => cod);
 
   const maxCaminata = document.getElementById("chk-caminatas-cortas").checked ? 350 : null;
+  const usarEcobici = Boolean(document.getElementById("chk-usar-ecobici")?.checked);
 
   const payload = {
-    origen,
-    destino,
     prioridad: state.prioridad,
     estaciones_cerradas: state.estacionesCerradas,
     rangos_cerrados: state.rangosCerrados,
     sistemas_excluidos: sistemasExcluidos,
     max_caminata_transbordo_m: maxCaminata,
+    usar_ecobici: usarEcobici,
   };
+
+  if (state.origenPin) {
+    payload.origen_pin = state.origenPin;
+  } else {
+    payload.origen = {
+      sistema: document.getElementById("sel-sis-origen").value,
+      linea: document.getElementById("sel-lin-origen").value,
+      estacion: document.getElementById("sel-est-origen").value,
+    };
+  }
+
+  if (state.destinoPin) {
+    payload.destino_pin = state.destinoPin;
+  } else {
+    payload.destino = {
+      sistema: document.getElementById("sel-sis-destino").value,
+      linea: document.getElementById("sel-lin-destino").value,
+      estacion: document.getElementById("sel-est-destino").value,
+    };
+  }
 
   const btn = document.getElementById("btn-buscar");
   btn.disabled = true;
@@ -729,24 +841,53 @@ function actualizarKpis(tiempo, dist, costo, colorCosto = null) {
 
 function renderizarItinerario(data) {
   const box = document.getElementById("itinerario-contenedor");
-  if (data.tiempo_min === 0 && data.costo_mxn === 0) {
+  if (data.tiempo_min === 0 && data.costo_mxn === 0 && !data.caminata_directa && !data.acceso_pie) {
     box.innerHTML = `<p class="empty-msg" style="color:#22c55e;font-weight:600">Ya te encuentras en el destino (misma estación o correspondencia).</p>`;
     return;
   }
 
   const segs = data.segmentos || [];
   const tbs = data.transbordos || [];
+  const acceso = data.acceso_pie || null;
+  const egreso = data.egreso_pie || null;
+  const directa = data.caminata_directa || null;
   const prioLabel = data.prioridad_usada.charAt(0).toUpperCase() + data.prioridad_usada.slice(1);
   const wspUrl = `https://wa.me/?text=${encodeURIComponent(data.texto_whatsapp || "")}`;
 
+  const metaResumen = directa
+    ? "Caminata directa ($0 MXN)"
+    : `Ruta ${prioLabel} · ${segs.length} ${segs.length === 1 ? "tramo" : "tramos"}`;
+
   let html = `
     <div class="itinerary-header">
-      <span class="itinerary-meta">Ruta ${prioLabel} · ${segs.length} ${segs.length === 1 ? "tramo" : "tramos"}</span>
+      <span class="itinerary-meta">${metaResumen}</span>
       <div class="itinerary-actions">
         <button id="btn-copiar-wsp" class="btn-wsp">Copiar WhatsApp</button>
         <a href="${wspUrl}" target="_blank" rel="noopener" class="btn-outline btn-xs" title="Abrir en WhatsApp Web">Enviar ↗</a>
       </div>
     </div>`;
+
+  if (directa) {
+    html += `
+      <div class="walk-step-card">
+        ${svgLogoSistema("WALK", 22)}
+        <div>
+          <strong>Camina directo a tu destino</strong><br/>
+          ${directa.desde} → ${directa.hacia} · ~${directa.distancia_m} m (~${directa.tiempo_min} min)
+        </div>
+      </div>`;
+  }
+
+  if (acceso) {
+    html += `
+      <div class="walk-step-card">
+        ${svgLogoSistema("WALK", 22)}
+        <div>
+          <strong>Inicio a pie hacia ${nombreSistemaBonito(acceso.sistema)} (${acceso.linea})</strong><br/>
+          ${acceso.desde} → ${acceso.hacia} · ~${acceso.distancia_m} m (~${acceso.tiempo_min} min)
+        </div>
+      </div>`;
+  }
 
   segs.forEach((seg, idx) => {
     const paradas = Math.max(0, seg.estaciones.length - 1);
@@ -778,6 +919,17 @@ function renderizarItinerario(data) {
         </div>`;
     }
   });
+
+  if (egreso) {
+    html += `
+      <div class="walk-step-card">
+        ${svgLogoSistema("WALK", 22)}
+        <div>
+          <strong>Tramo final a pie hacia ${egreso.hacia}</strong><br/>
+          ${egreso.desde} (${egreso.linea}) → ${egreso.hacia} · ~${egreso.distancia_m} m (~${egreso.tiempo_min} min)
+        </div>
+      </div>`;
+  }
 
   box.innerHTML = html;
 
@@ -874,6 +1026,207 @@ function renderizarBloqueos() {
   dibujarBloqueosEnMapa();
 }
 
+function fijarPinActivo(rol, pin) {
+  const suf = rol === "origen" ? "origen" : "destino";
+  const pinLimpio = {
+    lat: Number(Number(pin.lat).toFixed(5)),
+    lon: Number(Number(pin.lon).toFixed(5)),
+    nombre: (pin.nombre || "Ubicación marcada").trim(),
+  };
+
+  if (rol === "origen") state.origenPin = pinLimpio;
+  else state.destinoPin = pinLimpio;
+
+  document.getElementById(`selects-${suf}`)?.classList.add("hidden");
+  document.getElementById(`badges-${suf}`)?.classList.add("hidden");
+  document.getElementById(`pin-activo-${suf}`)?.classList.remove("hidden");
+  document.getElementById(`pin-activo-${suf}-nombre`).textContent = pinLimpio.nombre;
+  document.getElementById(`pin-activo-${suf}-coords`).textContent = `${pinLimpio.lat}, ${pinLimpio.lon}`;
+  dibujarPinesEnMapa();
+}
+
+function limpiarPinActivo(rol) {
+  const suf = rol === "origen" ? "origen" : "destino";
+  if (rol === "origen") state.origenPin = null;
+  else state.destinoPin = null;
+
+  document.getElementById(`selects-${suf}`)?.classList.remove("hidden");
+  document.getElementById(`badges-${suf}`)?.classList.remove("hidden");
+  document.getElementById(`pin-activo-${suf}`)?.classList.add("hidden");
+  dibujarPinesEnMapa();
+}
+
+function cargarPinesLocales() {
+  try {
+    return JSON.parse(localStorage.getItem(PINS_STORAGE_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function guardarPinesLocales(lista) {
+  try {
+    localStorage.setItem(PINS_STORAGE_KEY, JSON.stringify(lista));
+  } catch {
+    // Ignorar si el navegador bloquea almacenamiento local
+  }
+}
+
+function guardarPinLocal(lat, lon, nombreSugerido = "Casa") {
+  const nombre = prompt("Nombre para este pin (ej. Casa, Trabajo, Escuela):", nombreSugerido);
+  if (nombre === null) return;
+  const limpio = nombre.trim() || nombreSugerido;
+  const latR = Number(Number(lat).toFixed(5));
+  const lonR = Number(Number(lon).toFixed(5));
+  const lista = cargarPinesLocales().filter((p) => p.nombre.toLowerCase() !== limpio.toLowerCase());
+  lista.unshift({ nombre: limpio, lat: latR, lon: lonR });
+  guardarPinesLocales(lista);
+  renderizarPinesGuardados();
+}
+
+function dibujarPinesEnMapa() {
+  if (!state.pinLayer) return;
+  state.pinLayer.clearLayers();
+
+  const guardados = cargarPinesLocales();
+  guardados.forEach((pin) => {
+    const inicial = (pin.nombre || "P").trim().charAt(0).toUpperCase();
+    const marker = L.marker([pin.lat, pin.lon], {
+      zIndexOffset: 550,
+      icon: L.divIcon({
+        className: "",
+        html: `<div class="pin-saved-marker">${inicial}</div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      }),
+    });
+    marker.bindTooltip(`Pin guardado: ${pin.nombre}`, { direction: "top", offset: [0, -10] });
+    marker.on("click", (ev) => {
+      L.DomEvent.stopPropagation(ev);
+      const cont = document.createElement("div");
+      cont.innerHTML = `
+        <div class="map-popup-title">Pin: ${pin.nombre}</div>
+        <div class="map-popup-btns">
+          <button data-act="a" style="background:#16a34a">Usar como Origen (A)</button>
+          <button data-act="b" style="background:#dc2626">Usar como Destino (B)</button>
+          <button data-act="del" style="background:#7f1d1d">Eliminar pin guardado</button>
+        </div>`;
+      const popup = L.popup().setLatLng([pin.lat, pin.lon]).setContent(cont).openOn(state.map);
+      cont.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (btn.dataset.act === "a") fijarPinActivo("origen", pin);
+          if (btn.dataset.act === "b") fijarPinActivo("destino", pin);
+          if (btn.dataset.act === "del") {
+            guardarPinesLocales(cargarPinesLocales().filter((x) => x.nombre !== pin.nombre));
+            renderizarPinesGuardados();
+          }
+          state.map.closePopup(popup);
+        });
+      });
+    });
+    marker.addTo(state.pinLayer);
+  });
+
+  // Si hay un pin activo temporal (ej. Mi ubicación actual) y aún no se dibuja ruta, mostrarlo en el mapa
+  if (!state.ultimaRuta) {
+    if (state.origenPin) {
+      L.marker([state.origenPin.lat, state.origenPin.lon], {
+        zIndexOffset: 620,
+        interactive: false,
+        icon: L.divIcon({ className: "", html: `<div class="pin-marker pin-a">A</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }),
+      }).addTo(state.pinLayer);
+    }
+    if (state.destinoPin) {
+      L.marker([state.destinoPin.lat, state.destinoPin.lon], {
+        zIndexOffset: 620,
+        interactive: false,
+        icon: L.divIcon({ className: "", html: `<div class="pin-marker pin-b">B</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }),
+      }).addTo(state.pinLayer);
+    }
+  }
+}
+
+function renderizarPinesGuardados() {
+  const box = document.getElementById("lista-pines");
+  if (!box) return;
+  const pines = cargarPinesLocales();
+  if (!pines.length) {
+    box.innerHTML = `<span class="muted-italic">Aún no tienes pines guardados. Haz clic en cualquier calle del mapa o usa "Guardar ubicación actual".</span>`;
+    dibujarPinesEnMapa();
+    return;
+  }
+
+  box.innerHTML = "";
+  pines.forEach((pin) => {
+    const item = document.createElement("div");
+    item.className = "fav-item";
+    item.innerHTML = `
+      <button class="fav-main" type="button" title="Centrar este pin en el mapa">
+        <span class="fav-name">${pin.nombre}</span>
+        <span class="fav-sub">${pin.lat}, ${pin.lon}</span>
+      </button>
+      <div class="mini-ab">
+        <button class="btn-ab a" type="button" title="Fijar como Origen (A)">A</button>
+        <button class="btn-ab b" type="button" title="Fijar como Destino (B)">B</button>
+      </div>
+      <button class="fav-del" type="button" title="Eliminar pin">✕</button>`;
+
+    item.querySelector(".fav-main").addEventListener("click", () => {
+      state.map.setView([pin.lat, pin.lon], 15, { animate: true });
+    });
+    item.querySelector(".a").addEventListener("click", () => {
+      fijarPinActivo("origen", pin);
+      state.map.setView([pin.lat, pin.lon], 15, { animate: true });
+    });
+    item.querySelector(".b").addEventListener("click", () => {
+      fijarPinActivo("destino", pin);
+      state.map.setView([pin.lat, pin.lon], 15, { animate: true });
+    });
+    item.querySelector(".fav-del").addEventListener("click", () => {
+      guardarPinesLocales(cargarPinesLocales().filter((x) => x.nombre !== pin.nombre));
+      renderizarPinesGuardados();
+    });
+    box.appendChild(item);
+  });
+
+  dibujarPinesEnMapa();
+}
+
+function obtenerUbicacionActual(btnEl, onSuccess) {
+  if (!navigator.geolocation) {
+    alert("Tu navegador no soporta geolocalización GPS.");
+    return;
+  }
+  const textoOriginal = btnEl.textContent;
+  btnEl.disabled = true;
+  btnEl.textContent = "Ubicando...";
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      btnEl.disabled = false;
+      btnEl.textContent = textoOriginal;
+      const lat = Number(pos.coords.latitude.toFixed(5));
+      const lon = Number(pos.coords.longitude.toFixed(5));
+      if (!dentroDeZonaCDMX(lat, lon)) {
+        alert("Tu ubicación actual parece estar fuera del Valle de México / Toluca. Puedes marcar manualmente un punto en el mapa.");
+        return;
+      }
+      state.map.setView([lat, lon], 15, { animate: true });
+      onSuccess(lat, lon);
+    },
+    (err) => {
+      btnEl.disabled = false;
+      btnEl.textContent = textoOriginal;
+      if (err.code === 1) {
+        alert("Permiso de ubicación denegado. Actívalo en el candado de la barra del navegador o haz clic directamente en el mapa.");
+      } else {
+        alert("No se pudo obtener tu ubicación GPS en este momento. Intenta de nuevo o haz clic en el mapa.");
+      }
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+  );
+}
+
 function cargarFavoritos() {
   try {
     return JSON.parse(localStorage.getItem(FAV_STORAGE_KEY) || "[]");
@@ -895,18 +1248,22 @@ function renderizarFavoritos() {
   }
   box.innerHTML = "";
   favs.forEach((fav) => {
+    const oLabel = fav.origenPin ? fav.origenPin.nombre : fav.origen.estacion;
+    const dLabel = fav.destinoPin ? fav.destinoPin.nombre : fav.destino.estacion;
     const item = document.createElement("div");
     item.className = "fav-item";
     item.innerHTML = `
       <button class="fav-main">
         <span class="fav-name">${fav.nombre}</span>
-        <span class="fav-sub">${fav.origen.estacion} → ${fav.destino.estacion} (${fav.prioridad})</span>
+        <span class="fav-sub">${oLabel} → ${dLabel} (${fav.prioridad})</span>
       </button>
       <button class="fav-del" title="Eliminar favorito">✕</button>`;
 
     item.querySelector(".fav-main").addEventListener("click", () => {
-      seleccionarEstacion("origen", fav.origen.sistema, fav.origen.linea, fav.origen.estacion);
-      seleccionarEstacion("destino", fav.destino.sistema, fav.destino.linea, fav.destino.estacion);
+      if (fav.origenPin) fijarPinActivo("origen", fav.origenPin);
+      else seleccionarEstacion("origen", fav.origen.sistema, fav.origen.linea, fav.origen.estacion);
+      if (fav.destinoPin) fijarPinActivo("destino", fav.destinoPin);
+      else seleccionarEstacion("destino", fav.destino.sistema, fav.destino.linea, fav.destino.estacion);
       setPrioridad(fav.prioridad);
       calcularRutaWeb();
     });
@@ -935,7 +1292,9 @@ function construirControlesCapasYPreferencias() {
   prefBox.innerHTML = "";
 
   state.red.sistemas.forEach((sis) => {
-    state.sistemasVisibles[sis.codigo] = true;
+    // RTP viene apagado visualmente por defecto para mantener el mapa limpio (pero activo en el motor de rutas)
+    const visibleInicial = sis.codigo !== "RTP";
+    state.sistemasVisibles[sis.codigo] = visibleInicial;
     state.sistemasPermitidos[sis.codigo] = true;
 
     // Header logos
@@ -944,9 +1303,20 @@ function construirControlesCapasYPreferencias() {
     // Layer pills sobre el mapa
     const pill = document.createElement("label");
     pill.className = "layer-pill";
-    pill.innerHTML = `<input type="checkbox" checked /> <span class="layer-dot" style="background:${sis.color}"></span> ${sis.nombre}`;
+    pill.innerHTML = `<input type="checkbox" ${visibleInicial ? "checked" : ""} /> <span class="layer-dot" style="background:${sis.color}"></span> ${sis.nombre}`;
     pill.querySelector("input").addEventListener("change", (ev) => {
       state.sistemasVisibles[sis.codigo] = ev.target.checked;
+      if (sis.codigo === "RTP") {
+        if (ev.target.checked) {
+          if (!state.layerGroups.RTP) {
+            state.layerGroups.RTP = construirCapaRtp(Boolean(state.ultimaRuta));
+          }
+          state.layerGroups.RTP.addTo(state.map);
+        } else if (state.layerGroups.RTP) {
+          state.map.removeLayer(state.layerGroups.RTP);
+        }
+        return;
+      }
       const lg = state.layerGroups[sis.codigo];
       if (!lg) return;
       if (ev.target.checked) lg.addTo(state.map);
@@ -962,6 +1332,67 @@ function construirControlesCapasYPreferencias() {
     });
     prefBox.appendChild(prefLbl);
   });
+
+  // Capa opcional en vivo de ECOBICI (~680 cicloestaciones GBFS)
+  const pillEco = document.createElement("label");
+  pillEco.className = "layer-pill";
+  pillEco.title = "Mostrar cicloestaciones ECOBICI con disponibilidad en tiempo real";
+  pillEco.innerHTML = `<input type="checkbox" id="chk-capa-ecobici" /> <span class="layer-dot" style="background:#00A651"></span> Ecobici`;
+  pillEco.querySelector("input").addEventListener("change", async (ev) => {
+    if (ev.target.checked) {
+      await cargarCapaEcobiciEnVivo();
+      state.ecobiciLayer.addTo(state.map);
+    } else if (state.ecobiciLayer) {
+      state.map.removeLayer(state.ecobiciLayer);
+    }
+  });
+  layerBox.appendChild(pillEco);
+}
+
+async function cargarCapaEcobiciEnVivo() {
+  if (!state.ecobiciLayer) return;
+  try {
+    const resp = await fetch("/api/ecobici");
+    const data = await resp.json();
+    state.ecobiciLayer.clearLayers();
+    (data.estaciones || []).forEach((est) => {
+      if (!est.activa) return;
+      const bicis = est.bicis_disponibles || 0;
+      const puertos = est.puertos_libres || 0;
+      const color = bicis >= 4 ? "#16a34a" : bicis >= 1 ? "#f59e0b" : "#ef4444";
+      const marker = L.circleMarker([est.lat, est.lon], {
+        radius: 3.4,
+        color: "#ffffff",
+        weight: 0.9,
+        fillColor: color,
+        fillOpacity: 0.9,
+      });
+      marker.bindTooltip(`${est.nombre} · ${bicis} bicis · ${puertos} puertos libres`, { direction: "top" });
+      marker.on("click", (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        const cont = document.createElement("div");
+        cont.innerHTML = `
+          <div class="map-popup-title">${est.nombre}</div>
+          <div style="font-size:11px;margin-bottom:6px;opacity:0.85">${bicis} bicis disponibles · ${puertos} puertos libres</div>
+          <div class="map-popup-btns">
+            <button data-act="a" style="background:#16a34a">Fijar como Origen (A)</button>
+            <button data-act="b" style="background:#dc2626">Fijar como Destino (B)</button>
+          </div>`;
+        const popup = L.popup().setLatLng([est.lat, est.lon]).setContent(cont).openOn(state.map);
+        cont.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pin = { lat: est.lat, lon: est.lon, nombre: est.nombre };
+            if (btn.dataset.act === "a") fijarPinActivo("origen", pin);
+            if (btn.dataset.act === "b") fijarPinActivo("destino", pin);
+            state.map.closePopup(popup);
+          });
+        });
+      });
+      marker.addTo(state.ecobiciLayer);
+    });
+  } catch (err) {
+    console.error("No se pudo cargar capa ECOBICI en vivo:", err);
+  }
 }
 
 function configurarContacto() {
@@ -1164,26 +1595,55 @@ async function bootstrap() {
     b.addEventListener("click", () => setPrioridad(b.dataset.prio));
   });
 
+  // Botones GPS y Pines
+  const btnGpsO = document.getElementById("btn-gps-origen");
+  btnGpsO?.addEventListener("click", () => {
+    obtenerUbicacionActual(btnGpsO, (lat, lon) => {
+      fijarPinActivo("origen", { lat, lon, nombre: "Mi ubicación actual" });
+    });
+  });
+
+  const btnGpsD = document.getElementById("btn-gps-destino");
+  btnGpsD?.addEventListener("click", () => {
+    obtenerUbicacionActual(btnGpsD, (lat, lon) => {
+      fijarPinActivo("destino", { lat, lon, nombre: "Mi ubicación actual" });
+    });
+  });
+
+  const btnGuardarGpsPin = document.getElementById("btn-guardar-gps-pin");
+  btnGuardarGpsPin?.addEventListener("click", () => {
+    obtenerUbicacionActual(btnGuardarGpsPin, (lat, lon) => {
+      guardarPinLocal(lat, lon, "Casa");
+    });
+  });
+
+  document.getElementById("btn-quitar-pin-origen")?.addEventListener("click", () => limpiarPinActivo("origen"));
+  document.getElementById("btn-quitar-pin-destino")?.addEventListener("click", () => limpiarPinActivo("destino"));
+
   // Botones principales
   document.getElementById("btn-buscar").addEventListener("click", calcularRutaWeb);
   document.getElementById("btn-intercambiar").addEventListener("click", () => {
-    const o = { s: sSisO.value, l: sLinO.value, e: sEstO.value };
-    const d = { s: sSisD.value, l: sLinD.value, e: sEstD.value };
-    seleccionarEstacion("origen", d.s, d.l, d.e);
-    seleccionarEstacion("destino", o.s, o.l, o.e);
+    const o = { s: sSisO.value, l: sLinO.value, e: sEstO.value, pin: state.origenPin };
+    const d = { s: sSisD.value, l: sLinD.value, e: sEstD.value, pin: state.destinoPin };
+    if (d.pin) fijarPinActivo("origen", d.pin);
+    else seleccionarEstacion("origen", d.s, d.l, d.e);
+    if (o.pin) fijarPinActivo("destino", o.pin);
+    else seleccionarEstacion("destino", o.s, o.l, o.e);
   });
 
   document.getElementById("btn-guardar-fav").addEventListener("click", () => {
-    const oEst = sEstO.value;
-    const dEst = sEstD.value;
-    const nombre = prompt("Nombre para esta ruta favorita:", `${oEst} → ${dEst}`);
+    const oLabel = state.origenPin ? state.origenPin.nombre : sEstO.value;
+    const dLabel = state.destinoPin ? state.destinoPin.nombre : sEstD.value;
+    const nombre = prompt("Nombre para esta ruta favorita:", `${oLabel} → ${dLabel}`);
     if (nombre === null) return;
-    const limpio = nombre.trim() || `${oEst} → ${dEst}`;
+    const limpio = nombre.trim() || `${oLabel} → ${dLabel}`;
     const lista = cargarFavoritos().filter((x) => x.nombre.toLowerCase() !== limpio.toLowerCase());
     lista.unshift({
       nombre: limpio,
-      origen: { sistema: sSisO.value, linea: sLinO.value, estacion: oEst },
-      destino: { sistema: sSisD.value, linea: sLinD.value, estacion: dEst },
+      origen: { sistema: sSisO.value, linea: sLinO.value, estacion: sEstO.value },
+      destino: { sistema: sSisD.value, linea: sLinD.value, estacion: sEstD.value },
+      origenPin: state.origenPin,
+      destinoPin: state.destinoPin,
       prioridad: state.prioridad,
     });
     guardarFavoritosLista(lista);
@@ -1218,12 +1678,16 @@ async function bootstrap() {
   });
 
   document.getElementById("btn-reiniciar").addEventListener("click", () => {
+    limpiarPinActivo("origen");
+    limpiarPinActivo("destino");
     state.estacionesCerradas = [];
     state.rangosCerrados = [];
     state.ultimaRuta = null;
     renderizarBloqueos();
     document.getElementById("btn-pref-todos").click();
     document.getElementById("chk-caminatas-cortas").checked = false;
+    const chkEco = document.getElementById("chk-usar-ecobici");
+    if (chkEco) chkEco.checked = false;
     setPrioridad("rapida");
     actualizarKpis("-- min", "-- km", "$--");
     mostrarRutaEnMapa(null);
@@ -1248,6 +1712,7 @@ async function bootstrap() {
     if (state.ultimaRuta) mostrarRutaEnMapa(state.ultimaRuta, false);
   });
 
+  renderizarPinesGuardados();
   renderizarFavoritos();
 }
 
