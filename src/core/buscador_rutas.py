@@ -106,6 +106,8 @@ LANDMARKS_CDMX = [
 # Tamaño de celda del Spatial Grid (~275 m en latitud/longitud de CDMX)
 SPATIAL_GRID_DEG = 0.0025
 RTP_TRANSFER_MAX_WALK_M = 250
+# Espera realista en calle al abordar un camión RTP en transbordo (evita transbordos innecesarios por 1 parada)
+RTP_TRANSFER_WAIT_MIN = 8.0
 
 # Velocidad comercial máxima de la red (respaldo Haversine admisible para pines)
 VELOCIDAD_MAXIMA_RED_KMH = max(
@@ -167,11 +169,14 @@ def calcular_tiempo_transbordo(nodo_a, nodo_b):
     velocidad = WALK_SPEED_KMH if WALK_SPEED_KMH > 0 else 4.5
     tiempo_caminata_min = (dist_caminata_km / velocidad) * 60.0
 
-    base_espera = (
-        TRANSFER_BASE_SAME_SYSTEM
-        if nodo_a[1] == nodo_b[1]
-        else TRANSFER_BASE_DIFF_SYSTEM
-    )
+    if nodo_b[1] == "RTP":
+        base_espera = RTP_TRANSFER_WAIT_MIN
+    else:
+        base_espera = (
+            TRANSFER_BASE_SAME_SYSTEM
+            if nodo_a[1] == nodo_b[1]
+            else TRANSFER_BASE_DIFF_SYSTEM
+        )
     tiempo_total = round(base_espera + tiempo_caminata_min, 2)
     metros_caminata = int(round(dist_caminata_km * 1000))
     return tiempo_total, metros_caminata
@@ -594,14 +599,16 @@ def construir_grafo(
                             mejor_por_linea[clave_lin] = (metros_cam, vecino)
 
             for metros_cam, vecino in mejor_por_linea.values():
-                base_espera = (
-                    TRANSFER_BASE_SAME_SYSTEM
+                cam_min = ((metros_cam / 1000.0) / velocidad_walk) * 60.0
+                # Al abordar un camión RTP se aplica la espera realista en calle (8 min)
+                espera_hacia_vecino = (
+                    RTP_TRANSFER_WAIT_MIN
                     if vecino[1] == "RTP"
                     else TRANSFER_BASE_DIFF_SYSTEM
                 )
-                tiempo_tb = round(base_espera + ((metros_cam / 1000.0) / velocidad_walk) * 60.0, 2)
-                anadir_arista(nodo_rtp, vecino, tiempo_tb, "TRANSFER")
-                anadir_arista(vecino, nodo_rtp, tiempo_tb, "TRANSFER")
+                espera_hacia_rtp = RTP_TRANSFER_WAIT_MIN
+                anadir_arista(nodo_rtp, vecino, round(espera_hacia_vecino + cam_min, 2), "TRANSFER")
+                anadir_arista(vecino, nodo_rtp, round(espera_hacia_rtp + cam_min, 2), "TRANSFER")
 
     if sin_restricciones:
         _CACHE_GRAFO_BASE = (grafo, indice_por_nombre)
@@ -999,27 +1006,52 @@ def calcular_caminata_entre_coords(coord_a, coord_b):
     return tiempo_min, dist_m
 
 
-def encontrar_estaciones_cercanas(grafo, lat: float, lon: float, radio_max_m: int = 2200, max_candidatos: int = 8):
+def encontrar_estaciones_cercanas(grafo, lat: float, lon: float, radio_max_m: int = 2200, max_candidatos: int = 60):
     """
-    Encuentra las estaciones abiertas más cercanas a una coordenada GPS (lat, lon).
-    Devuelve una lista de tuplas (nodo, tiempo_caminata_min, distancia_m) ordenada por cercanía.
-    Si hay menos de 3 dentro de radio_max_m, devuelve al menos las 5 más cercanas de toda la red.
+    Encuentra la parada abierta más cercana de cada línea/sentido distinto a una coordenada GPS.
+    Para RTP (grafo dirigido) conserva la mejor parada tanto de Ida como de Vuelta para que
+    el pasajero pueda bajar del lado correcto de la avenida y caminar directo a su destino.
     """
     punto = (float(lat), float(lon))
-    candidatos = []
+    mejor_por_clave = {}
     for nodo in grafo.keys():
-        est, _sis, lin = nodo
+        est, sis, lin = nodo
         coord = obtener_coordenada(lin, est)
         if not coord:
             continue
         t_min, metros = calcular_caminata_entre_coords(punto, coord)
-        candidatos.append((metros, t_min, nodo))
+        if sis == "RTP":
+            sent = rutas_dirigidas_rtp.get(lin)
+            if sent:
+                claves = []
+                if est in sent.get("ida", ()):
+                    claves.append((sis, lin, "ida"))
+                if est in sent.get("vuelta", ()):
+                    claves.append((sis, lin, "vuelta"))
+                if not claves:
+                    claves = [(sis, lin, "any")]
+            else:
+                claves = [(sis, lin, "any")]
+        else:
+            claves = [(sis, lin, "any")]
 
-    candidatos.sort(key=lambda item: (item[0], item[2]))
+        for clave in claves:
+            prev = mejor_por_clave.get(clave)
+            if prev is None or metros < prev[0]:
+                mejor_por_clave[clave] = (metros, t_min, nodo)
+
+    # Deduplicar nodos (si una terminal pertenece a ida y vuelta) manteniendo menor distancia
+    por_nodo = {}
+    for metros, t_min, nodo in mejor_por_clave.values():
+        prev = por_nodo.get(nodo)
+        if prev is None or metros < prev[0]:
+            por_nodo[nodo] = (metros, t_min, nodo)
+
+    candidatos = sorted(por_nodo.values(), key=lambda item: (item[0], item[2]))
     dentro_radio = [(nodo, t_min, metros) for metros, t_min, nodo in candidatos if metros <= radio_max_m]
-    if len(dentro_radio) >= 3:
+    if len(dentro_radio) >= 5:
         return dentro_radio[:max_candidatos]
-    return [(nodo, t_min, metros) for metros, t_min, nodo in candidatos[: max(5, min(max_candidatos, len(candidatos)))]]
+    return [(nodo, t_min, metros) for metros, t_min, nodo in candidatos[: max(8, min(max_candidatos, len(candidatos)))]]
 
 
 def encontrar_ruta_con_pines(
@@ -1066,7 +1098,7 @@ def encontrar_ruta_con_pines(
         coord_orig_pin = (float(origen_pin["lat"]), float(origen_pin["lon"]))
         nombre_orig_pin = (origen_pin.get("nombre") or "Mi ubicación").strip() or "Mi ubicación"
         cands_orig = encontrar_estaciones_cercanas(
-            grafo, coord_orig_pin[0], coord_orig_pin[1], radio_max_m=max_caminata_acceso_m, max_candidatos=8
+            grafo, coord_orig_pin[0], coord_orig_pin[1], radio_max_m=max_caminata_acceso_m, max_candidatos=60
         )
         if not cands_orig:
             raise ValueError("No se encontraron estaciones cercanas al pin de origen.")
@@ -1088,7 +1120,7 @@ def encontrar_ruta_con_pines(
         coord_dest_pin = (float(destino_pin["lat"]), float(destino_pin["lon"]))
         nombre_dest_pin = (destino_pin.get("nombre") or "Destino").strip() or "Destino"
         cands_dest = encontrar_estaciones_cercanas(
-            grafo, coord_dest_pin[0], coord_dest_pin[1], radio_max_m=max_caminata_acceso_m, max_candidatos=8
+            grafo, coord_dest_pin[0], coord_dest_pin[1], radio_max_m=max_caminata_acceso_m, max_candidatos=60
         )
         if not cands_dest:
             raise ValueError("No se encontraron estaciones cercanas al pin de destino.")
@@ -1358,6 +1390,61 @@ def encontrar_ruta_con_pines(
     # Si solo se camina del pin de origen a la estación destino sin viajar en tren
     if len(ruta_simple) == 1 and origen_pin is not None and destino_pin is None:
         segmentos = []
+
+    # Limpiar tramos fantasma de 0 estaciones al inicio o al final (evita cobrar abordaje sin viajar)
+    while len(segmentos) >= 2 and len(segmentos[0]["estaciones"]) == 1 and transbordos:
+        seg_fantasma = segmentos.pop(0)
+        tb_ini = transbordos.pop(0)
+        nodo_fantasma = ruta_simple.pop(0)
+        mejor_costo = max(0.0, mejor_costo - obtener_tarifa_nodo(nodo_fantasma))
+        # Convertir el salto inicial sin abordar en tramo a pie hacia la verdadera primera parada
+        n_real = ruta_simple[0]
+        c_real = obtener_coordenada(n_real[2], n_real[0])
+        if acceso_pie is not None:
+            t_w, m_w = calcular_caminata_entre_coords(acceso_pie["coord_desde"], c_real) if c_real else (tb_ini["tiempo_min"], tb_ini.get("distancia_m") or 0)
+            acceso_pie = {
+                "desde": acceso_pie["desde"],
+                "coord_desde": acceso_pie["coord_desde"],
+                "hacia": n_real[0],
+                "sistema": n_real[1],
+                "linea": n_real[2],
+                "coord_hacia": list(c_real) if c_real else None,
+                "tiempo_min": round(t_w, 1),
+                "distancia_m": m_w,
+            }
+        else:
+            c_fant = obtener_coordenada(seg_fantasma["linea"], seg_fantasma["estaciones"][0])
+            t_w, m_w = calcular_caminata_entre_coords(c_fant, c_real) if (c_fant and c_real) else (tb_ini["tiempo_min"], tb_ini.get("distancia_m") or 0)
+            acceso_pie = {
+                "desde": seg_fantasma["estaciones"][0],
+                "coord_desde": list(c_fant) if c_fant else None,
+                "hacia": n_real[0],
+                "sistema": n_real[1],
+                "linea": n_real[2],
+                "coord_hacia": list(c_real) if c_real else None,
+                "tiempo_min": round(t_w, 1),
+                "distancia_m": m_w,
+            }
+
+    while len(segmentos) >= 2 and len(segmentos[-1]["estaciones"]) == 1 and transbordos:
+        seg_fantasma = segmentos.pop()
+        tb_fin = transbordos.pop()
+        ruta_simple.pop()
+        mejor_costo = max(0.0, mejor_costo - tb_fin.get("costo_mxn", 0))
+        n_real = ruta_simple[-1]
+        c_real = obtener_coordenada(n_real[2], n_real[0])
+        if egreso_pie is not None:
+            t_w, m_w = calcular_caminata_entre_coords(c_real, egreso_pie["coord_hacia"]) if c_real else (tb_fin["tiempo_min"], tb_fin.get("distancia_m") or 0)
+            egreso_pie = {
+                "desde": n_real[0],
+                "sistema": n_real[1],
+                "linea": n_real[2],
+                "coord_desde": list(c_real) if c_real else None,
+                "hacia": egreso_pie["hacia"],
+                "coord_hacia": egreso_pie["coord_hacia"],
+                "tiempo_min": round(t_w, 1),
+                "distancia_m": m_w,
+            }
 
     return {
         "tiempo_min": round(mejor_tiempo, 1),

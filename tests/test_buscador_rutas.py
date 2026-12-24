@@ -695,6 +695,31 @@ class TestBuscadorRutas(unittest.TestCase):
         self.assertIn("9 bicis libres", seg["detalle_tarifa"])
         self.assertIn("12 puertos libres", seg["detalle_tarifa"])
 
+    def test_rtp_un_solo_camion_y_caminata_sin_tramos_fantasma(self):
+        # Caso real: Constitución de 1917 (RTP-57-C) -> Zona de Hospitales (pin)
+        # Debe resolver con 1 solo camión RTP-57-C hasta Renato Leduc + caminata ($2 MXN),
+        # sin transbordos redundantes ni tramos fantasma de 0 estaciones.
+        origen_nodo = (
+            "C. C. Metro Constitución de 1917 - Cetram Constitución de 1917 Anden B",
+            "RTP",
+            "RTP-57-C",
+        )
+        ruta = br.encontrar_ruta_con_pines(
+            self.grafo,
+            self.indice,
+            origen_nombre=origen_nodo[0],
+            nodo_origen_especifico=origen_nodo,
+            destino_pin={"lat": 19.29128, "lon": -99.1586, "nombre": "Hospitales"},
+            prioridad="rapida",
+        )
+        self.assertIsNotNone(ruta)
+        self.assertEqual(len(ruta["segmentos"]), 1)
+        self.assertEqual(ruta["segmentos"][0]["linea"], "RTP-57-C")
+        self.assertEqual(ruta["costo_mxn"], 2)
+        self.assertIsNotNone(ruta["egreso_pie"])
+        for seg in ruta["segmentos"]:
+            self.assertGreaterEqual(len(seg["estaciones"]), 2, "No debe haber tramos fantasma de 0 estaciones")
+
 
 if __name__ == "__main__":
     unittest.main()
