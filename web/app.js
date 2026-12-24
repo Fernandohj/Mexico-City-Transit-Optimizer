@@ -642,6 +642,61 @@ function mostrarRutaEnMapa(infoRuta, animar = true) {
 }
 
 // Selectores en cascada, buscador de estaciones y controles
+function escaparHtml(txt) {
+  return String(txt ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function acortarEtiqueta(txt, maxLen = 28) {
+  const s = String(txt || "").trim();
+  return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
+}
+
+function ordenarLineasRtp(lineas) {
+  return [...lineas].sort((a, b) => {
+    const na = a.match(/^RTP-(\d+)/i);
+    const nb = b.match(/^RTP-(\d+)/i);
+    if (na && nb) {
+      const diff = Number(na[1]) - Number(nb[1]);
+      if (diff !== 0) return diff;
+    } else if (na) {
+      return -1;
+    } else if (nb) {
+      return 1;
+    }
+    return a.localeCompare(b, "es", { numeric: true });
+  });
+}
+
+function construirOpcionesEstacionesHtml(sis, lin) {
+  if (sis === "RTP") {
+    const dir = state.red.rutas_dirigidas_rtp?.[lin];
+    if (dir && (dir.ida?.length || dir.vuelta?.length)) {
+      const bloques = [];
+      if (dir.ida?.length) {
+        const lblIda = `Ida: ${acortarEtiqueta(dir.ida[0])} → ${acortarEtiqueta(dir.ida[dir.ida.length - 1])} (${dir.ida.length})`;
+        const optsIda = dir.ida
+          .map((e, i) => `<option value="${escaparHtml(e)}">${i + 1}. ${escaparHtml(e)}</option>`)
+          .join("");
+        bloques.push(`<optgroup label="${escaparHtml(lblIda)}">${optsIda}</optgroup>`);
+      }
+      if (dir.vuelta?.length) {
+        const lblVue = `Vuelta: ${acortarEtiqueta(dir.vuelta[0])} → ${acortarEtiqueta(dir.vuelta[dir.vuelta.length - 1])} (${dir.vuelta.length})`;
+        const optsVue = dir.vuelta
+          .map((e, i) => `<option value="${escaparHtml(e)}">${i + 1}. ${escaparHtml(e)}</option>`)
+          .join("");
+        bloques.push(`<optgroup label="${escaparHtml(lblVue)}">${optsVue}</optgroup>`);
+      }
+      return bloques.join("");
+    }
+  }
+  const ests = [...new Set(state.red.lineas[sis]?.[lin] || [])];
+  return ests.map((e) => `<option value="${escaparHtml(e)}">${escaparHtml(e)}</option>`).join("");
+}
+
 function poblarSistemas(selectEl) {
   selectEl.innerHTML = state.red.sistemas
     .map((s) => `<option value="${s.codigo}">${s.nombre}</option>`)
@@ -650,16 +705,27 @@ function poblarSistemas(selectEl) {
 
 function poblarLineas(selectSis, selectLin, onEstaciones) {
   const sis = selectSis.value;
-  const lineas = Object.keys(state.red.lineas[sis] || {});
-  selectLin.innerHTML = lineas.map((l) => `<option value="${l}">${l}</option>`).join("");
+  let lineas = Object.keys(state.red.lineas[sis] || {});
+  if (sis === "RTP") {
+    lineas = ordenarLineasRtp(lineas);
+    const meta = state.red.metadatos_rtp || {};
+    selectLin.innerHTML = lineas
+      .map((l) => {
+        const info = meta[l];
+        const texto = info ? `${l} — ${info.nombre_largo} ($${info.tarifa})` : l;
+        return `<option value="${escaparHtml(l)}">${escaparHtml(texto)}</option>`;
+      })
+      .join("");
+  } else {
+    selectLin.innerHTML = lineas.map((l) => `<option value="${escaparHtml(l)}">${escaparHtml(l)}</option>`).join("");
+  }
   if (lineas.length) onEstaciones();
 }
 
 function poblarEstaciones(selectSis, selectLin, selectEst, badgesContainer) {
   const sis = selectSis.value;
   const lin = selectLin.value;
-  const ests = [...new Set(state.red.lineas[sis]?.[lin] || [])];
-  selectEst.innerHTML = ests.map((e) => `<option value="${e}">${e}</option>`).join("");
+  selectEst.innerHTML = construirOpcionesEstacionesHtml(sis, lin);
   if (badgesContainer) {
     badgesContainer.innerHTML = svgLogoSistema(sis, 20) + htmlEscudoLinea(lin);
   }
@@ -668,8 +734,7 @@ function poblarEstaciones(selectSis, selectLin, selectEst, badgesContainer) {
 function poblarEstacionesBloqueo() {
   const sis = document.getElementById("sel-sis-bloq").value;
   const lin = document.getElementById("sel-lin-bloq").value;
-  const ests = [...new Set(state.red.lineas[sis]?.[lin] || [])];
-  const opts = ests.map((e) => `<option value="${e}">${e}</option>`).join("");
+  const opts = construirOpcionesEstacionesHtml(sis, lin);
   document.getElementById("sel-est-bloq-ini").innerHTML = opts;
   document.getElementById("sel-est-bloq-fin").innerHTML = opts;
   document.getElementById("badges-bloqueo").innerHTML = svgLogoSistema(sis, 20) + htmlEscudoLinea(lin);
