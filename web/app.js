@@ -1333,7 +1333,9 @@ function construirControlesCapasYPreferencias() {
     prefBox.appendChild(prefLbl);
   });
 
-  // Capa opcional en vivo de ECOBICI (~680 cicloestaciones GBFS)
+  // Logo ECOBICI en el encabezado y capa opcional en vivo (~680 cicloestaciones GBFS)
+  headerLogos.insertAdjacentHTML("beforeend", `<span title="Ecobici (disponibilidad en vivo · GBFS)">${svgLogoSistema("ECOBICI", 22)}</span>`);
+
   const pillEco = document.createElement("label");
   pillEco.className = "layer-pill";
   pillEco.title = "Mostrar cicloestaciones ECOBICI con disponibilidad en tiempo real";
@@ -1506,9 +1508,11 @@ function configurarGuiaUso() {
   if (!modal || !btnAbrir || !btnCerrar) return;
 
   if (logosBox && state.red?.sistemas) {
-    logosBox.innerHTML = state.red.sistemas
-      .map((s) => `<span title="${s.nombre}">${svgLogoSistema(s.codigo, 22)}</span>`)
-      .join("");
+    logosBox.innerHTML =
+      state.red.sistemas
+        .map((s) => `<span title="${s.nombre}">${svgLogoSistema(s.codigo, 22)}</span>`)
+        .join("") +
+      `<span title="Ecobici (en vivo)">${svgLogoSistema("ECOBICI", 22)}</span>`;
   }
 
   const abrir = () => modal.classList.remove("hidden");
