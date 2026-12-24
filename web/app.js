@@ -655,19 +655,23 @@ function acortarEtiqueta(txt, maxLen = 28) {
   return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
 }
 
+function formatearEtiquetaLineaRtp(lineaId) {
+  const info = state.red.metadatos_rtp?.[lineaId];
+  if (!info) return lineaId;
+  const nombreLimpio = info.nombre_largo
+    .replace(/\s*\((Ordinario|Expreso|Ecobús|Nochebús)\)\s*$/i, "")
+    .trim();
+  const codigo = lineaId.replace(/^RTP-/i, "").replace(/\s*\((Ordinario|Expreso|Ecobús|Nochebús)\)/i, "").trim();
+  const sufServicio = info.servicio && info.servicio !== "Ordinario" ? ` ${info.servicio}` : "";
+  return `${nombreLimpio} (${codigo}${sufServicio} · $${info.tarifa})`;
+}
+
 function ordenarLineasRtp(lineas) {
+  const meta = state.red.metadatos_rtp || {};
   return [...lineas].sort((a, b) => {
-    const na = a.match(/^RTP-(\d+)/i);
-    const nb = b.match(/^RTP-(\d+)/i);
-    if (na && nb) {
-      const diff = Number(na[1]) - Number(nb[1]);
-      if (diff !== 0) return diff;
-    } else if (na) {
-      return -1;
-    } else if (nb) {
-      return 1;
-    }
-    return a.localeCompare(b, "es", { numeric: true });
+    const na = (meta[a]?.nombre_largo || a).trim();
+    const nb = (meta[b]?.nombre_largo || b).trim();
+    return na.localeCompare(nb, "es", { sensitivity: "base", numeric: true });
   });
 }
 
@@ -708,13 +712,8 @@ function poblarLineas(selectSis, selectLin, onEstaciones) {
   let lineas = Object.keys(state.red.lineas[sis] || {});
   if (sis === "RTP") {
     lineas = ordenarLineasRtp(lineas);
-    const meta = state.red.metadatos_rtp || {};
     selectLin.innerHTML = lineas
-      .map((l) => {
-        const info = meta[l];
-        const texto = info ? `${l} — ${info.nombre_largo} ($${info.tarifa})` : l;
-        return `<option value="${escaparHtml(l)}">${escaparHtml(texto)}</option>`;
-      })
+      .map((l) => `<option value="${escaparHtml(l)}">${escaparHtml(formatearEtiquetaLineaRtp(l))}</option>`)
       .join("");
   } else {
     selectLin.innerHTML = lineas.map((l) => `<option value="${escaparHtml(l)}">${escaparHtml(l)}</option>`).join("");
@@ -957,6 +956,10 @@ function renderizarItinerario(data) {
   segs.forEach((seg, idx) => {
     const paradas = Math.max(0, seg.estaciones.length - 1);
     const detTarifa = seg.detalle_tarifa ? ` · ${seg.detalle_tarifa}` : "";
+    const tituloSis =
+      seg.sistema === "RTP" && state.red.metadatos_rtp?.[seg.linea]
+        ? `RTP · ${state.red.metadatos_rtp[seg.linea].nombre_largo}`
+        : nombreSistemaBonito(seg.sistema);
     html += `
       <div class="step-card">
         <div class="step-accent" style="background:${seg.color}"></div>
@@ -964,7 +967,7 @@ function renderizarItinerario(data) {
           <div class="step-top">
             ${svgLogoSistema(seg.sistema, 22)}
             ${htmlEscudoLinea(seg.linea, seg.color)}
-            <span class="step-sys-name">${nombreSistemaBonito(seg.sistema)}</span>
+            <span class="step-sys-name">${tituloSis}</span>
             <span class="step-time">~${seg.tiempo_min} min</span>
           </div>
           <div class="step-route">${seg.estaciones[0]} → ${seg.estaciones[seg.estaciones.length - 1]}</div>
