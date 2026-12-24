@@ -662,6 +662,39 @@ class TestBuscadorRutas(unittest.TestCase):
             self.assertAlmostEqual(r_astar["costo_mxn"], r_dijk["costo_mxn"], places=2)
             self.assertLess(r_astar["nodos_explorados"], r_dijk["nodos_explorados"])
 
+    def test_alternativa_ecobici_directa_y_disponibilidad_real(self):
+        # Cicloestaciones simuladas (Roma Norte -> Polanco, ~2.4 km)
+        mock_docks = [
+            {"id": "101", "nombre": "CE-101 Cibeles", "lat": 19.4198, "lon": -99.1665, "capacidad": 25, "bicis_disponibles": 0, "puertos_libres": 25, "activa": True},
+            {"id": "102", "nombre": "CE-102 Roma Norte", "lat": 19.4202, "lon": -99.1670, "capacidad": 25, "bicis_disponibles": 9, "puertos_libres": 16, "activa": True},
+            {"id": "201", "nombre": "CE-201 Masaryk", "lat": 19.4325, "lon": -99.1905, "capacidad": 20, "bicis_disponibles": 20, "puertos_libres": 0, "activa": True},
+            {"id": "202", "nombre": "CE-202 Polanco", "lat": 19.4330, "lon": -99.1895, "capacidad": 20, "bicis_disponibles": 8, "puertos_libres": 12, "activa": True},
+        ]
+        ruta_base = br.encontrar_ruta_con_pines(
+            self.grafo,
+            self.indice,
+            origen_pin={"lat": 19.4200, "lon": -99.1668, "nombre": "Roma"},
+            destino_pin={"lat": 19.4328, "lon": -99.1898, "nombre": "Polanco"},
+            prioridad="rapida",
+        )
+        mejor = br.evaluar_alternativa_ecobici(
+            ruta_base=ruta_base,
+            origen_coord=[19.4200, -99.1668],
+            destino_coord=[19.4328, -99.1898],
+            origen_lbl="Roma",
+            destino_lbl="Polanco",
+            cicloestaciones=mock_docks,
+            prioridad="rapida",
+        )
+        self.assertTrue(mejor.get("usa_ecobici"))
+        self.assertEqual(mejor["costo_mxn"], 0)
+        seg = mejor["segmentos"][0]
+        self.assertEqual(seg["sistema"], "ECOBICI")
+        # Debe ignorar CE-101 (0 bicis) y CE-201 (0 puertos libres) y elegir CE-102 -> CE-202
+        self.assertEqual(seg["estaciones"], ["CE-102 Roma Norte", "CE-202 Polanco"])
+        self.assertIn("9 bicis libres", seg["detalle_tarifa"])
+        self.assertIn("12 puertos libres", seg["detalle_tarifa"])
+
 
 if __name__ == "__main__":
     unittest.main()

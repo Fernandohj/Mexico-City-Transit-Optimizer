@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 
 from src.core import buscador_rutas as br
 from src.core import datos_red_transporte as drt
+from src.core import ecobici_gbfs
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WEB_DIR = os.path.join(BASE_DIR, "web")
@@ -120,6 +121,7 @@ class RutaRequest(BaseModel):
     rangos_cerrados: List[RangoCerrado] = Field(default_factory=list)
     sistemas_excluidos: List[str] = Field(default_factory=list)
     max_caminata_transbordo_m: Optional[int] = Field(default=None, ge=50, le=2000)
+    usar_ecobici: bool = Field(default=False, description="Activar si cuentas con membresía ECOBICI")
 
 
 # Endpoints de la API REST
@@ -229,6 +231,12 @@ def obtener_estaciones_cercanas(
     }
 
 
+@app.get("/api/ecobici", tags=["Tiempo Real"])
+def obtener_estado_ecobici():
+    """Devuelve las ~680 cicloestaciones de ECOBICI CDMX con bicis y puertos libres en tiempo real (GBFS)."""
+    return ecobici_gbfs.obtener_cicloestaciones()
+
+
 @app.post("/api/ruta", tags=["Rutas"])
 def calcular_ruta(req: RutaRequest):
     """
@@ -318,6 +326,35 @@ def calcular_ruta(req: RutaRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
+    if info is None and not req.usar_ecobici:
+        raise HTTPException(
+            status_code=404,
+            detail="No se encontró ninguna ruta disponible con las restricciones y preferencias actuales.",
+        )
+
+    # Evaluar alternativa ECOBICI en tiempo real si el usuario activó membresía
+    if req.usar_ecobici:
+        coord_o_eco = (
+            [req.origen_pin.lat, req.origen_pin.lon]
+            if req.origen_pin is not None
+            else drt.obtener_coordenada(req.origen.linea, req.origen.estacion)
+        )
+        coord_d_eco = (
+            [req.destino_pin.lat, req.destino_pin.lon]
+            if req.destino_pin is not None
+            else drt.obtener_coordenada(req.destino.linea, req.destino.estacion)
+        )
+        docks_live = ecobici_gbfs.obtener_cicloestaciones().get("estaciones", [])
+        info = br.evaluar_alternativa_ecobici(
+            ruta_base=info,
+            origen_coord=coord_o_eco,
+            destino_coord=coord_d_eco,
+            origen_lbl=origen_lbl,
+            destino_lbl=destino_lbl,
+            cicloestaciones=docks_live,
+            prioridad=req.prioridad,
+        )
+
     if info is None:
         raise HTTPException(
             status_code=404,
@@ -329,17 +366,23 @@ def calcular_ruta(req: RutaRequest):
     for seg in info["segmentos"]:
         lin = seg["linea"]
         sis = seg["sistema"]
-        coords_seg = [
-            {
-                "estacion": est,
-                "coord": drt.obtener_coordenada(lin, est),
-            }
-            for est in seg["estaciones"]
-        ]
+        coords_exp = seg.get("coords_explicitas")
+        if coords_exp and len(coords_exp) == len(seg["estaciones"]):
+            coords_seg = [
+                {"estacion": est, "coord": coords_exp[idx]}
+                for idx, est in enumerate(seg["estaciones"])
+            ]
+        else:
+            coords_seg = [
+                {"estacion": est, "coord": drt.obtener_coordenada(lin, est)}
+                for est in seg["estaciones"]
+            ]
+        color_seg = "#00A651" if sis == "ECOBICI" else drt.obtener_color_linea(lin, sis)
+        seg_limpio = {k: v for k, v in seg.items() if k != "coords_explicitas"}
         segmentos_geo.append(
             {
-                **seg,
-                "color": drt.obtener_color_linea(lin, sis),
+                **seg_limpio,
+                "color": color_seg,
                 "puntos": coords_seg,
             }
         )
@@ -349,8 +392,8 @@ def calcular_ruta(req: RutaRequest):
         transbordos_geo.append(
             {
                 **tb,
-                "desde_coord": drt.obtener_coordenada(tb["desde_linea"], tb["desde"]),
-                "hacia_coord": drt.obtener_coordenada(tb["hacia_linea"], tb["hacia"]),
+                "desde_coord": tb.get("desde_coord") or drt.obtener_coordenada(tb["desde_linea"], tb["desde"]),
+                "hacia_coord": tb.get("hacia_coord") or drt.obtener_coordenada(tb["hacia_linea"], tb["hacia"]),
             }
         )
 
@@ -411,6 +454,24 @@ def calcular_ruta(req: RutaRequest):
                 }
             )
 
+        # Agregar tramos ECOBICI al recorrido animado sobre el mapa
+        for seg_g in segmentos_geo:
+            if seg_g["sistema"] != "ECOBICI":
+                continue
+            for p_idx, pt in enumerate(seg_g["puntos"]):
+                es_llegada_al_dock = p_idx == 0 and len(camino_detallado) > 0
+                camino_detallado.append(
+                    {
+                        "estacion": pt["estacion"],
+                        "sistema": "ECOBICI",
+                        "linea": "Ecobici",
+                        "color": "#00A651",
+                        "coord": pt["coord"],
+                        "es_transbordo": es_llegada_al_dock,
+                        "es_caminata": es_llegada_al_dock,
+                    }
+                )
+
         if egreso_pie:
             camino_detallado.append(
                 {
@@ -436,6 +497,7 @@ def calcular_ruta(req: RutaRequest):
         "caminata_directa": caminata_directa,
         "acceso_pie": acceso_pie,
         "egreso_pie": egreso_pie,
+        "usa_ecobici": bool(info.get("usa_ecobici", False)),
         "algoritmo_usado": info.get("algoritmo_usado", "astar"),
         "nodos_explorados": info.get("nodos_explorados", 0),
         "texto_whatsapp": br.formatear_ruta_whatsapp(info, origen_lbl, destino_lbl),

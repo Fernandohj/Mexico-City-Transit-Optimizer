@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from fastapi import HTTPException
 
@@ -101,6 +102,33 @@ class TestApiREST(unittest.TestCase):
         self.assertEqual(res["camino_detallado"][-1]["sistema"], "WALK")
         self.assertIn("Casa", res["texto_whatsapp"])
         self.assertIn("Trabajo", res["texto_whatsapp"])
+
+    def test_ruta_con_ecobici_mock_gbfs(self):
+        mock_payload = {
+            "en_vivo": True,
+            "actualizado_en": 1700000000.0,
+            "total": 2,
+            "estaciones": [
+                {"id": "10", "nombre": "CE-10 Reforma", "lat": 19.4270, "lon": -99.1676, "capacidad": 20, "bicis_disponibles": 7, "puertos_libres": 13, "activa": True},
+                {"id": "20", "nombre": "CE-20 Chapultepec", "lat": 19.4209, "lon": -99.1763, "capacidad": 20, "bicis_disponibles": 5, "puertos_libres": 15, "activa": True},
+            ],
+        }
+        with patch("src.core.ecobici_gbfs.obtener_cicloestaciones", return_value=mock_payload):
+            eco = api.obtener_estado_ecobici()
+            self.assertTrue(eco["en_vivo"])
+            self.assertEqual(eco["total"], 2)
+
+            req = api.RutaRequest(
+                origen_pin=api.PinUbicacion(lat=19.4270, lon=-99.1676, nombre="Ángel"),
+                destino_pin=api.PinUbicacion(lat=19.4209, lon=-99.1763, nombre="Chapultepec"),
+                prioridad="rapida",
+                usar_ecobici=True,
+            )
+            res = api.calcular_ruta(req)
+            self.assertTrue(res["usa_ecobici"])
+            self.assertEqual(res["costo_mxn"], 0)
+            self.assertEqual(res["segmentos"][0]["sistema"], "ECOBICI")
+            self.assertIn("Ecobici", res["texto_whatsapp"])
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ const state = {
   map: null,
   tileLayer: null,
   layerGroups: {},
+  ecobiciLayer: null,
   pinLayer: null,
   blockLayer: null,
   routeLayer: null,
@@ -41,6 +42,7 @@ function svgLogoSistema(sistema, size = 22) {
     INTERURBANO: "#83332E",
     PUMABUS: "#002B5C",
     RTP: "#58A618",
+    ECOBICI: "#00A651",
     WALK: "#F59E0B",
   };
   const bg = colors[s] || "#64748b";
@@ -119,6 +121,11 @@ function svgLogoSistema(sistema, size = 22) {
       <circle cx="19.8" cy="19.6" r="1.4" fill="${bg}"/>
       <rect x="8.2" y="22.2" width="3.2" height="2.4" rx="1" fill="#fff"/>
       <rect x="18.6" y="22.2" width="3.2" height="2.4" rx="1" fill="#fff"/>`;
+  } else if (s === "ECOBICI") {
+    inner = `
+      <circle cx="9.2" cy="19.5" r="3.7" fill="none" stroke="#fff" stroke-width="2"/>
+      <circle cx="20.8" cy="19.5" r="3.7" fill="none" stroke="#fff" stroke-width="2"/>
+      <path d="M9.2 19.5l4.3-7.2h5.2l2.1 7.2M13.5 12.3l2.2 7.2h-6.5M18.7 12.3l1-3h2.2M11.6 10.5h3.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
   } else {
     inner = `
       <circle cx="15" cy="7.5" r="2.6" fill="#fff"/>
@@ -153,6 +160,7 @@ function formatearMxn(valor) {
 }
 
 function nombreSistemaBonito(cod) {
+  if ((cod || "").toUpperCase() === "ECOBICI") return "Ecobici";
   const found = state.red?.sistemas?.find((s) => s.codigo === cod);
   return found ? found.nombre : cod;
 }
@@ -167,6 +175,7 @@ function initMap() {
   });
 
   aplicarTileMapa();
+  state.ecobiciLayer = L.layerGroup();
   state.pinLayer = L.layerGroup().addTo(state.map);
   state.blockLayer = L.layerGroup().addTo(state.map);
   state.routeLayer = L.layerGroup().addTo(state.map);
@@ -754,6 +763,7 @@ async function calcularRutaWeb() {
     .map(([cod]) => cod);
 
   const maxCaminata = document.getElementById("chk-caminatas-cortas").checked ? 350 : null;
+  const usarEcobici = Boolean(document.getElementById("chk-usar-ecobici")?.checked);
 
   const payload = {
     prioridad: state.prioridad,
@@ -761,6 +771,7 @@ async function calcularRutaWeb() {
     rangos_cerrados: state.rangosCerrados,
     sistemas_excluidos: sistemasExcluidos,
     max_caminata_transbordo_m: maxCaminata,
+    usar_ecobici: usarEcobici,
   };
 
   if (state.origenPin) {
@@ -1321,6 +1332,67 @@ function construirControlesCapasYPreferencias() {
     });
     prefBox.appendChild(prefLbl);
   });
+
+  // Capa opcional en vivo de ECOBICI (~680 cicloestaciones GBFS)
+  const pillEco = document.createElement("label");
+  pillEco.className = "layer-pill";
+  pillEco.title = "Mostrar cicloestaciones ECOBICI con disponibilidad en tiempo real";
+  pillEco.innerHTML = `<input type="checkbox" id="chk-capa-ecobici" /> <span class="layer-dot" style="background:#00A651"></span> Ecobici`;
+  pillEco.querySelector("input").addEventListener("change", async (ev) => {
+    if (ev.target.checked) {
+      await cargarCapaEcobiciEnVivo();
+      state.ecobiciLayer.addTo(state.map);
+    } else if (state.ecobiciLayer) {
+      state.map.removeLayer(state.ecobiciLayer);
+    }
+  });
+  layerBox.appendChild(pillEco);
+}
+
+async function cargarCapaEcobiciEnVivo() {
+  if (!state.ecobiciLayer) return;
+  try {
+    const resp = await fetch("/api/ecobici");
+    const data = await resp.json();
+    state.ecobiciLayer.clearLayers();
+    (data.estaciones || []).forEach((est) => {
+      if (!est.activa) return;
+      const bicis = est.bicis_disponibles || 0;
+      const puertos = est.puertos_libres || 0;
+      const color = bicis >= 4 ? "#16a34a" : bicis >= 1 ? "#f59e0b" : "#ef4444";
+      const marker = L.circleMarker([est.lat, est.lon], {
+        radius: 3.4,
+        color: "#ffffff",
+        weight: 0.9,
+        fillColor: color,
+        fillOpacity: 0.9,
+      });
+      marker.bindTooltip(`${est.nombre} · ${bicis} bicis · ${puertos} puertos libres`, { direction: "top" });
+      marker.on("click", (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        const cont = document.createElement("div");
+        cont.innerHTML = `
+          <div class="map-popup-title">${est.nombre}</div>
+          <div style="font-size:11px;margin-bottom:6px;opacity:0.85">${bicis} bicis disponibles · ${puertos} puertos libres</div>
+          <div class="map-popup-btns">
+            <button data-act="a" style="background:#16a34a">Fijar como Origen (A)</button>
+            <button data-act="b" style="background:#dc2626">Fijar como Destino (B)</button>
+          </div>`;
+        const popup = L.popup().setLatLng([est.lat, est.lon]).setContent(cont).openOn(state.map);
+        cont.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pin = { lat: est.lat, lon: est.lon, nombre: est.nombre };
+            if (btn.dataset.act === "a") fijarPinActivo("origen", pin);
+            if (btn.dataset.act === "b") fijarPinActivo("destino", pin);
+            state.map.closePopup(popup);
+          });
+        });
+      });
+      marker.addTo(state.ecobiciLayer);
+    });
+  } catch (err) {
+    console.error("No se pudo cargar capa ECOBICI en vivo:", err);
+  }
 }
 
 function configurarContacto() {
@@ -1614,6 +1686,8 @@ async function bootstrap() {
     renderizarBloqueos();
     document.getElementById("btn-pref-todos").click();
     document.getElementById("chk-caminatas-cortas").checked = false;
+    const chkEco = document.getElementById("chk-usar-ecobici");
+    if (chkEco) chkEco.checked = false;
     setPrioridad("rapida");
     actualizarKpis("-- min", "-- km", "$--");
     mostrarRutaEnMapa(null);

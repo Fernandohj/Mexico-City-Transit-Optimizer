@@ -1376,6 +1376,191 @@ def encontrar_ruta_con_pines(
     }
 
 
+def evaluar_alternativa_ecobici(
+    ruta_base,
+    origen_coord,
+    destino_coord,
+    origen_lbl: str,
+    destino_lbl: str,
+    cicloestaciones,
+    prioridad: str = "rapida",
+    max_bici_km: float = 5.5,
+):
+    """
+    Evalúa si el sistema ECOBICI (con disponibilidad real de bicis y puertos) ofrece una
+    opción mejor que `ruta_base`:
+      1) Viaje directo en Ecobici (hasta max_bici_km, $0 MXN con membresía).
+      2) Reemplazo de primera o última milla a pie larga (>= 450 m) por un tramo en Ecobici.
+    Devuelve la ruta ganadora (enriquecida con `usa_ecobici: True` si se eligió Ecobici).
+    """
+    if not cicloestaciones or not origen_coord or not destino_coord:
+        return ruta_base
+
+    from src.core.ecobici_gbfs import buscar_cicloestaciones_cercanas, calcular_tramo_bici
+
+    prio = normalizar(prioridad) or "rapida"
+    if prio not in ("rapida", "barata", "equilibrada"):
+        prio = "rapida"
+
+    mejor_ruta = ruta_base
+    mejor_clave = (
+        _clave_prioridad(prio, ruta_base["tiempo_min"], ruta_base["costo_mxn"])
+        if ruta_base is not None
+        else (float("inf"), float("inf"))
+    )
+
+    # 1) Viaje directo en Ecobici (ideal para viajes urbanos <= 5.5 km)
+    dist_od_km = distancia_haversine_km(origen_coord, destino_coord)
+    if 0.35 <= dist_od_km <= max_bici_km:
+        docks_ini = buscar_cicloestaciones_cercanas(
+            cicloestaciones, origen_coord[0], origen_coord[1], radio_max_m=550, requiere_bici=True, limit=3
+        )
+        docks_fin = buscar_cicloestaciones_cercanas(
+            cicloestaciones, destino_coord[0], destino_coord[1], radio_max_m=550, requiere_puerto=True, limit=3
+        )
+        mejor_combo = None
+        for d_ini, t_w1, m_w1 in docks_ini:
+            for d_fin, t_w2, m_w2 in docks_fin:
+                if d_ini["id"] == d_fin["id"]:
+                    continue
+                t_bici, km_bici = calcular_tramo_bici((d_ini["lat"], d_ini["lon"]), (d_fin["lat"], d_fin["lon"]))
+                t_total = round(t_w1 + t_bici + t_w2, 1)
+                clave_cand = _clave_prioridad(prio, t_total, 0.0)
+                if mejor_combo is None or clave_cand < mejor_combo[0]:
+                    mejor_combo = (clave_cand, t_total, d_ini, t_w1, m_w1, d_fin, t_w2, m_w2, t_bici, km_bici)
+
+        if mejor_combo is not None and mejor_combo[0] < mejor_clave:
+            _, t_total, d_ini, t_w1, m_w1, d_fin, t_w2, m_w2, t_bici, km_bici = mejor_combo
+            dist_total_km = round(km_bici + (m_w1 + m_w2) / 1000.0, 2)
+            acceso_b = (
+                {
+                    "desde": origen_lbl,
+                    "coord_desde": list(origen_coord),
+                    "hacia": d_ini["nombre"],
+                    "sistema": "ECOBICI",
+                    "linea": "Ecobici",
+                    "coord_hacia": [d_ini["lat"], d_ini["lon"]],
+                    "tiempo_min": round(t_w1, 1),
+                    "distancia_m": m_w1,
+                }
+                if m_w1 >= 40
+                else None
+            )
+            egreso_b = (
+                {
+                    "desde": d_fin["nombre"],
+                    "sistema": "ECOBICI",
+                    "linea": "Ecobici",
+                    "coord_desde": [d_fin["lat"], d_fin["lon"]],
+                    "hacia": destino_lbl,
+                    "coord_hacia": list(destino_coord),
+                    "tiempo_min": round(t_w2, 1),
+                    "distancia_m": m_w2,
+                }
+                if m_w2 >= 40
+                else None
+            )
+            seg_bici = {
+                "sistema": "ECOBICI",
+                "linea": "Ecobici",
+                "estaciones": [d_ini["nombre"], d_fin["nombre"]],
+                "coords_explicitas": [[d_ini["lat"], d_ini["lon"]], [d_fin["lat"], d_fin["lon"]]],
+                "tiempo_min": t_bici,
+                "distancia_km": km_bici,
+                "detalle_tarifa": f"{d_ini['bicis_disponibles']} bicis libres · {d_fin['puertos_libres']} puertos libres",
+            }
+            mejor_ruta = {
+                "tiempo_min": t_total,
+                "distancia_total_km": dist_total_km,
+                "segmentos": [seg_bici],
+                "transbordos": [],
+                "camino_completo": [],
+                "costo_mxn": 0,
+                "prioridad_usada": prio,
+                "es_caminata_directa": False,
+                "caminata_directa": None,
+                "acceso_pie": acceso_b,
+                "egreso_pie": egreso_b,
+                "usa_ecobici": True,
+                "algoritmo_usado": "ecobici-gbfs",
+                "nodos_explorados": (ruta_base.get("nodos_explorados", 0) if ruta_base else 0),
+            }
+            mejor_clave = mejor_combo[0]
+
+    # 2) Última milla en Ecobici cuando la caminata final de ruta_base es larga (>= 450 m)
+    if mejor_ruta is ruta_base and ruta_base is not None and not ruta_base.get("es_caminata_directa"):
+        eg = ruta_base.get("egreso_pie")
+        if eg and eg.get("distancia_m", 0) >= 450 and eg.get("coord_desde") and eg.get("coord_hacia"):
+            d_est = buscar_cicloestaciones_cercanas(
+                cicloestaciones, eg["coord_desde"][0], eg["coord_desde"][1], radio_max_m=350, requiere_bici=True, limit=2
+            )
+            d_pin = buscar_cicloestaciones_cercanas(
+                cicloestaciones, eg["coord_hacia"][0], eg["coord_hacia"][1], radio_max_m=350, requiere_puerto=True, limit=2
+            )
+            mejor_eg = None
+            for d1, tw1, mw1 in d_est:
+                for d2, tw2, mw2 in d_pin:
+                    if d1["id"] == d2["id"]:
+                        continue
+                    tb, kmb = calcular_tramo_bici((d1["lat"], d1["lon"]), (d2["lat"], d2["lon"]))
+                    t_nuevo_eg = tw1 + tb + tw2
+                    if t_nuevo_eg + 1.5 < eg["tiempo_min"]:
+                        if mejor_eg is None or t_nuevo_eg < mejor_eg[0]:
+                            mejor_eg = (t_nuevo_eg, d1, tw1, mw1, d2, tw2, mw2, tb, kmb)
+
+            if mejor_eg is not None:
+                t_nuevo_eg, d1, tw1, mw1, d2, tw2, mw2, tb, kmb = mejor_eg
+                ahorro = eg["tiempo_min"] - t_nuevo_eg
+                copia = {
+                    **ruta_base,
+                    "tiempo_min": round(max(1.0, ruta_base["tiempo_min"] - ahorro), 1),
+                    "segmentos": list(ruta_base["segmentos"]),
+                    "transbordos": list(ruta_base["transbordos"]),
+                    "usa_ecobici": True,
+                }
+                copia["transbordos"].append(
+                    {
+                        "desde": eg["desde"],
+                        "hacia": d1["nombre"],
+                        "desde_linea": eg["linea"],
+                        "hacia_linea": "Ecobici",
+                        "tiempo_min": round(tw1, 1),
+                        "distancia_m": mw1,
+                        "costo_mxn": 0,
+                        "desde_coord": eg["coord_desde"],
+                        "hacia_coord": [d1["lat"], d1["lon"]],
+                    }
+                )
+                copia["segmentos"].append(
+                    {
+                        "sistema": "ECOBICI",
+                        "linea": "Ecobici",
+                        "estaciones": [d1["nombre"], d2["nombre"]],
+                        "coords_explicitas": [[d1["lat"], d1["lon"]], [d2["lat"], d2["lon"]]],
+                        "tiempo_min": tb,
+                        "distancia_km": kmb,
+                        "detalle_tarifa": f"{d1['bicis_disponibles']} bicis libres · {d2['puertos_libres']} puertos libres",
+                    }
+                )
+                copia["egreso_pie"] = (
+                    {
+                        "desde": d2["nombre"],
+                        "sistema": "ECOBICI",
+                        "linea": "Ecobici",
+                        "coord_desde": [d2["lat"], d2["lon"]],
+                        "hacia": eg["hacia"],
+                        "coord_hacia": eg["coord_hacia"],
+                        "tiempo_min": round(tw2, 1),
+                        "distancia_m": mw2,
+                    }
+                    if mw2 >= 40
+                    else None
+                )
+                mejor_ruta = copia
+
+    return mejor_ruta
+
+
 # Formato compartible (WhatsApp / portapapeles)
 NOMBRES_SISTEMA_BONITO = {
     "METRO": "Metro",
@@ -1387,6 +1572,7 @@ NOMBRES_SISTEMA_BONITO = {
     "INTERURBANO": "El Insurgente",
     "PUMABUS": "Pumabús",
     "RTP": "RTP",
+    "ECOBICI": "Ecobici",
 }
 
 
