@@ -1218,6 +1218,27 @@ def encontrar_estaciones_cercanas(grafo, lat: float, lon: float, radio_max_m: in
     return [(nodo, t_min, metros) for metros, t_min, nodo in candidatos[: max(8, min(max_candidatos, len(candidatos)))]]
 
 
+def _penalizacion_caminata_min(
+    t_walk: float,
+    prioridad: str,
+    evitar_caminatas_largas: bool = False,
+) -> float:
+    """
+    Minutos de penalización por incomodidad de caminar tramos largos (sin alterar el
+    tiempo real reportado al usuario):
+    - Con `evitar_caminatas_largas=True`: penaliza fuertemente caminar más de ~150 m (2 min)
+      para priorizar bajarse lo más cerca posible del destino/origen.
+    - En prioridad 'equilibrada': penalización suave al superar ~500 m (6.7 min) para preferir
+      bajar más cerca en lugar de caminar 1.5+ km por ahorrar pocos minutos en transporte.
+    - En 'rapida' y 'barata' normales: 0.0 (respeta estrictamente tiempo mínimo o costo mínimo).
+    """
+    if evitar_caminatas_largas:
+        return max(0.0, t_walk - 2.0) * 2.2
+    if prioridad == "equilibrada":
+        return max(0.0, t_walk - 6.7) * 0.85
+    return 0.0
+
+
 def encontrar_ruta_con_pines(
     grafo,
     indice_por_nombre,
@@ -1230,6 +1251,7 @@ def encontrar_ruta_con_pines(
     destino_pin=None,
     max_caminata_acceso_m: int = 2200,
     algoritmo="astar",
+    evitar_caminatas_largas: bool = False,
 ):
     """
     Calcula la ruta óptima multimodal permitiendo que origen y/o destino sean
@@ -1317,17 +1339,19 @@ def encontrar_ruta_con_pines(
     dist = {}
     prev = {}
 
-    # Opción de caminata directa cuando ambos extremos son pines cercanos (<= 1.8 km)
+    # Opción de caminata directa cuando ambos extremos son pines cercanos (<= 1.8 km o <= 500 m si evita caminatas)
+    max_dir_m = 500 if evitar_caminatas_largas else 1800
     caminata_directa_info = None
     if coord_orig_pin is not None and coord_dest_pin is not None:
         t_dir, m_dir = calcular_caminata_entre_coords(coord_orig_pin, coord_dest_pin)
-        if m_dir <= 1800:
+        if m_dir <= max_dir_m:
             caminata_directa_info = (t_dir, m_dir)
             estado_dir = (nodo_directo, None)
-            clave_dir = _clave_prioridad(prioridad, t_dir, 0.0)
+            pen_dir = _penalizacion_caminata_min(t_dir, prioridad, evitar_caminatas_largas)
+            clave_dir = _clave_prioridad(prioridad, t_dir + pen_dir, 0.0)
             dist[estado_dir] = clave_dir
             prev[estado_dir] = None
-            heapq.heappush(heap, (clave_dir, clave_dir, t_dir, 0.0, estado_dir))
+            heapq.heappush(heap, (clave_dir, clave_dir, t_dir, pen_dir, 0.0, estado_dir))
 
     for nodo_inicio, t_acc, m_acc in cands_orig:
         acceso_por_nodo[nodo_inicio] = (t_acc, m_acc)
@@ -1336,14 +1360,15 @@ def encontrar_ruta_con_pines(
         costo_inicial = 0.0 if es_misma_meta else obtener_tarifa_nodo(nodo_inicio)
         sub_origen_ini = nodo_inicio[0] if (nodo_inicio[1] == "SUBURBANO" and not es_misma_meta) else None
         estado_inicial = (nodo_inicio, sub_origen_ini)
-        g_inicial = _clave_prioridad(prioridad, t_acc, costo_inicial)
+        pen_ini = _penalizacion_caminata_min(t_acc, prioridad, evitar_caminatas_largas)
+        g_inicial = _clave_prioridad(prioridad, t_acc + pen_ini, costo_inicial)
         h_ini = 0.0 if es_misma_meta else heuristica(nodo_inicio)
-        f_inicial = _clave_prioridad(prioridad, t_acc + h_ini, costo_inicial)
+        f_inicial = _clave_prioridad(prioridad, t_acc + pen_ini + h_ini, costo_inicial)
 
         if g_inicial < dist.get(estado_inicial, (float("inf"),)):
             dist[estado_inicial] = g_inicial
             prev[estado_inicial] = None
-            heapq.heappush(heap, (f_inicial, g_inicial, t_acc, costo_inicial, estado_inicial))
+            heapq.heappush(heap, (f_inicial, g_inicial, t_acc, pen_ini, costo_inicial, estado_inicial))
 
     mejor_estado_final = None
     mejor_tiempo = float("inf")
@@ -1351,7 +1376,7 @@ def encontrar_ruta_con_pines(
     nodos_explorados = 0
 
     while heap:
-        _f_actual, g_actual, tiempo_actual, costo_actual, estado_actual = heapq.heappop(heap)
+        _f_actual, g_actual, tiempo_actual, pen_actual, costo_actual, estado_actual = heapq.heappop(heap)
         nodo_actual, sub_origen = estado_actual
 
         if g_actual > dist.get(estado_actual, (float("inf"),)):
@@ -1370,12 +1395,13 @@ def encontrar_ruta_con_pines(
         if destino_pin is not None and nodo_actual in egreso_por_nodo:
             t_eg, _m_eg = egreso_por_nodo[nodo_actual]
             nuevo_tiempo = tiempo_actual + t_eg
-            nueva_g = _clave_prioridad(prioridad, nuevo_tiempo, costo_actual)
+            nueva_pen = pen_actual + _penalizacion_caminata_min(t_eg, prioridad, evitar_caminatas_largas)
+            nueva_g = _clave_prioridad(prioridad, nuevo_tiempo + nueva_pen, costo_actual)
             estado_fin = (nodo_meta_pin, None)
             if nueva_g < dist.get(estado_fin, (float("inf"),)):
                 dist[estado_fin] = nueva_g
                 prev[estado_fin] = estado_actual
-                heapq.heappush(heap, (nueva_g, nueva_g, nuevo_tiempo, costo_actual, estado_fin))
+                heapq.heappush(heap, (nueva_g, nueva_g, nuevo_tiempo, nueva_pen, costo_actual, estado_fin))
 
         for vecino, tiempo_tramo, etiqueta in grafo[nodo_actual]:
             if etiqueta == "TRANSFER":
@@ -1395,15 +1421,15 @@ def encontrar_ruta_con_pines(
 
             nuevo_tiempo = tiempo_actual + tiempo_tramo
             nuevo_costo = costo_actual + costo_tramo
-            nueva_g = _clave_prioridad(prioridad, nuevo_tiempo, nuevo_costo)
+            nueva_g = _clave_prioridad(prioridad, nuevo_tiempo + pen_actual, nuevo_costo)
             nuevo_estado = (vecino, nuevo_sub_origen)
 
             if nueva_g < dist.get(nuevo_estado, (float("inf"),)):
                 dist[nuevo_estado] = nueva_g
                 prev[nuevo_estado] = estado_actual
                 h_vec = heuristica(vecino)
-                nueva_f = _clave_prioridad(prioridad, nuevo_tiempo + h_vec, nuevo_costo)
-                heapq.heappush(heap, (nueva_f, nueva_g, nuevo_tiempo, nuevo_costo, nuevo_estado))
+                nueva_f = _clave_prioridad(prioridad, nuevo_tiempo + pen_actual + h_vec, nuevo_costo)
+                heapq.heappush(heap, (nueva_f, nueva_g, nuevo_tiempo, pen_actual, nuevo_costo, nuevo_estado))
 
     if mejor_estado_final is None:
         return None

@@ -783,6 +783,31 @@ class TestBuscadorRutas(unittest.TestCase):
         # Restaurar caché acorde a la hora actual
         br.construir_grafo()
 
+    def test_penalizacion_caminata_equilibrada_y_evitar_caminatas_largas(self):
+        orig_pin = {"lat": 19.346, "lon": -99.064, "nombre": "Consti"}
+        dest_pin = {"lat": 19.29128, "lon": -99.1586, "nombre": "INER"}
+
+        r_eq = br.encontrar_ruta_con_pines(
+            self.grafo, self.indice, origen_pin=orig_pin, destino_pin=dest_pin, prioridad="equilibrada"
+        )
+        self.assertIsNotNone(r_eq)
+        # Equilibrada prefiere bajar en Renato Leduc (RTP-57-C, $2) en vez de caminar ~1.6 km desde Viaducto Tlalpan
+        self.assertEqual(r_eq["segmentos"][0]["linea"], "RTP-57-C")
+        self.assertEqual(r_eq["costo_mxn"], 2)
+        self.assertLess(r_eq["egreso_pie"]["distancia_m"], 900)
+
+        # Con evitar_caminatas_largas=True acerca todavía más al pin destino (< 300 m)
+        r_corta = br.encontrar_ruta_con_pines(
+            self.grafo,
+            self.indice,
+            origen_pin=orig_pin,
+            destino_pin=dest_pin,
+            prioridad="equilibrada",
+            evitar_caminatas_largas=True,
+        )
+        self.assertIsNotNone(r_corta)
+        self.assertLess(r_corta["egreso_pie"]["distancia_m"], 300)
+
 
 if __name__ == "__main__":
     unittest.main()
