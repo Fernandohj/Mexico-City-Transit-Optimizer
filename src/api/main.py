@@ -141,6 +141,10 @@ class RutaRequest(BaseModel):
     rangos_cerrados: List[RangoCerrado] = Field(default_factory=list)
     sistemas_excluidos: List[str] = Field(default_factory=list)
     max_caminata_transbordo_m: Optional[int] = Field(default=None, ge=50, le=2000)
+    evitar_caminatas_largas: Optional[bool] = Field(
+        default=None,
+        description="Si es true, prioriza bajar lo más cerca posible del pin y evitar caminatas largas.",
+    )
     usar_ecobici: bool = Field(default=False, description="Activar si cuentas con membresía ECOBICI")
 
 
@@ -331,6 +335,12 @@ def calcular_ruta(req: RutaRequest):
     origen_pin_dict = req.origen_pin.model_dump() if req.origen_pin is not None else None
     destino_pin_dict = req.destino_pin.model_dump() if req.destino_pin is not None else None
 
+    evitar_largas = (
+        req.evitar_caminatas_largas
+        if req.evitar_caminatas_largas is not None
+        else (req.max_caminata_transbordo_m is not None)
+    )
+
     try:
         info = br.encontrar_ruta_con_pines(
             grafo,
@@ -342,6 +352,7 @@ def calcular_ruta(req: RutaRequest):
             nodo_destino_especifico=nodo_destino,
             origen_pin=origen_pin_dict,
             destino_pin=destino_pin_dict,
+            evitar_caminatas_largas=evitar_largas,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
